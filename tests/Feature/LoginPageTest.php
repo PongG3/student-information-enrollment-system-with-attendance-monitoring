@@ -46,13 +46,6 @@ class LoginPageTest extends TestCase
             ->assertDontSee('How School Name handles');
     }
 
-    public function test_each_role_card_has_its_own_icon(): void
-    {
-        $page = $this->get('/login')->assertOk()
-            ->assertSeeInOrder(['Students', 'Teachers', 'Registrar and administrators']);
-        $this->assertSame(3, substr_count($page->getContent(), 'class="role-icon"'));
-    }
-
     public function test_the_email_placeholder_shows_an_example_not_the_label_again(): void
     {
         $this->get('/login')->assertOk()
@@ -68,13 +61,13 @@ class LoginPageTest extends TestCase
             ->assertSee('autocomplete="current-password"', false);
     }
 
-    public function test_the_page_names_every_kind_of_user_and_the_headline_reads_well(): void
+    public function test_the_page_is_one_centred_card_without_the_side_panel(): void
     {
         $this->get('/login')->assertOk()
-            ->assertSee('WHO CAN SIGN IN')->assertSee('Students')->assertSee('Teachers')
-            ->assertSee('Registrar and administrators')
-            ->assertSee('A smarter way to manage academic life.')
-            ->assertDontSee('YOUR ACADEMIC OVERVIEW');
+            ->assertSee('SIES Campus Portal')->assertSee('Welcome back')
+            ->assertDontSee('auth-hero', false)
+            ->assertDontSee('WHO CAN SIGN IN')
+            ->assertDontSee('A smarter way to manage academic life.');
     }
 
     public function test_the_school_name_shows_only_when_it_is_a_real_name(): void
@@ -166,6 +159,6 @@ class LoginPageTest extends TestCase
     {
         \Illuminate\Support\Facades\Schema::drop('settings');
 
-        $this->get('/login')->assertOk()->assertSee('WHO CAN SIGN IN');
+        $this->get('/login')->assertOk()->assertSee('Welcome back');
     }
 }
