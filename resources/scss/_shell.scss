@@ -125,9 +125,13 @@ $full: 260px;
 }
 .account-name { display: block; font-weight: 600; font-size: 0.85rem; line-height: 1.2; }
 .account-role { display: block; font-size: 0.72rem; color: $text-muted; line-height: 1.2; }
-.account-menu { min-width: 240px; }
-.account-menu-head { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.6rem 0.6rem; }
-.account-menu-head .avatar { width: 38px; height: 38px; }
+// In the pill: name and email on one line each, cut short with "…" so a long university email never widens the bar.
+.account-text { display: block; min-width: 0; max-width: 220px; }
+.account-text .account-name, .account-email { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.account-email { display: block; font-size: 0.72rem; color: $text-muted; line-height: 1.2; }
+@media (max-width: 1199px) { .account-text { max-width: 160px; } }
+.account-menu { min-width: 260px; max-width: 320px; }
+.account-menu-head { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.6rem 0.6rem; }.account-menu-head .avatar { width: 38px; height: 38px; }
 
 // Notification panel.
 .notify-menu { width: 340px; max-width: calc(100vw - 2rem); padding: 0; overflow: hidden; }
