@@ -8,6 +8,7 @@
             ['Name', $user->name, true],
             ['Email (sign-in)', $user->email, true],
             ['Role', $roleLabel, false],
+            ...($user->admin_number ? [['Admin ID', $user->admin_number, false]] : []),
             ['Member since', $user->created_at?->format('M j, Y') ?? '—', false],
             ['Last sign-in', $lastSignIn ? $lastSignIn->created_at->format('M j, Y g:i A') . ' · ' . $lastSignIn->created_at->diffForHumans() : 'This is your first sign-in', true],
         ]],

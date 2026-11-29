@@ -22,7 +22,7 @@ class UserController extends Controller
         $users = User::query()
             ->when($request->filled('search'), function ($query) use ($request) {
                 $like = Like::contains($request->input('search'));
-                $query->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('email', 'like', $like));
+                $query->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('email', 'like', $like)->orWhere('admin_number', 'like', $like));
             })
             ->when($request->filled('role'), fn ($query) => $query->where('role', (string) $request->input('role')))
             ->when($request->filled('status'), fn ($query) => $query->where('is_active', $request->input('status') === 'active'))

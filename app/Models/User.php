@@ -17,6 +17,19 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    /** An account that is (or becomes) an administrator gets its Admin ID number. It never changes afterwards. */
+    protected static function booted(): void
+    {
+        static::saving(function (self $user) {
+            if ($user->role === 'admin' && blank($user->admin_number)) {
+                $user->admin_number = \App\Support\AdminNumber::next();
+            }
+            if ($user->isDirty('admin_number') && filled($user->getOriginal('admin_number'))) {
+                $user->admin_number = $user->getOriginal('admin_number');   // an Admin ID is permanent
+            }
+        });
+    }
+
     /** Up to two initials, for the avatar when there is no photo. */
     public function initials(): string
     {
