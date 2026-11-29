@@ -70,9 +70,10 @@
                 @else
                     <span class="avatar" aria-hidden="true">{{ $initials }}</span>
                 @endif
-                <span class="account-text">
+                {{-- Name and email; long ones are cut short with "…" (the full email is in the menu and the tooltip). --}}
+                <span class="account-text" title="{{ $user->name }} · {{ $user->email }}">
                     <span class="account-name">{{ $user->name }}</span>
-                    <span class="account-role">{{ $roleLabel }}</span>
+                    <span class="account-email">{{ $user->email }}</span>
                 </span>
                 <x-icon name="chevron" :size="16" />
             </button>
@@ -83,9 +84,10 @@
                     @else
                         <span class="avatar" aria-hidden="true">{{ $initials }}</span>
                     @endif
+                    {{-- Name and role (with the Admin ID); the email is already in the pill above. --}}
                     <span class="min-w-0">
-                        <span class="account-name text-truncate">{{ $user->name }}</span>
-                        <span class="account-role text-truncate">{{ $user->email }}</span>
+                        <span class="account-name">{{ $user->name }}</span>
+                        @if ($roleLabel)<span class="account-role">{{ $roleLabel }}{{ $user->admin_number ? ' · ' . $user->admin_number : '' }}</span>@endif
                     </span>
                 </li>
                 <li><hr class="dropdown-divider"></li>
