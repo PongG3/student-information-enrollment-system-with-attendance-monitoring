@@ -16,6 +16,19 @@ class ScheduleChecker
             && $b['start'] < $a['end'];
     }
 
+    /**
+     * The same room written in different ways gives the same key, so "Room 101", "room101", "Rm. 101", "RM-101"
+     * and "101" are one room, and "Lab 1", "LAB1" and "lab-1" are one room. Letter case, spaces and punctuation
+     * are ignored, and a leading "Room"/"Rm" before a number is dropped. Empty means no room was given.
+     */
+    public static function roomKey(?string $room): string
+    {
+        $key = mb_strtolower(trim((string) $room));
+        $key = preg_replace('/^(room|rm)[\s.\-_#:]*(no|number)?[\s.\-_#:]*(?=\p{N})/u', '', $key);
+
+        return preg_replace('/[^\p{L}\p{N}]+/u', '', $key);
+    }
+
     public static function time(string $value): string
     {
         $value = strlen($value) === 5 ? $value . ':00' : $value;
@@ -42,7 +55,11 @@ class ScheduleChecker
             }
         }
 
-        $others = ClassMeeting::with('classOffering')
+        // A room is booked by one class at a time: any other class of the term (not cancelled) in the same room
+        // with an overlapping time blocks the save. Meetings that only touch (one ends at 9:30, the next starts
+        // at 9:30) do not overlap.
+
+        $others = ClassMeeting::with('classOffering.subject')
             ->whereHas('classOffering', function ($query) use ($termId, $ignoreClassId) {
                 $query->where('term_id', $termId)
                     ->where('status', '!=', ClassOffering::STATUS_CANCELLED)
@@ -68,9 +85,14 @@ class ScheduleChecker
                     $messages[] = "This teacher already teaches {$other->classOffering->class_code} on {$when}.";
                 }
 
-                $room = (string) ($meeting['room'] ?? '');
-                if ($room !== '' && strcasecmp($room, (string) $other->room) === 0) {
-                    $messages[] = "Room {$room} is already used by {$other->classOffering->class_code} on {$when}.";
+                $room = trim((string) ($meeting['room'] ?? ''));
+                $key = self::roomKey($room);
+                if ($key !== '' && $key === self::roomKey($other->room)) {
+                    $subject = $other->classOffering->subject?->code;
+                    $label = preg_match('/^\p{N}/u', $room) ? "Room {$room}" : $room;   // "101" → "Room 101"; "Lab 1" as is
+                    $messages[] = "{$label} is already booked for {$other->classOffering->class_code}"
+                        . ($subject ? " ({$subject})" : '') . " on {$when}"
+                        . (strcasecmp($room, (string) $other->room) !== 0 ? " (entered as \"{$other->room}\")" : '') . '.';
                 }
             }
         }

@@ -73,8 +73,10 @@ class ClassOfferingController extends Controller
         [$data, $meetings] = $this->validated($request);
 
         $class = DB::transaction(function () use ($data, $meetings) {
-            // Locking the term keeps two people from getting the same schedule code.
+            // Locking the term keeps two people from getting the same schedule code, or booking the same room
+            // or teacher at the same moment.
             $term = Term::whereKey($data['term_id'])->lockForUpdate()->firstOrFail();
+            $this->checkConflicts($data, $meetings);
             $data['class_code'] = ScheduleCode::next($term);
 
             $class = ClassOffering::create($data);
@@ -148,9 +150,11 @@ class ClassOfferingController extends Controller
         $old = $classOffering->only(['term_id', 'subject_id', 'program_id', 'year_level', 'section', 'class_code', 'teacher_id', 'capacity', 'status']);
 
         DB::transaction(function () use ($classOffering, &$data, $meetings) {
+            // The term is locked while the schedule is checked and saved (see store).
+            $term = Term::whereKey($data['term_id'])->lockForUpdate()->firstOrFail();
+            $this->checkConflicts($data, $meetings, $classOffering->id);
             // Moved to another term: it gets a schedule code of that term.
             if ((int) $data['term_id'] !== (int) $classOffering->term_id) {
-                $term = Term::whereKey($data['term_id'])->lockForUpdate()->firstOrFail();
                 $data['class_code'] = ScheduleCode::next($term);
             }
             $classOffering->update($data);
@@ -299,21 +303,30 @@ class ClassOfferingController extends Controller
             $this->checkEditRules($class, $data, $meetings);
         }
 
-        if ($data['status'] !== ClassOffering::STATUS_CANCELLED) {
-            $conflicts = ScheduleChecker::classConflicts(
-                $term->id,
-                (int) $data['teacher_id'],
-                array_map(fn ($m) => ['day' => $m['day_of_week'], 'start' => $m['start_time'], 'end' => $m['end_time'], 'room' => $m['room']], $meetings),
-                $class?->id,
-            );
-            if ($conflicts !== []) {
-                throw ValidationException::withMessages(['meetings' => $conflicts]);
-            }
-        }
-
         unset($data['meetings']);
 
         return [$data, $meetings];
+    }
+
+    /**
+     * Teacher and room clashes with the other classes of the term. Called inside the transaction after the term
+     * row is locked, so two people saving at the same moment cannot both book the same room or teacher.
+     */
+    private function checkConflicts(array $data, array $meetings, ?int $ignoreClassId = null): void
+    {
+        if ($data['status'] === ClassOffering::STATUS_CANCELLED) {
+            return;
+        }
+
+        $conflicts = ScheduleChecker::classConflicts(
+            (int) $data['term_id'],
+            (int) $data['teacher_id'],
+            array_map(fn ($m) => ['day' => $m['day_of_week'], 'start' => $m['start_time'], 'end' => $m['end_time'], 'room' => $m['room']], $meetings),
+            $ignoreClassId,
+        );
+        if ($conflicts !== []) {
+            throw ValidationException::withMessages(['meetings' => $conflicts]);
+        }
     }
 
     /** Protect students who are already placed in the class. */
