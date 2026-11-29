@@ -31,8 +31,10 @@ class AuditLogController extends Controller
             })
             ->when($request->filled('from'), fn ($q) => $q->whereDate('created_at', '>=', $request->input('from')))
             ->when($request->filled('to'), fn ($q) => $q->whereDate('created_at', '<=', $request->input('to')))
+            // The search box finds words in the description, or an Admin ID (ADM-0002, or just 0002).
             ->when($request->filled('search'), function ($q) use ($request) {
-                $q->where('description', 'like', Like::contains($request->input('search')));
+                $like = Like::contains($request->input('search'));
+                $q->where(fn ($w) => $w->where('description', 'like', $like)->orWhere('admin_number', 'like', $like));
             })
             ->latest('created_at')
             ->latest('id')
@@ -42,7 +44,7 @@ class AuditLogController extends Controller
         return view('audit-logs.index', [
             'logs' => $logs,
             'actions' => AuditLog::query()->select('action')->distinct()->orderBy('action')->pluck('action'),
-            'users' => User::orderBy('name')->get(['id', 'name', 'role']),
+            'users' => User::orderBy('name')->get(['id', 'name', 'role', 'admin_number']),
             'roles' => RoleLabel::all(),
         ]);
     }

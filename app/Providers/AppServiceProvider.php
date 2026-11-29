@@ -76,6 +76,7 @@ class AppServiceProvider extends ServiceProvider
         AuditLog::create([
             'user_id' => $user?->getAuthIdentifier(),
             'user_role' => $user->role ?? null,
+            'admin_number' => ($user->role ?? null) === 'admin' ? $user->admin_number : null,   // sign-ins, sign-outs, failed attempts
             'action' => $action,
             'description' => $description,
             'ip_address' => request()->ip(),

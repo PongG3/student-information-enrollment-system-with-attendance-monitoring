@@ -15,7 +15,7 @@
         <div class="card-header-sies">
             {{-- Live: results update as you type (after a short pause) and when any filter changes. --}}
             <form method="GET" action="{{ route('users.index') }}" class="filter-bar" role="search" aria-label="Filter users" data-live-filter>
-                <input type="search" name="search" value="{{ request('search') }}" class="form-control" placeholder="Search name or email">
+                <input type="search" name="search" value="{{ request('search') }}" class="form-control" placeholder="Search name, email or Admin ID">
                 <select name="role" class="form-select">
                     <option value="">All roles</option>
                     @foreach ($roleLabels as $value => $label)
@@ -47,6 +47,7 @@
                             <tr>
                                 <td class="fw-semibold">{{ $user->name }}
                                     @if ($user->is(auth()->user())) <span class="text-secondary small">(you)</span> @endif
+                                    @if ($user->admin_number)<div class="small text-secondary fw-normal font-monospace">{{ $user->admin_number }}</div>@endif
                                 </td>
                                 <td>{{ $user->email }}</td>
                                 <td>{{ $roleLabels[$user->role] ?? ucfirst($user->role) }}</td>

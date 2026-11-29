@@ -21,6 +21,8 @@ class AuditLogger
         AuditLog::create([
             'user_id' => auth()->id(),
             'user_role' => auth()->user()?->role,
+            // The Admin ID of the administrator who did it, kept with the entry (stays right if the role changes later).
+            'admin_number' => auth()->user()?->role === 'admin' ? auth()->user()->admin_number : null,
             'action' => $action,
             'subject_type' => $subject ? class_basename($subject) : null,
             'subject_id' => $subject?->getKey(),

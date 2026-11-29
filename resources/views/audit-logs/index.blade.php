@@ -3,7 +3,7 @@
         <div class="card-header-sies">
             {{-- Live: results update as you type (after a short pause) and when any filter changes. --}}
             <form method="GET" action="{{ route('audit-logs.index') }}" class="filter-bar" role="search" aria-label="Filter audit logs" data-live-filter>
-                <input type="search" name="search" value="{{ request('search') }}" class="form-control" placeholder="Search description">
+                <input type="search" name="search" value="{{ request('search') }}" class="form-control" placeholder="Search description or Admin ID">
                 <select name="action" class="form-select">
                     <option value="">All actions</option>
                     @foreach ($actions as $action)
@@ -19,7 +19,7 @@
                 <select name="user" class="form-select">
                     <option value="">All users</option>
                     @foreach ($users as $user)
-                        <option value="{{ $user->id }}" @selected((string) request('user') === (string) $user->id)>{{ $user->name }} ({{ \App\Support\RoleLabel::for($user->role) }})</option>
+                        <option value="{{ $user->id }}" @selected((string) request('user') === (string) $user->id)>{{ $user->name }} ({{ \App\Support\RoleLabel::for($user->role) }}{{ $user->admin_number ? ' · ' . $user->admin_number : '' }})</option>
                     @endforeach
                 </select>
                 <input type="date" name="from" value="{{ request('from') }}" class="form-control" aria-label="From date">
@@ -41,7 +41,10 @@
                         @foreach ($logs as $log)
                             <tr>
                                 <td class="text-nowrap">{{ $log->created_at->format('M j, Y g:i A') }}</td>
-                                <td>{{ $log->user?->name ?? 'System' }}</td>
+                                <td>
+                                    {{ $log->user?->name ?? 'System' }}
+                                    @if ($log->admin_number)<div class="small text-secondary font-monospace">{{ $log->admin_number }}</div>@endif
+                                </td>
                                 <td>
                                     @if ($log->role_label)
                                         <span class="badge text-bg-light border">{{ $log->role_label }}</span>

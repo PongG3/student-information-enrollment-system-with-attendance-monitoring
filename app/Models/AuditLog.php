@@ -13,7 +13,7 @@ class AuditLog extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'user_id', 'user_role', 'action', 'subject_type', 'subject_id',
+        'user_id', 'user_role', 'admin_number', 'action', 'subject_type', 'subject_id',
         'description', 'old_values', 'new_values', 'ip_address', 'created_at',
     ];
 
