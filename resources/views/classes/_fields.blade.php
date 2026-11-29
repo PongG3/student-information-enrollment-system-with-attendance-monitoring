@@ -11,10 +11,12 @@
         <section class="card-sies form-pane" aria-labelledby="details-heading">
             <div class="form-pane-head">
                 <h2 class="section-title" id="details-heading">Class details</h2>
-                <span class="schedule-code-chip" title="Year + term + number. Students use it to find the class.">
-                    Schedule code
-                    <strong>{{ $editing ? $class->class_code : 'given when you save' }}</strong>
-                </span>
+                @if ($editing)
+                    <span class="schedule-code-chip" title="Year + term + number. Students use it to find the class.">
+                        Schedule code
+                        <strong>{{ $class->class_code }}</strong>
+                    </span>
+                @endif
             </div>
 
             @if ($hasEnrollments)
@@ -39,9 +41,7 @@
             {{-- The block the class is for. Leave the program empty for a class open to any block (irregular students). --}}
             <div class="block-picker mb-3">
                 <div class="block-picker-title">
-                    Block <span class="block-preview" data-block-preview>{{ $editing ? $class->block_label : '' }}</span>
-                    <span class="block-picker-hint">BSCS 1-C and BSIT 1-C are different blocks.</span>
-                </div>
+                    Block <span class="block-preview" data-block-preview>{{ $editing ? $class->block_label : '' }}</span>                </div>
                 <div class="row">
                     <div class="col-md-6">
                         <x-select name="program_id" label="Program" :options="$programs->mapWithKeys(fn ($p) => [$p->id => $p->code . ' · ' . $p->name])->all()"

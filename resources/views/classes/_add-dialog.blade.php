@@ -11,10 +11,7 @@
     <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <div>
-                    <h2 class="modal-title" id="addClassLabel">Add class</h2>
-                    <div class="small text-secondary">Teacher and room conflicts are checked when you save.</div>
-                </div>
+                <h2 class="modal-title" id="addClassLabel">Add class</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ route('classes.store') }}" novalidate>
