@@ -41,7 +41,7 @@
                                             <div class="small text-secondary mt-1">Teacher's note: {{ $excuse->decision_note }}</div>
                                         @endif
                                     @elseif (in_array($record->status, ['absent', 'late'], true))
-                                        @if ($excuse)<x-status-badge value="pending" label="Sent, waiting" />@endif
+                                        @if ($excuse)<x-status-badge value="pending" label="Pending" />@endif
                                         <button type="button" class="btn btn-outline-secondary btn-sm-sies ms-1" data-bs-toggle="modal" data-bs-target="#excuseModal"
                                             data-excuse-date="{{ $day }}" data-excuse-label="{{ $record->session->session_date->format('D, M j, Y') }}"
                                             data-excuse-reason="{{ $excuse?->reason }}" data-excuse-others="{{ $otherMissed[$day] ?? '' }}">{{ $excuse ? 'Edit' : 'Explain' }}</button>
