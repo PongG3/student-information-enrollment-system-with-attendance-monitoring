@@ -20,11 +20,21 @@
         @else
             <div class="table-responsive" data-fit-viewport>
                 <table class="table table-sies table-hover">
-                    <thead><tr><th scope="col">Class</th><th scope="col">Subject</th><th scope="col">Schedule</th><th scope="col">Enrolled</th><th scope="col">Status</th><th scope="col" class="text-end">Actions</th></tr></thead>
+                    <thead><tr><th scope="col">Class</th><th scope="col">Program &amp; year</th><th scope="col">Subject</th><th scope="col">Schedule</th><th scope="col">Enrolled</th><th scope="col">Status</th><th scope="col" class="text-end">Actions</th></tr></thead>
                     <tbody>
                         @foreach ($classes as $class)
                             <tr>
-                                <td class="fw-semibold">{{ $class->class_code }}<div class="text-secondary small">{{ $class->block_label }}</div></td>
+                                <td class="fw-semibold">{{ $class->class_code }}</td>
+                                {{-- The block taking the class: program, then year level and section. --}}
+                                <td>
+                                    @if ($class->program_id && $class->year_level)
+                                        {{ $class->program?->name }}
+                                        <div class="text-secondary small">Year {{ $class->year_level }} · Section {{ $class->section }}</div>
+                                    @else
+                                        Any program
+                                        <div class="text-secondary small">Section {{ $class->section }} (irregular students)</div>
+                                    @endif
+                                </td>
                                 <td>{{ $class->subject->code }}<div class="text-secondary small">{{ $class->subject->title }}</div></td>
                                 <td class="small">{{ $class->scheduleSummary() }}</td>
                                 <td>{{ $class->enrolled_count }} / {{ $class->capacity }}</td>
