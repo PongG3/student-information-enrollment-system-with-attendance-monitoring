@@ -12,45 +12,10 @@ use App\Services\StudentPortalData;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Breadcrumbs and the notification menu of the top bar.
- * Both are built from what already exists: the role's menu in config/sidebar.php
- * and the "Needs attention" checks of the dashboards.
+ * The notification menu of the top bar, built from the "Needs attention" checks of the dashboards.
  */
 final class Navigation
 {
-    /**
-     * Dashboard / menu section / this page. Empty on the dashboard itself.
-     *
-     * @return array<int, array{label: string, url: ?string}>  the last item is the current page (url null)
-     */
-    public static function breadcrumbs(User $user, ?string $title): array
-    {
-        $items = config('sidebar.' . $user->role . '.items', []);
-        if ($items === []) {
-            return [];
-        }
-
-        $home = $items[0];
-        if (request()->routeIs(...(array) $home['active'])) {
-            return [];
-        }
-
-        $crumbs = [['label' => $home['label'], 'url' => route($home['route'])]];
-
-        $section = collect($items)->slice(1)->first(fn ($item) => request()->routeIs(...(array) $item['active']));
-        if ($section) {
-            $crumbs[] = ['label' => $section['label'], 'url' => route($section['route'])];
-        }
-
-        if ($title !== null && $title !== '' && $title !== ($section['label'] ?? null)) {
-            $crumbs[] = ['label' => $title, 'url' => null];
-        } else {
-            $crumbs[array_key_last($crumbs)]['url'] = null; // the section page itself
-        }
-
-        return $crumbs;
-    }
-
     /**
      * Work waiting on this person (staff only), kept for a minute so pages stay fast.
      *

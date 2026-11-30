@@ -1,5 +1,5 @@
 // =====================================================================
-// Application shell: sidebar, top bar, breadcrumbs, footer.
+// Application shell: sidebar, top bar, page header, footer.
 // =====================================================================
 
 // ---- Brand ----
@@ -144,17 +144,11 @@ $full: 260px;
 .notify-text { font-size: 0.84rem; line-height: 1.35; }
 .notify-empty { padding: 1.75rem 1rem; text-align: center; color: $text-muted; font-size: 0.85rem; }
 
-// ---- Page header: breadcrumbs, title, back link ----
+// ---- Page header: back link, title ----
 .page-header { margin-bottom: 1.5rem; }
-.page-crumbs { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.45rem; }
-.breadcrumb-sies { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.45rem; list-style: none; margin: 0; padding: 0; font-size: 0.78rem; color: $text-muted; }
-.breadcrumb-sies li { display: inline-flex; align-items: center; gap: 0.45rem; }
-.breadcrumb-sies li + li::before { content: '/'; color: $text-subtle; }
-.breadcrumb-sies a { color: $text-muted; text-decoration: none; }
-.breadcrumb-sies a:hover { color: $navy; text-decoration: underline; }
-.breadcrumb-sies [aria-current='page'] { color: $navy; font-weight: 600; }
+.page-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.45rem; }
 .page-header-centered .page-crumbs { justify-content: center; }
-// "Back to ..." link, beside the breadcrumbs where people look first.
+// "Back to ..." link, above the title where people look first.
 .back-link {
     display: inline-flex; align-items: center; gap: 0.35rem;
     padding: 0.25rem 0.7rem 0.25rem 0.55rem; border-radius: 999px;

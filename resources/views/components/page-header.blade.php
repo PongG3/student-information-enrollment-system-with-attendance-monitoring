@@ -1,26 +1,10 @@
 @props(['title', 'subtitle' => null, 'back' => null, 'backLabel' => 'Back', 'centered' => false, 'actions' => null])
-@php($crumbs = auth()->check() ? \App\Support\Navigation::breadcrumbs(auth()->user(), $title) : [])
+{{-- No breadcrumb trail (it made the dashboard look like the parent of every page); the sidebar shows where you
+     are. Pages opened from another page keep their "Back to ..." link. --}}
 <div @class(['page-header', 'page-header-centered' => $centered])>
-    @if ($crumbs || $back)
+    @if ($back)
         <div class="page-crumbs">
-            @if ($crumbs)
-                <nav aria-label="Breadcrumb">
-                    <ol class="breadcrumb-sies">
-                        @foreach ($crumbs as $crumb)
-                            <li>
-                                @if ($crumb['url'])
-                                    <a href="{{ $crumb['url'] }}">{{ $crumb['label'] }}</a>
-                                @else
-                                    <span aria-current="page">{{ $crumb['label'] }}</span>
-                                @endif
-                            </li>
-                        @endforeach
-                    </ol>
-                </nav>
-            @endif
-            @if ($back)
-                <a href="{{ $back }}" class="back-link"><span aria-hidden="true">←</span> {{ $backLabel }}</a>
-            @endif
+            <a href="{{ $back }}" class="back-link"><span aria-hidden="true">←</span> {{ $backLabel }}</a>
         </div>
     @endif
     {{-- Title on the left, the page's main actions (Add, Export...) on the right. --}}
