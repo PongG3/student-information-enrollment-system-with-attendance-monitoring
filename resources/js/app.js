@@ -7,6 +7,29 @@ import './live-filter.js';
 
 window.bootstrap = bootstrap;
 
+// The eye button inside a password box (x-field type="password"): shows or hides what was typed.
+const setPasswordVisible = (button, show) => {
+    const input = document.getElementById(button.getAttribute('aria-controls'));
+    if (!input) return;
+    input.type = show ? 'text' : 'password';
+    button.querySelector('[data-eye="show"]').hidden = show;
+    button.querySelector('[data-eye="hide"]').hidden = !show;
+    button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    button.title = show ? 'Hide password' : 'Show password';
+    button.setAttribute('aria-pressed', show ? 'true' : 'false');
+};
+document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-password-toggle]');
+    if (!button) return;
+    const input = document.getElementById(button.getAttribute('aria-controls'));
+    setPasswordVisible(button, input?.type === 'password');
+    input?.focus();
+});
+// Closing a window hides its passwords again, so they are not left showing the next time it opens.
+document.addEventListener('hidden.bs.modal', (event) => {
+    event.target.querySelectorAll('[data-password-toggle]').forEach((button) => setPasswordVisible(button, false));
+});
+
 // Ask before an action done on the page itself (no form to send), in the system's own confirmation window
 // (#confirmModal, the one Restore and Verify use) instead of the browser's plain pop-up.
 // Resolves true for the confirm button, false for Cancel, Esc or a click outside.
