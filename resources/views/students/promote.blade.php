@@ -86,7 +86,7 @@
                     <label class="form-check-label small" for="promoteConfirm">I checked the list. Move the ticked students up one year level.</label>
                 </div>
                 <div class="form-actions ms-sm-auto">
-                    <a href="{{ route('students.index') }}" class="btn btn-outline-secondary px-4">Cancel</a>
+                    <a href="{{ \App\Support\BackLink::resolve(route('students.index'), '')['url'] }}" class="btn btn-outline-secondary px-4">Cancel</a>
                     <button type="submit" class="btn btn-navy px-4">Move students up</button>
                 </div>
             </div>
