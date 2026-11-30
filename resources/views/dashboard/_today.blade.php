@@ -44,7 +44,7 @@
                         </div>
                         <div class="text-nowrap">
                             @if ($row['recorded'])
-                                <x-status-badge value="verified" label="Recorded" />
+                                <x-status-badge :value="($row['no_class'] ?? false) ? 'inactive' : 'verified'" :label="($row['no_class'] ?? false) ? 'No class' : 'Recorded'" />
                                 <a href="{{ $sheetUrl }}" class="btn btn-outline-secondary btn-sm-sies ms-1">Open</a>
                             @else
                                 @unless ($isTeacher)

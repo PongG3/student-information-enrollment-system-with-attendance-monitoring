@@ -47,7 +47,7 @@ class StageCTest extends TestCase
     {
         $admin = $this->makeUser('admin');
 
-        foreach (['/admin/dashboard', '/users', '/programs', '/subjects', '/holidays',
+        foreach (['/admin/dashboard', '/users', '/programs', '/subjects', '/calendar',
             '/academic-years', '/audit-logs', '/settings', '/profile'] as $url) {
             $this->actingAs($admin)->get($url)->assertOk();
         }
@@ -60,7 +60,7 @@ class StageCTest extends TestCase
         $this->actingAs($registrar)->get('/registrar/dashboard')->assertOk();
         $this->actingAs($registrar)->get('/subjects')->assertOk();
 
-        foreach (['/users', '/programs', '/holidays', '/academic-years', '/audit-logs', '/settings'] as $url) {
+        foreach (['/users', '/programs', '/academic-years', '/audit-logs', '/settings'] as $url) {
             $this->actingAs($registrar)->get($url)->assertForbidden();
         }
     }
@@ -153,13 +153,17 @@ class StageCTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'program.created']);
     }
 
-    public function test_two_holidays_cannot_share_a_date(): void
+    public function test_a_calendar_activity_cannot_end_before_it_starts(): void
     {
         $admin = $this->makeUser('admin');
-        $data = ['date' => '2026-12-25', 'description' => 'Christmas Day'];
 
-        $this->actingAs($admin)->post('/holidays', $data)->assertSessionHasNoErrors();
-        $this->actingAs($admin)->post('/holidays', $data)->assertSessionHasErrors('date');
+        $this->actingAs($admin)->post('/calendar', ['title' => 'Christmas Break', 'type' => 'holiday', 'start_date' => '2026-12-21', 'end_date' => '2026-12-20'])
+            ->assertSessionHasErrors('end_date');
+        $this->actingAs($admin)->post('/calendar', ['title' => 'Christmas Day', 'type' => 'holiday', 'start_date' => '2026-12-25', 'no_classes' => '1'])
+            ->assertSessionHasNoErrors();
+        $activity = \App\Models\SchoolActivity::where('title', 'Christmas Day')->firstOrFail();
+        $this->assertSame('2026-12-25', $activity->end_date->toDateString());   // one day when no last day is given
+        $this->assertTrue($activity->no_classes);
     }
 
     public function test_making_a_term_current_replaces_the_previous_one(): void

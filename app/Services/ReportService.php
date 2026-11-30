@@ -465,7 +465,8 @@ class ReportService
         $enrolled = Enrollment::whereIn('class_offering_id', $ids)->where('status', Enrollment::STATUS_ENROLLED)
             ->selectRaw('class_offering_id, count(*) as total')->groupBy('class_offering_id')->pluck('total', 'class_offering_id');
 
-        $sheets = AttendanceSession::whereIn('class_offering_id', $ids)
+        // Sheets of meetings that were held (a day marked "No class" is not a sheet taken).
+        $sheets = AttendanceSession::held()->whereIn('class_offering_id', $ids)
             ->when($from, fn ($q) => $q->whereDate('session_date', '>=', $from->toDateString()))
             ->when($to, fn ($q) => $q->whereDate('session_date', '<=', $to->toDateString()))
             ->selectRaw('class_offering_id, count(*) as total')->groupBy('class_offering_id')->pluck('total', 'class_offering_id');

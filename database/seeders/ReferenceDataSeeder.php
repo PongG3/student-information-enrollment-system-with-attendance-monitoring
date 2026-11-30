@@ -3,7 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\AcademicYear;
-use App\Models\NonClassDay;
+use App\Models\SchoolActivity;
 use App\Models\Program;
 use App\Models\Requirement;
 use App\Models\Setting;
@@ -72,12 +72,15 @@ class ReferenceDataSeeder extends Seeder
             Requirement::firstOrCreate(['name' => $name], ['description' => $description]);
         }
 
+        // A starting Calendar of Activities: regular holidays (no classes) and a sample school event.
         foreach ([
-            ['2026-11-30', 'Bonifacio Day'],
-            ['2026-12-25', 'Christmas Day'],
-            ['2026-12-30', 'Rizal Day'],
-        ] as [$date, $description]) {
-            NonClassDay::firstOrCreate(['date' => $date], ['description' => $description]);
+            ['Bonifacio Day', 'holiday', '2026-11-30', '2026-11-30', true],
+            ['Christmas Break', 'holiday', '2026-12-21', '2027-01-03', true],
+            ['Rizal Day', 'holiday', '2026-12-30', '2026-12-30', true],
+            ['Final Examinations', 'exam', '2026-12-14', '2026-12-18', false],
+        ] as [$title, $type, $start, $end, $noClasses]) {
+            SchoolActivity::firstOrCreate(['title' => $title, 'start_date' => $start],
+                ['type' => $type, 'end_date' => $end, 'no_classes' => $noClasses]);
         }
 
         // System settings (edited later on the Settings page).

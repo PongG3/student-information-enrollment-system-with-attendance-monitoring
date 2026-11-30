@@ -8,7 +8,7 @@ use App\Models\AttendanceSession;
 use App\Models\ClassMeeting;
 use App\Models\ClassOffering;
 use App\Models\Enrollment;
-use App\Models\NonClassDay;
+use App\Models\SchoolActivity;
 use App\Models\Setting;
 use App\Models\Student;
 use App\Models\User;
@@ -44,9 +44,9 @@ class AttendanceService
             $problems[] = 'This date is outside the term (' . $class->term->start_date->format('M j, Y') . ' to ' . $class->term->end_date->format('M j, Y') . ').';
         }
 
-        $holiday = NonClassDay::whereDate('date', $date)->first();
-        if ($holiday) {
-            $problems[] = "This is a non-class day: {$holiday->description}.";
+        $activity = SchoolActivity::noClassOn($date);
+        if ($activity) {
+            $problems[] = "No classes on this day: {$activity->title}.";
         }
 
         if (! $class->meetings->contains('day_of_week', $date->dayOfWeekIso)) {
@@ -122,9 +122,10 @@ class AttendanceService
     }
 
     /**
-     * Recent days this class met, newest first, with whether a sheet exists.
+     * Recent days this class met, newest first, with whether a sheet exists and whether the teacher marked the
+     * day "No class". Days the calendar marks "No classes" are left out.
      *
-     * @return array<int, array{date: Carbon, recorded: bool}>
+     * @return array<int, array{date: Carbon, recorded: bool, no_class: ?string}>
      */
     public static function classDays(ClassOffering $class, int $limit = 10): array
     {
@@ -134,21 +135,62 @@ class AttendanceService
         $start = $class->term->start_date->copy();
         $end = min(today(), $class->term->end_date->copy());
 
-        $holidays = NonClassDay::whereDate('date', '>=', $start->toDateString())
-            ->whereDate('date', '<=', $end->toDateString())
-            ->pluck('date')->map(fn ($d) => $d->toDateString())->all();
+        $offDays = SchoolActivity::noClassDays($start, $end);
 
-        $recorded = AttendanceSession::where('class_offering_id', $class->id)
-            ->pluck('session_date')->map(fn ($d) => $d->toDateString())->all();
+        $sheets = AttendanceSession::where('class_offering_id', $class->id)->get(['session_date', 'no_class_reason'])
+            ->mapWithKeys(fn ($s) => [$s->session_date->toDateString() => $s->no_class_reason ?? '']);
 
         $days = [];
         for ($day = $end->copy(); $day->gte($start) && count($days) < $limit; $day->subDay()) {
-            if (in_array($day->dayOfWeekIso, $weekdays, true) && ! in_array($day->toDateString(), $holidays, true)) {
-                $days[] = ['date' => $day->copy(), 'recorded' => in_array($day->toDateString(), $recorded, true)];
+            if (in_array($day->dayOfWeekIso, $weekdays, true) && ! isset($offDays[$day->toDateString()])) {
+                $sheet = $sheets->get($day->toDateString());
+                $days[] = ['date' => $day->copy(), 'recorded' => $sheet !== null, 'no_class' => $sheet ?: null];
             }
         }
 
         return $days;
+    }
+
+    /**
+     * The teacher marks a meeting "No class" (sudden suspension, teacher absent...): the sheet is saved without
+     * student records, so the meeting is not a missed sheet and nobody is counted present or absent.
+     * Only for a meeting without a recorded sheet; pending excuse letters for it are no longer needed.
+     */
+    public static function markNoClass(User $user, ClassOffering $class, Carbon $date, string $reason): AttendanceSession
+    {
+        return DB::transaction(function () use ($user, $class, $date, $reason) {
+            $session = AttendanceSession::where('class_offering_id', $class->id)
+                ->whereDate('session_date', $date)->lockForUpdate()->first();
+
+            if ($session && $session->records()->exists()) {
+                throw new AttendanceException(['Attendance is already recorded for this day. Change the students\' statuses instead.']);
+            }
+
+            $session ??= new AttendanceSession(['class_offering_id' => $class->id, 'session_date' => $date->toDateString()]);
+            $session->forceFill(['taken_by' => $user->id, 'no_class_reason' => $reason])->save();
+
+            AuditLogger::log('attendance.no_class', $session, "Marked {$class->class_code} on {$date->toDateString()} as no class: {$reason}");
+
+            return $session;
+        });
+    }
+
+    /** Undo "No class": the meeting counts as a class day again, waiting for its attendance sheet. */
+    public static function undoNoClass(ClassOffering $class, Carbon $date): void
+    {
+        DB::transaction(function () use ($class, $date) {
+            $session = AttendanceSession::where('class_offering_id', $class->id)
+                ->whereDate('session_date', $date)->lockForUpdate()->first();
+
+            if (! $session || ! $session->isNoClass() || $session->records()->exists()) {
+                throw new AttendanceException(['This day is not marked "No class".']);
+            }
+
+            $reason = $session->no_class_reason;
+            $session->delete();
+            AuditLogger::log('attendance.no_class_undone', null, "Undid no class for {$class->class_code} on {$date->toDateString()} (was: {$reason})",
+                ['no_class_reason' => $reason]);
+        });
     }
 
     /**
@@ -162,7 +204,12 @@ class AttendanceService
         return DB::transaction(function () use ($user, $class, $date, $rows, $reason) {
             $session = AttendanceSession::where('class_offering_id', $class->id)
                 ->whereDate('session_date', $date)->lockForUpdate()->first();
-            $isNew = $session === null;
+            // A day marked "No class" that is recorded after all: the class met, so the mark goes and this is a new sheet.
+            $wasNoClass = $session?->isNoClass() && ! $session->records()->exists();
+            if ($wasNoClass) {
+                $session->forceFill(['no_class_reason' => null, 'taken_by' => $user->id])->save();
+            }
+            $isNew = $session === null || $wasNoClass;
 
             $existing = $isNew ? collect() : $session->records()->get()->keyBy('student_id');
             $eligible = self::eligible($class, $date, $existing->keys()->all())->keyBy('id');
@@ -186,7 +233,7 @@ class AttendanceService
                 throw new AttendanceException($problems);
             }
 
-            if ($isNew) {
+            if ($session === null) {
                 try {
                     $session = AttendanceSession::create([
                         'class_offering_id' => $class->id,

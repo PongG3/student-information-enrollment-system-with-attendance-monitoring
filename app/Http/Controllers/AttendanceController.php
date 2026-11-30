@@ -206,6 +206,77 @@ class AttendanceController extends Controller
         return redirect()->route('attendance.sheet', ['class_offering' => $class->id, 'date' => $date->toDateString()])->with('success', $message);
     }
 
+    /**
+     * "No class" for one meeting (sudden suspension, teacher absent...), marked by whoever may record the sheet.
+     * Nobody is counted present or absent and the meeting is not a missed sheet. Undo makes it a class day again.
+     */
+    public function noClass(Request $request)
+    {
+        $data = $request->validate([
+            'class_offering' => ['required', 'integer', 'exists:class_offerings,id'],
+            'date' => ['required', 'date_format:Y-m-d'],
+            'no_class_reason' => ['required', Rule::in(AttendanceSession::NO_CLASS_REASONS)],
+            'no_class_note' => ['nullable', 'string', 'max:100'],
+        ], [
+            'no_class_reason.required' => 'Choose why the class did not meet.',
+        ]);
+
+        [$class, $date, $error] = $this->editableSheet($request, $data);
+        if ($error) {
+            return $error;
+        }
+
+        $note = trim((string) ($data['no_class_note'] ?? ''));
+        $reason = $data['no_class_reason'] . ($note !== '' ? ": {$note}" : '');
+
+        try {
+            AttendanceService::markNoClass($request->user(), $class, $date, $reason);
+        } catch (AttendanceException $e) {
+            return back()->withErrors(['sheet' => $e->messages]);
+        }
+
+        return redirect()->route('attendance.sheet', ['class_offering' => $class->id, 'date' => $date->toDateString()])
+            ->with('success', 'Marked as no class. Nobody is counted absent for this day.');
+    }
+
+    public function undoNoClass(Request $request)
+    {
+        $data = $request->validate([
+            'class_offering' => ['required', 'integer', 'exists:class_offerings,id'],
+            'date' => ['required', 'date_format:Y-m-d'],
+        ]);
+
+        [$class, $date, $error] = $this->editableSheet($request, $data);
+        if ($error) {
+            return $error;
+        }
+
+        try {
+            AttendanceService::undoNoClass($class, $date);
+        } catch (AttendanceException $e) {
+            return back()->withErrors(['sheet' => $e->messages]);
+        }
+
+        return redirect()->route('attendance.sheet', ['class_offering' => $class->id, 'date' => $date->toDateString()])
+            ->with('success', 'The class met after all: take its attendance below.');
+    }
+
+    /** The class and date of a sheet this user may change now, or the response explaining why not. */
+    private function editableSheet(Request $request, array $data): array
+    {
+        $class = ClassOffering::with(['term', 'meetings'])->findOrFail($data['class_offering']);
+        Gate::authorize('view', $class);
+        abort_if($request->user()->role === 'registrar', 403);
+
+        $date = Carbon::createFromFormat('Y-m-d', $data['date'])->startOfDay();
+        $access = AttendanceService::access($request->user(), $class, $date);
+        if ($access['mode'] !== 'edit') {
+            return [$class, $date, back()->withErrors(['sheet' => $access['messages'] ?: ['You cannot change this sheet.']])];
+        }
+
+        return [$class, $date, null];
+    }
+
     /** Email students who have just gone over the absence limit in this class, and their guardians. */
     private function alertNewAbsences(ClassOffering $class, array $overBefore): void
     {

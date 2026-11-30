@@ -186,6 +186,9 @@ class StudentPortalController extends Controller
         return view('student.attendance-class', [
             'class' => $offering,
             'records' => $records,
+            // Meetings the teacher marked "No class" (they count for nobody), shown so the student sees why.
+            'noClass' => \App\Models\AttendanceSession::where('class_offering_id', $offering->id)->whereNotNull('no_class_reason')
+                ->get(['session_date', 'no_class_reason']),
             'excuses' => AbsenceExcuse::where('student_id', $student->id)->where('class_offering_id', $offering->id)->get()
                 ->keyBy(fn (AbsenceExcuse $e) => $e->date->toDateString()),
             // Other classes the student also missed (absent or late) on the same days: one letter can cover them all.

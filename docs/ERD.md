@@ -165,7 +165,7 @@ erDiagram
 | Table | Purpose |
 |---|---|
 | `audit_logs` | Who did what and when (links to `users`) |
-| `non_class_days` | Holidays and suspensions, never counted as absences |
+| `school_activities` | Calendar of Activities: holidays, events, exam weeks; "No classes" days are never counted as absences |
 | `settings` | School name, unit limit, absence limit, edit window, privacy policy |
 | `data_breaches` | Data Privacy Act breach register |
 | `student_number_sequences` | Next student number per year |

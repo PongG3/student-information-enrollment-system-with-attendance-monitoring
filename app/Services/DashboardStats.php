@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Models\AttendanceSession;
 use App\Models\ClassOffering;
 use App\Models\Enrollment;
-use App\Models\NonClassDay;
+use App\Models\SchoolActivity;
 use App\Models\Student;
 use App\Models\Term;
 use App\Models\User;
@@ -44,7 +44,7 @@ class DashboardStats
         }
 
         $today = today();
-        $holiday = NonClassDay::whereDate('date', $today)->first();
+        $holiday = SchoolActivity::noClassOn($today);
         $inTerm = $today->gte($term->start_date) && $today->lte($term->end_date) && ! $term->isClosed();
 
         $raw = DB::table('attendance_records as r')
@@ -62,7 +62,7 @@ class DashboardStats
         $note = null;
 
         if ($holiday) {
-            $note = "No classes today: {$holiday->description}.";
+            $note = "No classes today: {$holiday->title}.";
         } elseif (! $inTerm) {
             $note = 'Today is outside the current term.';
         } else {
@@ -79,17 +79,21 @@ class DashboardStats
             }
         }
 
-        $recordedIds = AttendanceSession::whereDate('session_date', $today)
+        // A class the teacher marked "No class" today counts as handled (it needs no sheet).
+        $sheets = AttendanceSession::whereDate('session_date', $today)
             ->whereIn('class_offering_id', $classes->pluck('id'))
-            ->pluck('class_offering_id')->all();
+            ->get(['class_offering_id', 'no_class_reason']);
+        $recordedIds = $sheets->pluck('class_offering_id')->all();
+        $noClassIds = $sheets->whereNotNull('no_class_reason')->pluck('class_offering_id')->all();
 
         return [
             'counts' => $counts,
             'percentage' => AttendanceStats::percentage($counts),
-            'classes' => $classes->map(fn ($class) => ['class' => $class, 'recorded' => in_array($class->id, $recordedIds, true)]),
+            'classes' => $classes->map(fn ($class) => ['class' => $class, 'recorded' => in_array($class->id, $recordedIds, true),
+                'no_class' => in_array($class->id, $noClassIds, true)]),
             'expected' => $classes->count(),
             'recorded' => count($recordedIds),
-            'holiday' => $holiday?->description,
+            'holiday' => $holiday?->title,
             'note' => $note,
         ];
     }
@@ -245,11 +249,10 @@ class DashboardStats
 
         $now = now();
         $from = $now->copy()->startOfDay()->max($term->start_date->copy()->startOfDay());
-        $holidays = NonClassDay::whereBetween('date', [$from->toDateString(), $from->copy()->addDays(14)->toDateString()])
-            ->pluck('date')->map(fn ($date) => Carbon::parse($date)->toDateString())->all();
+        $holidays = SchoolActivity::noClassDays($from, $from->copy()->addDays(14));
 
         for ($day = $from->copy(); $day->lte($from->copy()->addDays(14)) && $day->lte($term->end_date); $day->addDay()) {
-            if (in_array($day->toDateString(), $holidays, true)) {
+            if (isset($holidays[$day->toDateString()])) {
                 continue;
             }
 

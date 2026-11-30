@@ -18,14 +18,30 @@
 
     <div class="card-sies">
         <div class="card-header-sies"><h2 class="h6 fw-bold mb-0">Meetings</h2></div>
-        @if ($records->isEmpty())
+        @php
+            // Recorded meetings and the days the class did not meet, newest first.
+            $rows = $records->map(fn ($r) => ['date' => $r->session->session_date, 'record' => $r])
+                ->concat($noClass->map(fn ($s) => ['date' => $s->session_date, 'reason' => $s->no_class_reason]))
+                ->sortByDesc(fn ($row) => $row['date']->toDateString())->values();
+        @endphp
+        @if ($rows->isEmpty())
             <x-empty-state icon="check" message="No attendance has been recorded for you in this class yet." />
         @else
             <div class="table-responsive">
                 <table class="table table-sies align-middle mb-0">
                     <thead><tr><th scope="col">Date</th><th scope="col">Status</th><th scope="col">Remarks</th><th scope="col">Excuse letter</th></tr></thead>
                     <tbody>
-                        @foreach ($records as $record)
+                        @foreach ($rows as $row)
+                            @if (! isset($row['record']))
+                                <tr>
+                                    <td>{{ $row['date']->format('D, M j, Y') }}</td>
+                                    <td><x-status-badge value="inactive" label="No class" /></td>
+                                    <td class="text-secondary">{{ $row['reason'] }}</td>
+                                    <td><span class="text-secondary">—</span></td>
+                                </tr>
+                                @continue
+                            @endif
+                            @php $record = $row['record']; @endphp
                             <tr>
                                 <td>{{ $record->session->session_date->format('D, M j, Y') }}</td>
                                 <td><x-status-badge :value="$record->status" /></td>

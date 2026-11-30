@@ -57,7 +57,7 @@
                                     </div>
                                     <div class="text-nowrap">
                                         @if ($row['recorded'])
-                                            <x-status-badge value="verified" label="Recorded" />
+                                            <x-status-badge :value="($row['no_class'] ?? false) ? 'inactive' : 'verified'" :label="($row['no_class'] ?? false) ? 'No class' : 'Recorded'" />
                                             <a href="{{ route('attendance.sheet', ['class_offering' => $row['class']->id, 'date' => today()->toDateString()]) }}" class="btn btn-outline-secondary btn-sm-sies ms-1">Open</a>
                                         @else
                                             <a href="{{ route('attendance.sheet', ['class_offering' => $row['class']->id, 'date' => today()->toDateString()]) }}" class="btn btn-navy btn-sm-sies">Take attendance</a>
@@ -194,10 +194,15 @@
                                         <td class="text-nowrap fw-semibold">{{ $session->session_date->format('D, M j') }}</td>
                                         <td>{{ $session->classOffering->class_code }}<div class="text-secondary small">{{ $session->classOffering->subject->code }}</div></td>
                                         <td class="small">{{ $session->classOffering->teacher->name }}</td>
-                                        <td class="text-center">{{ $session->present_count }}</td>
-                                        <td class="text-center">{{ $session->late_count }}</td>
-                                        <td class="text-center">{{ $session->absent_count }}</td>
-                                        <td class="text-center">{{ $session->excused_count }}</td>
+                                        @if ($session->isNoClass())
+                                            {{-- Marked "No class" by the teacher: no counts to show. --}}
+                                            <td colspan="4" class="text-center"><x-status-badge value="inactive" label="No class" /> <span class="small text-secondary">{{ $session->no_class_reason }}</span></td>
+                                        @else
+                                            <td class="text-center">{{ $session->present_count }}</td>
+                                            <td class="text-center">{{ $session->late_count }}</td>
+                                            <td class="text-center">{{ $session->absent_count }}</td>
+                                            <td class="text-center">{{ $session->excused_count }}</td>
+                                        @endif
                                         <td class="text-end"><a href="{{ route('attendance.sheet', ['class_offering' => $session->class_offering_id, 'date' => $session->session_date->toDateString()]) }}" class="btn btn-outline-secondary btn-sm-sies">Open</a></td>
                                     </tr>
                                 @endforeach

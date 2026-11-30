@@ -4,7 +4,7 @@ namespace App\Services;
 
 use App\Models\AttendanceSession;
 use App\Models\ClassOffering;
-use App\Models\NonClassDay;
+use App\Models\SchoolActivity;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -12,7 +12,8 @@ use Illuminate\Support\Collection;
  * Class meetings that have passed without an attendance sheet.
  *
  * A meeting is "missing" when the class meets that weekday, the day is inside the term and before today,
- * it is not a no-class day (holiday, suspension), the class is not cancelled, and no sheet was saved.
+ * it is not a "No classes" day on the calendar, the class is not cancelled, and no sheet was saved (a day the
+ * teacher marked "No class" has a sheet).
  * Today is left out: the class may not have met yet (today's sheets are counted separately).
  */
 class MissingSheets
@@ -40,11 +41,12 @@ class MissingSheets
             return collect();
         }
 
-        $noClass = NonClassDay::whereBetween('date', [$from->toDateString(), $to->toDateString()])
-            ->pluck('date')->map(fn ($date) => Carbon::parse($date)->toDateString())->flip();
+        // Days the calendar marks "No classes"; a day the teacher marked "No class" has a sheet, so it is taken.
+        $noClass = SchoolActivity::noClassDays($from, $to);
 
         $taken = AttendanceSession::whereIn('class_offering_id', $classes->pluck('id'))
-            ->whereBetween('session_date', [$from->toDateString(), $to->toDateString()])
+            ->whereDate('session_date', '>=', $from->toDateString())
+            ->whereDate('session_date', '<=', $to->toDateString())
             ->get(['class_offering_id', 'session_date'])
             ->map(fn ($s) => $s->class_offering_id . '|' . Carbon::parse($s->session_date)->toDateString())
             ->flip();
