@@ -8,7 +8,7 @@ use App\Models\AttendanceRecord;
 use App\Models\AttendanceSession;
 use App\Models\ClassOffering;
 use App\Models\Enrollment;
-use App\Models\NonClassDay;
+use App\Models\SchoolActivity;
 use App\Models\Program;
 use App\Models\Student;
 use App\Models\Subject;
@@ -125,7 +125,7 @@ class SystemImprovementsTest extends TestCase
     public function test_past_meetings_without_a_sheet_are_counted_skipping_holidays_and_today(): void
     {
         // Last two weeks: Mon Oct 26, Wed Oct 28, Mon Nov 2, Wed Nov 4. Today (Mon Nov 9) is not counted.
-        NonClassDay::create(['date' => '2026-11-04', 'description' => 'Typhoon']);
+        SchoolActivity::create(['title' => 'Typhoon', 'type' => 'holiday', 'start_date' => '2026-11-04', 'end_date' => '2026-11-04', 'no_classes' => true]);
         $this->mark($this->class, '2026-10-26', []);
 
         $this->assertSame(2, MissingSheets::recentCount($this->term->id, $this->teacher->id));

@@ -351,3 +351,42 @@
 .attention-more { border: 1px dashed $border; background: $surface; color: $navy-light; border-radius: 999px; padding: 0.25rem 0.75rem; font-size: 0.8rem; font-weight: 600; }
 .attention-more:hover { background: $surface-hover; }
 .crop-canvas:focus-visible { outline: 3px solid $teal-strong; outline-offset: 2px; }
+
+// ---- Calendar of Activities ----
+.cal-nav { display: flex; align-items: center; gap: 0.5rem; }
+.cal-month { min-width: 9.5rem; text-align: center; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; }
+.cal-legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.cal-dot { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--cal-color); }
+// One colour per kind of entry (also used by the chips below).
+.is-holiday { --cal-color: #{$danger}; --cal-bg: #{rgba($danger, 0.1)}; }
+.is-event   { --cal-color: #{$navy-light}; --cal-bg: #{rgba($navy-light, 0.1)}; }
+.is-exam    { --cal-color: #{$warning}; --cal-bg: #{rgba($warning, 0.14)}; }
+.is-other   { --cal-color: #{$text-muted}; --cal-bg: #{rgba($text-muted, 0.1)}; }
+.is-term    { --cal-color: #{$success}; --cal-bg: #{rgba($success, 0.1)}; }
+.is-class   { --cal-color: #{$teal-strong}; --cal-bg: #{rgba($teal, 0.14)}; }
+
+.cal-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid $border-soft; }
+.cal-head { padding: 0.45rem 0.6rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: $text-muted; background: $surface-muted; border-bottom: 1px solid $border-soft; }
+.cal-day { min-height: 7.25rem; padding: 0.35rem 0.4rem 0.45rem; border-right: 1px solid $border-soft; border-bottom: 1px solid $border-soft; min-width: 0; }
+.cal-day:nth-child(7n) { border-right: 0; }
+.cal-day.is-out { background: $surface-muted; }
+.cal-day.is-out .cal-date { color: $text-subtle; }
+.cal-day.is-off { background: rgba($danger, 0.035); }
+.cal-date { font-size: 0.78rem; font-weight: 600; color: $navy; margin-bottom: 0.2rem; }
+.cal-day.is-today .cal-date { display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; border-radius: 999px; background: $navy; color: #fff; }
+.cal-chip {
+    display: block; margin-bottom: 0.2rem; padding: 0.1rem 0.4rem; border-radius: $radius-sm;
+    border-left: 3px solid var(--cal-color); background: var(--cal-bg); color: $text;
+    font-size: 0.72rem; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cal-chip.is-cancelled { text-decoration: line-through; color: $text-muted; }
+.cal-off { display: block; font-size: 0.66rem; font-weight: 600; color: $danger; }
+.cal-more { font-size: 0.7rem; color: $text-muted; padding-left: 0.2rem; }
+// Phones: a list of the days that have something on them.
+.cal-agenda-day { display: flex; gap: 0.75rem; padding: 0.7rem 1rem; border-top: 1px solid $border-soft; }
+.cal-agenda-day .cal-chip { white-space: normal; }
+.cal-agenda-date { flex: none; width: 2.6rem; text-align: center; line-height: 1.1; }
+.cal-agenda-date strong { display: block; font-size: 1.15rem; color: $navy; }
+.cal-agenda-date span { font-size: 0.7rem; color: $text-muted; text-transform: uppercase; }
+.cal-agenda-day.is-today .cal-agenda-date strong { color: $teal-strong; }

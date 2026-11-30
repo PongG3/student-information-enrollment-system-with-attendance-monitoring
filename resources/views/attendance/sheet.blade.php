@@ -27,7 +27,8 @@
                     <a href="{{ route('attendance.sheet', ['class_offering' => $class->id, 'date' => $day['date']->toDateString()]) }}"
                        class="d-flex justify-content-between align-items-center text-decoration-none small py-1 {{ $day['date']->isSameDay($date) ? 'fw-bold' : '' }}">
                         <span>{{ $day['date']->format('D, M j') }}</span>
-                        @if ($day['recorded']) <x-status-badge value="verified" label="Recorded" /> @else <x-status-badge value="pending" label="Not yet" /> @endif
+                        @if ($day['no_class']) <x-status-badge value="inactive" label="No class" />
+                        @elseif ($day['recorded']) <x-status-badge value="verified" label="Recorded" /> @else <x-status-badge value="pending" label="Not yet" /> @endif
                     </a>
                 @empty
                     <div class="small text-secondary">No class days yet.</div>
@@ -58,6 +59,24 @@
                 <div class="alert alert-secondary">This sheet is read-only for your role.</div>
             @endif
 
+            @if ($session?->isNoClass())
+                {{-- The teacher marked this meeting "No class": no student list, nobody present or absent. --}}
+                <div class="card-sies p-4 text-center">
+                    <div class="dialog-icon is-warning mx-auto mb-3" aria-hidden="true"><x-icon name="calendar" :size="22" /></div>
+                    <h2 class="h5 fw-bold mb-1">No class on {{ $date->format('l, F j') }}</h2>
+                    <p class="text-secondary mb-1">{{ $session->no_class_reason }}</p>
+                    <p class="small text-secondary mb-3">Marked by {{ $session->takenBy?->name ?? 'someone' }} on {{ $session->updated_at->format('M j, Y g:i A') }}. Nobody is counted present or absent, and it is not a missed sheet.</p>
+                    @if ($editable)
+                        <button type="button" class="btn btn-outline-secondary"
+                            data-bs-toggle="modal" data-bs-target="#confirmModal"
+                            data-confirm-title="The class met after all?"
+                            data-confirm-message="This removes the No class mark so you can take the attendance for {{ $date->format('M j') }}."
+                            data-confirm-action="{{ route('attendance.no-class.undo') }}" data-confirm-method="DELETE"
+                            data-confirm-fields="{{ json_encode(['class_offering' => $class->id, 'date' => $date->toDateString()]) }}"
+                            data-confirm-button="Take attendance instead">The class met after all</button>
+                    @endif
+                </div>
+            @else
             @if ($session)
                 <div class="small text-secondary mb-2">Recorded by {{ $session->takenBy->name }} on {{ $session->created_at->format('M j, Y g:i A') }}.</div>
             @elseif ($editable && $students->isNotEmpty())
@@ -89,6 +108,12 @@
                                     data-mark-title="Mark everyone absent?"
                                     data-mark-confirm="All {{ $students->count() }} {{ \Illuminate\Support\Str::plural('student', $students->count()) }} will be set to Absent. You can still change any of them before saving."
                                     data-mark-button="Mark all absent">Mark everyone absent</button>
+                                @unless ($session)
+                                    {{-- Sudden suspension, teacher absent...: the class did not meet. --}}
+                                    <button type="button" class="btn btn-outline-danger btn-sm-sies" data-bs-toggle="modal" data-bs-target="#noClassModal">
+                                        {{ $date->isToday() ? 'No class today' : 'No class this day' }}
+                                    </button>
+                                @endunless
                             </div>
                         @endif
                     </div>
@@ -173,6 +198,31 @@
                     </div>
                 @endif
             </form>
+            @endif
         </div>
     </div>
+
+    @if ($editable && ! $session)
+        <x-modal id="noClassModal" :title="$date->isToday() ? 'No class today?' : 'No class on ' . $date->format('M j') . '?'">
+            <form method="POST" action="{{ route('attendance.no-class') }}" novalidate>
+                @csrf
+                <input type="hidden" name="class_offering" value="{{ $class->id }}">
+                <input type="hidden" name="date" value="{{ $date->toDateString() }}">
+                <div class="modal-body">
+                    <p class="small text-secondary">{{ $class->subject->code }} · {{ $class->block_label }} did not meet on {{ $date->format('l, F j') }}. Nobody will be counted present or absent, and it will not show as a missed sheet. You can undo it.</p>
+                    <label for="no_class_reason" class="form-label fw-semibold small">Reason <span class="text-danger">*</span></label>
+                    <select id="no_class_reason" name="no_class_reason" @class(['form-select mb-3', 'is-invalid' => $errors->has('no_class_reason')]) required>
+                        @foreach (\App\Models\AttendanceSession::NO_CLASS_REASONS as $reason)
+                            <option value="{{ $reason }}" @selected(old('no_class_reason', 'Class suspension') === $reason)>{{ $reason }}</option>
+                        @endforeach
+                    </select>
+                    <x-field name="no_class_note" label="Details (optional)" maxlength="100" placeholder="e.g. Typhoon signal no. 2" />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-navy px-4">Mark as no class</button>
+                </div>
+            </form>
+        </x-modal>
+    @endif
 </x-app-layout>

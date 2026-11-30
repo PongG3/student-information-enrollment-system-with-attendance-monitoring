@@ -52,11 +52,12 @@ Built with Laravel 13, Bootstrap 5 and MySQL as a Software Engineering capstone 
 - Programs, subjects (major/minor, prerequisites) and classes with block sections, teacher, capacity, rooms and a weekly schedule.
 - Teacher and room clash detection.
 - **Copy classes from another term** to start a new term quickly.
-- Holidays and class suspensions, which are never counted as absences.
+- **Calendar of Activities** for every role: planned holidays, school events and exam weeks, term dates, and each teacher's or student's own classes. Days marked "No classes" need no attendance sheet.
 - Printable **class list** PDF.
 
 ### Attendance
 - Teachers take attendance per class meeting: Present, Late, Absent or Excused, in a phone-friendly sheet.
+- **No class** for a sudden suspension or absent teacher: the teacher marks it on the sheet with a reason, so nobody is counted absent and it is not a missed sheet (it can be undone).
 - An edit window for teachers (7 days by default); older changes need an administrator and a written reason.
 - **Excuse letters** from students, with a file; the teacher accepts or declines them on the sheet.
 - Attendance Monitoring with daily, weekly and monthly totals, attendance rate and frequent-absence alerts.
@@ -78,8 +79,8 @@ Student master list, enrollment report, daily and monthly attendance, student at
 
 | Role | Main tasks |
 |---|---|
-| **Administrator** | Everything the registrar can do, plus user accounts, programs, terms and academic years, holidays, system settings, audit logs, data privacy tools and permanent deletion of archived records. |
-| **Registrar** | Student records, documents, enrollment requests, classes and subjects, attendance monitoring, reports. |
+| **Administrator** | Everything the registrar can do, plus user accounts, programs, terms and academic years, system settings, audit logs, data privacy tools and permanent deletion of archived records. |
+| **Registrar** | Student records, documents, enrollment requests, classes and subjects, the Calendar of Activities, attendance monitoring, reports. |
 | **Teacher** | Own classes and rosters, taking attendance, excuse letters, attendance summaries and reports for own classes. |
 | **Student** | Own profile, documents, available courses, enrollments, schedule, attendance, excuse letters, Certificate of Registration. |
 

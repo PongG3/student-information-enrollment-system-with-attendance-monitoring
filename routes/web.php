@@ -7,7 +7,6 @@ use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\ClassOfferingController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EnrollmentController;
-use App\Http\Controllers\HolidayController;
 use App\Http\Controllers\ProgramController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingController;
@@ -65,6 +64,14 @@ Route::get('/search', SearchController::class)
 Route::middleware(['auth', 'role:admin,registrar,teacher,student'])->group(function () {
     Route::get('/account/password', [AccountPasswordController::class, 'edit'])->name('account.password');
     Route::put('/account/password', [AccountPasswordController::class, 'update'])->name('account.password.update');
+
+    // Calendar of Activities: everyone sees it; the administrator and the registrar keep it up to date.
+    Route::get('calendar', [\App\Http\Controllers\CalendarController::class, 'index'])->name('calendar.index');
+});
+Route::middleware(['auth', 'role:admin,registrar'])->group(function () {
+    Route::post('calendar', [\App\Http\Controllers\CalendarController::class, 'store'])->name('calendar.store');
+    Route::put('calendar/{activity}', [\App\Http\Controllers\CalendarController::class, 'update'])->whereNumber('activity')->name('calendar.update');
+    Route::delete('calendar/{activity}', [\App\Http\Controllers\CalendarController::class, 'destroy'])->whereNumber('activity')->name('calendar.destroy');
 });
 
 // Administrator and Registrar.
@@ -157,6 +164,11 @@ Route::middleware(['auth', 'role:admin,registrar,teacher'])->group(function () {
 });
 Route::post('attendance/sheet', [AttendanceController::class, 'save'])
     ->middleware(['auth', 'role:admin,teacher'])->name('attendance.save');
+// A meeting that did not happen (sudden suspension, teacher absent...): marked, or undone, on its sheet.
+Route::post('attendance/no-class', [AttendanceController::class, 'noClass'])
+    ->middleware(['auth', 'role:admin,teacher'])->name('attendance.no-class');
+Route::delete('attendance/no-class', [AttendanceController::class, 'undoNoClass'])
+    ->middleware(['auth', 'role:admin,teacher'])->name('attendance.no-class.undo');
 
 // Archive: staff see what they archived, administrators everything. Students have no access.
 Route::middleware(['auth', 'role:admin,registrar,teacher'])->group(function () {
@@ -197,7 +209,6 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::post('users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');
 
     Route::resource('programs', ProgramController::class)->only(['index', 'store', 'update']);
-    Route::resource('holidays', HolidayController::class)->only(['index', 'store', 'update', 'destroy']);
 
     Route::resource('academic-years', AcademicYearController::class)->except(['show', 'destroy']);
     Route::post('academic-years/{academic_year}/current', [AcademicYearController::class, 'makeCurrent'])->name('academic-years.current');

@@ -7,7 +7,7 @@ use App\Models\AttendanceRecord;
 use App\Models\AttendanceSession;
 use App\Models\ClassOffering;
 use App\Models\Enrollment;
-use App\Models\NonClassDay;
+use App\Models\SchoolActivity;
 use App\Models\Program;
 use App\Models\Student;
 use App\Models\Subject;
@@ -156,7 +156,7 @@ class StageGTest extends TestCase
 
     public function test_a_holiday_means_no_sheets_are_expected(): void
     {
-        NonClassDay::create(['date' => '2026-11-09', 'description' => 'Class suspension']);
+        SchoolActivity::create(['title' => 'Class suspension', 'type' => 'holiday', 'start_date' => '2026-11-09', 'end_date' => '2026-11-09', 'no_classes' => true]);
 
         $today = DashboardStats::today($this->term);
 

@@ -54,7 +54,6 @@ class LiveFilterPagesTest extends TestCase
         $pages = [
             [$admin, route('attendance.index')],
             [$admin, route('attendance.summary', $class)],
-            [$admin, route('holidays.index')],
             [$teacher, route('teacher.classes')],
             [$studentUser, route('student.courses')],
         ];

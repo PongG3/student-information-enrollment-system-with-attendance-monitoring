@@ -8,7 +8,7 @@ use App\Models\AttendanceSession;
 use App\Models\AuditLog;
 use App\Models\ClassOffering;
 use App\Models\Enrollment;
-use App\Models\NonClassDay;
+use App\Models\SchoolActivity;
 use App\Models\Program;
 use App\Models\Setting;
 use App\Models\Student;
@@ -227,7 +227,7 @@ class StageFTest extends TestCase
 
     public function test_dates_that_cannot_have_attendance_are_refused(): void
     {
-        NonClassDay::create(['date' => '2026-11-09', 'description' => 'Class suspension']);
+        SchoolActivity::create(['title' => 'Class suspension', 'type' => 'holiday', 'start_date' => '2026-11-09', 'end_date' => '2026-11-09', 'no_classes' => true]);
 
         $cases = [
             '2026-11-09' => 'a holiday',
