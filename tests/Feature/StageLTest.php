@@ -483,26 +483,22 @@ class StageLTest extends TestCase
             ->assertDontSee('doughnut', false);
     }
 
-    // ---------- Shell: breadcrumbs, notifications, account menu ----------
+    // ---------- Shell: page header, notifications, account menu ----------
 
-    public function test_pages_show_breadcrumbs_from_the_role_menu(): void
+    public function test_pages_have_no_breadcrumb_trail_but_inner_pages_keep_their_back_link(): void
     {
         $student = $this->makeStudent('2026-0120', 'Bea', 'Cruz');
 
-        // Section page: Dashboard / Student Records
+        // A menu page: just its title (the sidebar shows where you are).
         $this->actingAs($this->registrar)->get(route('students.index'))->assertOk()
-            ->assertSee('aria-label="Breadcrumb"', false)
-            ->assertSeeInOrder(['Dashboard', 'Student Records'])
-            ->assertSee('<span aria-current="page">Student Records</span>', false);
+            ->assertDontSee('aria-label="Breadcrumb"', false)
+            ->assertDontSee('breadcrumb-sies', false);
 
-        // A page inside a section: Dashboard / Student Records / the student
+        // A page opened from another one: no trail, but its "Back to ..." link.
         $this->actingAs($this->registrar)->get(route('students.show', $student))->assertOk()
-            ->assertSeeInOrder(['Dashboard', 'Student Records', 'Cruz, Bea'])
-            ->assertSee('href="' . route('students.index') . '"', false);
-
-        // The dashboard needs none.
-        $this->actingAs($this->registrar)->get(route('registrar.dashboard'))->assertOk()
-            ->assertDontSee('aria-label="Breadcrumb"', false);
+            ->assertDontSee('aria-label="Breadcrumb"', false)
+            ->assertSee('Back to student records')
+            ->assertSee('href="' . route('students.index') . '" class="back-link"', false);
     }
 
     public function test_the_notification_bell_lists_waiting_work_and_refreshes_at_once(): void
