@@ -17,7 +17,10 @@
         </x-slot:actions>
     @endif
 
-    <div class="card-sies mb-4">
+    {{-- Wide screens: the month and its list of activities side by side, so the whole month fits on screen. --}}
+    <div class="row g-4">
+    <div class="col-xl-8">
+    <div class="card-sies">
         <div class="card-header-sies">
             <div class="cal-nav">
                 <a href="{{ route('calendar.index', ['month' => $prev]) }}" class="btn btn-outline-secondary btn-sm-sies" aria-label="Previous month">‹</a>
@@ -32,6 +35,7 @@
                     <span><i class="cal-dot is-{{ $key }}"></i>{{ $label }}</span>
                 @endforeach
                 @if ($showsClasses)<span><i class="cal-dot is-class"></i>Your classes</span>@endif
+                <span class="d-none d-md-inline-flex"><i class="cal-swatch"></i>No classes</span>
             </div>
         </div>
 
@@ -94,24 +98,29 @@
         </div>
     </div>
 
+    </div>
+
     {{-- The month's activities as a list (with Edit and Remove for the administrator and the registrar). --}}
+    <div class="col-xl-4">
     <div class="card-sies">
         <div class="card-header-sies"><h2 class="h6 fw-bold mb-0">Activities in {{ $month->format('F Y') }}</h2></div>
         @if ($activities->isEmpty())
             <x-empty-state icon="flag" :message="'No activities in ' . $month->format('F Y') . '.'" />
         @else
-            <div class="table-responsive" data-fit-viewport>
-                <table class="table table-sies table-hover">
-                    <thead><tr><th scope="col">Activity</th><th scope="col">Type</th><th scope="col">When</th><th scope="col">Classes</th>@if ($canManage)<th scope="col" class="text-end">Actions</th>@endif</tr></thead>
-                    <tbody>
+            <ul class="list-unstyled mb-0 cal-list">
                         @foreach ($activities as $activity)
-                            <tr>
-                                <td class="fw-semibold">{{ $activity->title }}</td>
-                                <td><span class="cal-chip is-{{ $activity->type }} d-inline-block mb-0">{{ $activity->typeLabel() }}</span></td>
-                                <td class="text-nowrap">{{ $activity->dateRange() }}</td>
-                                <td>@if ($activity->no_classes)<x-status-badge value="rejected" label="No classes" />@else<span class="text-secondary small">Classes as usual</span>@endif</td>
+                            <li class="cal-list-item">
+                                <div class="d-flex align-items-start justify-content-between gap-2">
+                                    <div class="min-w-0">
+                                        <div class="fw-semibold">{{ $activity->title }}</div>
+                                        <div class="small text-secondary">{{ $activity->dateRange() }}</div>
+                                    </div>
+                                    <span class="cal-chip is-{{ $activity->type }} mb-0 flex-none">{{ $activity->typeLabel() }}</span>
+                                </div>
+                                <div class="d-flex align-items-center justify-content-between gap-2 mt-1">
+                                    @if ($activity->no_classes)<x-status-badge value="rejected" label="No classes" />@else<span class="text-secondary small">Classes as usual</span>@endif
                                 @if ($canManage)
-                                    <td class="text-end text-nowrap">
+                                    <span class="text-nowrap">
                                         <button type="button" class="btn btn-outline-secondary btn-sm-sies"
                                             data-bs-toggle="modal" data-bs-target="#activityModal"
                                             data-id="{{ $activity->id }}" data-action="{{ route('calendar.update', $activity) }}"
@@ -122,14 +131,15 @@
                                             data-confirm-message="{{ $activity->title }} ({{ $activity->dateRange() }}) will be taken off the calendar.{{ $activity->no_classes ? ' Those days count as class days again.' : '' }}"
                                             data-confirm-action="{{ route('calendar.destroy', $activity) }}"
                                             data-confirm-method="DELETE" data-confirm-variant="danger" data-confirm-button="Remove">Remove</button>
-                                    </td>
+                                    </span>
                                 @endif
-                            </tr>
+                                </div>
+                            </li>
                         @endforeach
-                    </tbody>
-                </table>
-            </div>
+            </ul>
         @endif
+    </div>
+    </div>
     </div>
 
     @if ($canManage)
