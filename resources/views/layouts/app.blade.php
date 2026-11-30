@@ -45,9 +45,6 @@
                     @endif
                     {{ $slot }}
                 </main>
-                <footer class="app-footer">
-                    SIES / {{ config('sidebar.' . auth()->user()->role . '.role_label') }} workspace
-                </footer>
             </div>
         </div>
         <x-logout-modal />
