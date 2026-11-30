@@ -166,7 +166,8 @@
                             @endforeach
                         </div>
                         <div class="form-actions ms-sm-auto">
-                            <a href="{{ auth()->user()->role === 'teacher' ? route('teacher.classes') : route('attendance.index') }}" class="btn btn-outline-secondary px-4 d-none d-sm-inline-flex" data-leave>Back</a>
+                            {{-- Same place as the "Back to ..." link above: the page you came from. --}}
+                            <a href="{{ \App\Support\BackLink::resolve(auth()->user()->role === 'teacher' ? route('teacher.classes') : route('attendance.index'), '')['url'] }}" class="btn btn-outline-secondary px-4 d-none d-sm-inline-flex" data-leave>Back</a>
                             <button type="submit" class="btn btn-navy px-4">{{ $session ? 'Save changes' : 'Save attendance' }}</button>
                         </div>
                     </div>
