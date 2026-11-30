@@ -9,10 +9,20 @@
             {{ $attributes->class(['form-control', 'is-invalid' => $errors->has($name)]) }}>{{ old($name, $value) }}</textarea>
     @else
         @if ($suffix)<div class="input-group">@endif
+        {{-- Password boxes get the eye button (as on the sign-in page) to show what was typed. --}}
+        @if ($type === 'password')<div class="password-field">@endif
         <input id="{{ $id }}" type="{{ $type }}" name="{{ $name }}"
             value="{{ $type === 'password' ? '' : old($name, $value) }}"
             @if ($help) aria-describedby="{{ $id }}-help" @endif
             {{ $attributes->class(['form-control', 'is-invalid' => $errors->has($name)]) }}>
+        @if ($type === 'password')
+            <button type="button" class="password-eye" data-password-toggle aria-controls="{{ $id }}"
+                    aria-label="Show password" aria-pressed="false" title="Show password">
+                <span data-eye="show"><x-icon name="eye" :size="18" /></span>
+                <span data-eye="hide" hidden><x-icon name="eye-off" :size="18" /></span>
+            </button>
+            </div>
+        @endif
         @if ($suffix)<span class="input-group-text">{{ $suffix }}</span></div>@endif
     @endif
     @if ($help)

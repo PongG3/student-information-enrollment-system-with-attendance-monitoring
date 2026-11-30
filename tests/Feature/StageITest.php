@@ -231,7 +231,7 @@ class StageITest extends TestCase
     {
         $page = $this->actingAs($this->anaUser)->get(route('student.dashboard'));
 
-        foreach (['Dashboard', 'My Profile', 'Available Courses', 'My Enrollments', 'My Schedule', 'My Attendance', 'Change Password'] as $label) {
+        foreach (['Dashboard', 'My Profile', 'Available Courses', 'My Enrollments', 'My Schedule', 'My Attendance'] as $label) {
             $page->assertSee($label);
         }
         $page->assertDontSee('Audit Logs')->assertDontSee('Student Records');

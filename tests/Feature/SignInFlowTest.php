@@ -109,7 +109,7 @@ class SignInFlowTest extends TestCase
         \App\Models\Setting::put(\App\Support\SessionTimeout::SETTING, '30');
         $teacher = $this->makeUser('teacher');
 
-        $this->actingAs($teacher)->get('/account/password')->assertOk()
+        $this->actingAs($teacher)->get(route('profile.show'))->assertOk()
             ->assertSee('id="sessionTimeoutModal"', false)
             ->assertSee('data-lifetime-minutes="30"', false)
             ->assertSee('Session timed out')
@@ -122,7 +122,7 @@ class SignInFlowTest extends TestCase
     {
         \App\Models\Setting::put(\App\Support\SessionTimeout::SETTING, '120');
 
-        $this->actingAs($this->makeUser('admin'))->get('/account/password')
+        $this->actingAs($this->makeUser('admin'))->get(route('profile.show'))
             ->assertSee('signed out after 2 hours of inactivity');
     }
 

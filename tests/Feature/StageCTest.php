@@ -48,7 +48,7 @@ class StageCTest extends TestCase
         $admin = $this->makeUser('admin');
 
         foreach (['/admin/dashboard', '/users', '/programs', '/subjects', '/holidays',
-            '/academic-years', '/audit-logs', '/settings', '/account/password'] as $url) {
+            '/academic-years', '/audit-logs', '/settings', '/profile'] as $url) {
             $this->actingAs($admin)->get($url)->assertOk();
         }
     }
@@ -70,7 +70,7 @@ class StageCTest extends TestCase
         $teacher = $this->makeUser('teacher');
 
         $this->actingAs($teacher)->get('/teacher/dashboard')->assertOk();
-        $this->actingAs($teacher)->get('/account/password')->assertOk();
+        $this->actingAs($teacher)->get('/account/password')->assertRedirect(route('profile.show') . '?change=password');
         $this->actingAs($teacher)->get('/subjects')->assertForbidden();
         $this->actingAs($teacher)->get('/users')->assertForbidden();
         $this->actingAs($teacher)->get('/admin/dashboard')->assertForbidden();

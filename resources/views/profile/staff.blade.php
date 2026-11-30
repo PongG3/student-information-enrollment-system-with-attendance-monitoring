@@ -39,6 +39,9 @@
                             <x-status-badge value="current" :label="$roleLabel" />
                             @if ($user->department)<span class="small text-secondary">{{ $user->department }}</span>@endif
                         </div>
+                        <button type="button" class="btn btn-outline-secondary btn-sm-sies mt-2" data-bs-toggle="modal" data-bs-target="#passwordModal">
+                            <x-icon name="key" :size="14" /> Change password
+                        </button>
                     </div>
                 </div>
 
@@ -162,6 +165,8 @@
     </div>
 
     {{-- Photo: framed with the same cropper as students; no approval needed for staff. --}}
+    @include('profile._password-modal')
+
     <div class="modal fade" id="photoModal" tabindex="-1" aria-labelledby="photoTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">

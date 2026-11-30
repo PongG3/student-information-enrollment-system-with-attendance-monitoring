@@ -10,7 +10,7 @@
 
             <x-field name="current_password" type="password" label="Current password" required autocomplete="current-password" />
             <x-field name="password" type="password" label="New password" required autocomplete="new-password"
-                help="At least 10 characters, with letters and numbers." />
+                help="At least 12 characters, with upper- and lowercase letters and a number." />
             <x-field name="password_confirmation" type="password" label="Confirm new password" required autocomplete="new-password" />
 
             <button type="submit" class="btn btn-navy w-100 mt-1">Change password</button>

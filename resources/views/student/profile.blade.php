@@ -56,6 +56,9 @@
                             </div>
                         @endif
                         @error('requirement')<div class="small mt-1 text-danger">{{ $message }}</div>@enderror
+                        <button type="button" class="btn btn-outline-secondary btn-sm-sies mt-2" data-bs-toggle="modal" data-bs-target="#passwordModal">
+                            <x-icon name="key" :size="14" /> Change password
+                        </button>
                         @error('file')<div class="small mt-1 text-danger">{{ $message }}</div>@enderror
                     </div>
                 </div>
@@ -252,6 +255,8 @@
     </div>
 
     {{-- Photo: sent to the registrar, who approves it as the official ID photo. --}}
+    @include('profile._password-modal')
+
     <div class="modal fade" id="photoModal" tabindex="-1" aria-labelledby="photoTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">

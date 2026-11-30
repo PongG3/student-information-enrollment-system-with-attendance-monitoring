@@ -92,7 +92,6 @@
                 </li>
                 <li><hr class="dropdown-divider"></li>
                 <li><a class="dropdown-item d-flex align-items-center gap-2" href="{{ $profileUrl }}"><x-icon name="user" :size="16" /> My Profile</a></li>
-                <li><a class="dropdown-item d-flex align-items-center gap-2" href="{{ route('account.password') }}"><x-icon name="key" :size="16" /> Change Password</a></li>
                 @if (in_array($user->role, \App\Support\PrivacyPolicy::STAFF, true))
                     <li><a class="dropdown-item d-flex align-items-center gap-2" href="{{ route('privacy-policy.show') }}"><x-icon name="shield" :size="16" /> Data Privacy Policy</a></li>
                 @endif

@@ -163,12 +163,14 @@ class StageLTest extends TestCase
 
     // ---------- Account menu ----------
 
-    public function test_the_account_menu_offers_password_and_sign_out(): void
+    public function test_the_account_menu_offers_my_profile_and_sign_out(): void
     {
+        // Changing the password lives in My Profile now, so the menu no longer repeats it.
         $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk()
-            ->assertSee('Change Password')
+            ->assertSee('My Profile')
             ->assertSee('Sign out')
-            ->assertSee(route('account.password'), false);
+            ->assertDontSee('Change Password')
+            ->assertDontSee(route('account.password'), false);
     }
 
     // ---------- Search ----------
@@ -358,9 +360,10 @@ class StageLTest extends TestCase
             $this->assertNotContains('account.password', array_column($workspace['items'], 'route'), "{$role} menu repeats Change Password");
         }
 
-        // They remain reachable: the account menu and the foot of the sidebar.
+        // They remain reachable: Logout at the foot of the sidebar, the password in My Profile.
         $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk()
-            ->assertSee('sidebar-foot', false)->assertSee('Logout')->assertSee('Change Password');
+            ->assertSee('sidebar-foot', false)->assertSee('Logout');
+        $this->actingAs($this->admin)->get(route('profile.show'))->assertOk()->assertSee('Change password');
     }
 
     public function test_the_menu_shows_how_many_enrollments_are_waiting(): void
@@ -528,6 +531,6 @@ class StageLTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk()
             ->assertSee('<span class="avatar" aria-hidden="true">AB</span>', false)
             ->assertSee($this->admin->email)
-            ->assertSee('Change Password')->assertSee('Sign out');
+            ->assertSee('Sign out');
     }
 }

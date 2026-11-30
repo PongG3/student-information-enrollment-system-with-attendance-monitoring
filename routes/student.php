@@ -8,7 +8,7 @@ use App\Http\Middleware\StudentPortal;
 use Illuminate\Support\Facades\Route;
 
 // The student portal. Mostly read-only: a student may send an excuse letter (the teacher decides it), update their
-// own contact details, and submit a new photo (the registrar approves it). Passwords change on /account/password.
+// own contact details, and submit a new photo (the registrar approves it). Passwords change in My Profile (the Change password window).
 Route::middleware(['auth', 'role:student', StudentPortal::class])
     ->prefix('student')->name('student.')
     ->group(function () {
