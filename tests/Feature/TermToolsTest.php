@@ -216,5 +216,21 @@ class TermToolsTest extends TestCase
         // The confirmed action still saves as before.
         $this->actingAs($this->registrar)->post(route('students.requirements.update', [$this->ana, $requirement]), ['status' => 'verified']);
         $this->assertSame('verified', StudentRequirement::where('requirement_id', $requirement->id)->value('status'));
+
+        // The verifier's name opens a window with their details (name, email, role, when).
+        $this->actingAs($this->registrar)->get(route('students.show', $this->ana))
+            ->assertSee('data-bs-target="#verifierModal"', false)
+            ->assertSee('data-name="' . $this->registrar->name . '"', false)
+            ->assertSee('data-email="' . $this->registrar->email . '"', false)
+            ->assertSee('data-role="Registrar"', false)
+            ->assertSee('id="verifierModal"', false);
+
+        // Once verified, the button says what it does: Undo verify (not "Mark submitted").
+        $this->actingAs($this->registrar)->get(route('students.show', $this->ana))
+            ->assertSee('Undo the verification of PSA Birth Certificate?')
+            ->assertSee('is not asked to upload it again')
+            ->assertDontSee('Mark PSA Birth Certificate as submitted?');
+        $this->actingAs($this->registrar)->post(route('students.requirements.update', [$this->ana, $requirement]), ['status' => 'submitted']);
+        $this->assertSame('submitted', StudentRequirement::where('requirement_id', $requirement->id)->value('status'));
     }
 }
