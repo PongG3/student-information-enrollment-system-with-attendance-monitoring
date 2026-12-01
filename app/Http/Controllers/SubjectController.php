@@ -61,7 +61,10 @@ class SubjectController extends Controller
             'prerequisites' => $subject->prerequisites->pluck('code')->implode(', ') ?: 'None',
         ];
         $subject->update($data);
-        $subject->programs()->sync($programIds);
+        // A minor subject's place in each curriculum is kept as it is (it is set on the program's Curriculum page).
+        if ($subject->isMajor()) {
+            $subject->programs()->sync($programIds);
+        }
         $subject->prerequisites()->sync($prerequisiteIds);
 
         AuditLogger::log('subject.updated', $subject, "Updated subject {$subject->code}", $old, $data + [
@@ -74,12 +77,24 @@ class SubjectController extends Controller
 
     private function validated(Request $request, ?Subject $subject = null): array
     {
-        $request->merge(['code' => strtoupper(trim((string) $request->input('code')))]);
+        // Codes are written as on the curriculum sheet ("GNED 02", "COSC 200A"): capitals, one space at most in a row.
+        $request->merge(['code' => preg_replace('/\s+/', ' ', strtoupper(trim((string) $request->input('code'))))]);
+        // Only total units given (older forms, imports): they are all lecture units.
+        if (! $request->filled('lec_units') && $request->filled('units')) {
+            $request->merge(['lec_units' => $request->input('units'), 'lec_hours' => $request->input('lec_hours', (int) round((float) $request->input('units')))]);
+        }
 
         $data = $request->validate([
-            'code' => ['required', 'max:20', 'regex:/^[A-Z0-9\-]+$/', Rule::unique('subjects', 'code')->ignore($subject)],
+            'code' => ['required', 'max:20', 'regex:/^[A-Z0-9][A-Z0-9 \-]*$/', Rule::unique('subjects', 'code')->ignore($subject)],
             'title' => ['required', 'string', 'max:150'],
-            'units' => ['required', 'numeric', 'min:0.5', 'max:12'],
+            // Credit units and contact hours, lecture and laboratory. Total units = lecture + laboratory.
+            'lec_units' => ['required', 'numeric', 'min:0', 'max:12'],
+            'lab_units' => ['nullable', 'numeric', 'min:0', 'max:12'],
+            'lec_hours' => ['nullable', 'integer', 'min:0', 'max:40'],
+            'lab_hours' => ['nullable', 'integer', 'min:0', 'max:40'],
+            'standing_year' => ['nullable', 'integer', Rule::in(Subject::YEAR_LEVELS)],
+            'program_semesters' => ['nullable', 'array'],
+            'program_semesters.*' => ['nullable', 'integer', Rule::in(array_keys(Subject::SEMESTERS))],
             'description' => ['nullable', 'string', 'max:1000'],
             'category' => ['nullable', Rule::in(array_keys(Subject::CATEGORIES))],
             'program_ids' => ['nullable', 'array'],
@@ -90,13 +105,30 @@ class SubjectController extends Controller
             'program_years.*' => ['nullable', 'integer', Rule::in(Subject::YEAR_LEVELS)],
             'prerequisite_ids' => ['nullable', 'array', 'max:10'],
             'prerequisite_ids.*' => ['integer', 'exists:subjects,id'],
-        ], ['code.regex' => 'Use letters, numbers and dashes only.', 'prerequisite_ids.max' => 'Choose at most 10 prerequisites.']);
+        ], [
+            'code.regex' => 'Use letters, numbers, spaces and dashes only (e.g. GNED 02).',
+            'lec_units.required' => 'Enter the lecture units (0 if there are none).',
+            'prerequisite_ids.max' => 'Choose at most 10 prerequisites.',
+        ]);
 
         $programIds = array_values(array_unique(array_map('intval', $data['program_ids'] ?? [])));
         $prerequisiteIds = array_values(array_unique(array_map('intval', $data['prerequisite_ids'] ?? [])));
         $programYears = $data['program_years'] ?? [];
-        unset($data['program_ids'], $data['prerequisite_ids'], $data['program_years']);
+        $programSemesters = $data['program_semesters'] ?? [];
+        unset($data['program_ids'], $data['prerequisite_ids'], $data['program_years'], $data['program_semesters']);
         $data['year_level'] = isset($data['year_level']) && $data['year_level'] !== '' ? (int) $data['year_level'] : null;
+        $data['standing_year'] = isset($data['standing_year']) && $data['standing_year'] !== '' ? (int) $data['standing_year'] : null;
+
+        // Units = lecture + laboratory units; hours default to 0. A non-credit subject is shown as [units].
+        $data['lab_units'] = (float) ($data['lab_units'] ?? 0);
+        $data['lec_units'] = (float) $data['lec_units'];
+        $data['lec_hours'] = (int) ($data['lec_hours'] ?? 0);
+        $data['lab_hours'] = (int) ($data['lab_hours'] ?? 0);
+        $data['units'] = $data['lec_units'] + $data['lab_units'];
+        if ($data['units'] < 0.5) {
+            throw ValidationException::withMessages(['lec_units' => 'A subject needs at least 0.5 units (lecture and laboratory together).']);
+        }
+        $data['is_credit'] = ! $request->boolean('non_credit');
 
         // A subject cannot need itself, and prerequisites cannot go in a circle (A needs B, B needs A).
         if ($subject) {
@@ -134,9 +166,10 @@ class SubjectController extends Controller
             }
         }
 
-        // Each program with its year level, ready for sync(): [program id => ['year_level' => 2]].
+        // Each program with its year level and semester, ready for sync(): [program id => ['year_level' => 2, 'semester' => 1]].
         $programs = collect($programIds)->mapWithKeys(fn ($id) => [$id => [
             'year_level' => isset($programYears[$id]) && $programYears[$id] !== '' ? (int) $programYears[$id] : null,
+            'semester' => isset($programSemesters[$id]) && $programSemesters[$id] !== '' ? (int) $programSemesters[$id] : null,
         ]])->all();
 
         return [$data, $programs, $prerequisiteIds];

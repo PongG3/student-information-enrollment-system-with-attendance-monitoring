@@ -166,6 +166,14 @@ Route::middleware(['auth', 'role:admin,registrar,teacher'])->group(function () {
 });
 Route::post('attendance/sheet', [AttendanceController::class, 'save'])
     ->middleware(['auth', 'role:admin,teacher'])->name('attendance.save');
+// Curriculum of a program, year by year and semester by semester (administrator and registrar).
+Route::middleware(['auth', 'role:admin,registrar'])->group(function () {
+    Route::get('programs/{program}/curriculum', [\App\Http\Controllers\CurriculumController::class, 'show'])->name('curriculum.show');
+    Route::post('programs/{program}/curriculum', [\App\Http\Controllers\CurriculumController::class, 'store'])->name('curriculum.store');
+    Route::put('programs/{program}/curriculum/{subject}', [\App\Http\Controllers\CurriculumController::class, 'update'])->name('curriculum.update');
+    Route::delete('programs/{program}/curriculum/{subject}', [\App\Http\Controllers\CurriculumController::class, 'destroy'])->name('curriculum.destroy');
+});
+
 // Drop reports: the teacher reports a student who is dropping; the registrar or an administrator decides.
 Route::post('classes/{class_offering}/drop-reports', [\App\Http\Controllers\DropReportController::class, 'store'])
     ->middleware(['auth', 'role:admin,teacher'])->whereNumber('class_offering')->name('drop-reports.store');

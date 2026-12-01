@@ -415,3 +415,18 @@
 .program-year-row + .program-year-row { margin-top: 0.35rem; }
 .program-year-select { width: 6.75rem; flex: none; }
 .program-year-select:disabled { opacity: 0.45; }
+
+// ---- Curriculum (laid out like the curriculum sheet) ----
+.curriculum-year { font-size: 0.85rem; font-weight: 800; letter-spacing: 0.06em; color: $navy; margin: 0.5rem 0 0.75rem; }
+.curriculum-table th, .curriculum-table td { vertical-align: middle; }
+.curriculum-table thead tr:first-child th[colspan] { border-bottom: 0; padding-bottom: 0.1rem; }
+.curriculum-table thead tr:last-child th { padding-top: 0.1rem; font-size: 0.65rem; }
+.curriculum-total td { background: $surface-muted; border-top: 2px solid $border-strong; }
+.print-only { display: none; }
+@media print {
+    .print-only { display: block; }
+    .no-print { display: none !important; }
+    .curriculum-print-head { text-align: center; margin-bottom: 0.75rem; }
+    .curriculum-block { break-inside: avoid; box-shadow: none; }
+    .curriculum-table { font-size: 0.75rem; }
+}

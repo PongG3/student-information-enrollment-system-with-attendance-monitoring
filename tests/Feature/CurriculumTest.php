@@ -96,12 +96,14 @@ class CurriculumTest extends TestCase
         $subject = Subject::where('code', 'IT201')->firstOrFail();
         $this->assertSame(['BSIT'], $subject->programs->pluck('code')->all());
 
-        // Turning it into a minor subject opens it to every program (its program list is cleared).
+        // Turning it into a minor subject opens it to every program. It keeps its place in BSIT's curriculum
+        // (programs now also say where a subject sits in each curriculum).
         $this->actingAs($this->registrar)->put(route('subjects.update', $subject), [
             'code' => 'IT201', 'title' => 'Networking 1', 'units' => 3, 'is_active' => 1, 'category' => 'minor', 'program_ids' => [$this->bsit->id],
         ])->assertSessionHasNoErrors();
-        $this->assertSame(0, $subject->programs()->count());
+        $this->assertSame(['BSIT'], $subject->programs()->pluck('code')->all());
         $this->assertTrue($subject->fresh()->isGeneral());
+        $this->assertTrue($subject->fresh()->load('programs')->isOpenTo($this->bscs->id));
 
         $this->actingAs($this->registrar)->get(route('subjects.index'))->assertOk()
             ->assertSee('class="program-chip"', false)->assertSee('All programs');
