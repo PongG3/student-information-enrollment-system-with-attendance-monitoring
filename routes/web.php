@@ -103,6 +103,8 @@ Route::middleware(['auth', 'role:admin,registrar'])->group(function () {
     Route::get('students/{student}/edit', [StudentController::class, 'edit'])->name('students.edit')->whereNumber('student');
     Route::put('students/{student}', [StudentController::class, 'update'])->name('students.update')->whereNumber('student');
     Route::delete('students/{student}', [StudentController::class, 'archive'])->name('students.archive')->whereNumber('student');
+    Route::post('students/{student}/cancel-open-classes', [StudentController::class, 'cancelOpenClasses'])
+        ->name('students.cancel-open-classes')->whereNumber('student');
     Route::post('students/{student}/restore', [StudentController::class, 'restore'])->name('students.restore')->whereNumber('student')->withTrashed();
     Route::get('students/{student}/photo', [StudentController::class, 'photo'])->name('students.photo')->whereNumber('student')->withTrashed();
     // Everything held about one student, as a PDF (Data Privacy Act access request).
@@ -164,6 +166,16 @@ Route::middleware(['auth', 'role:admin,registrar,teacher'])->group(function () {
 });
 Route::post('attendance/sheet', [AttendanceController::class, 'save'])
     ->middleware(['auth', 'role:admin,teacher'])->name('attendance.save');
+// Drop reports: the teacher reports a student who is dropping; the registrar or an administrator decides.
+Route::post('classes/{class_offering}/drop-reports', [\App\Http\Controllers\DropReportController::class, 'store'])
+    ->middleware(['auth', 'role:admin,teacher'])->whereNumber('class_offering')->name('drop-reports.store');
+Route::middleware(['auth', 'role:admin,registrar'])->group(function () {
+    Route::get('drop-reports', [\App\Http\Controllers\DropReportController::class, 'index'])->name('drop-reports.index');
+    Route::post('drop-reports/confirm', [\App\Http\Controllers\DropReportController::class, 'confirmMany'])->name('drop-reports.confirm-many');
+    Route::post('drop-reports/{drop_report}/confirm', [\App\Http\Controllers\DropReportController::class, 'confirm'])->whereNumber('drop_report')->name('drop-reports.confirm');
+    Route::post('drop-reports/{drop_report}/decline', [\App\Http\Controllers\DropReportController::class, 'decline'])->whereNumber('drop_report')->name('drop-reports.decline');
+});
+
 // A meeting that did not happen (sudden suspension, teacher absent...): marked, or undone, on its sheet.
 Route::post('attendance/no-class', [AttendanceController::class, 'noClass'])
     ->middleware(['auth', 'role:admin,teacher'])->name('attendance.no-class');

@@ -23,13 +23,18 @@
             @if ($student->status === 'active')
                 <a href="{{ route('enrollments.create', ['student' => $student->id]) }}" data-dialog data-dialog-size="xl" class="btn btn-navy"><x-icon name="plus" :size="16" /> Add enrollment</a>
             @endif
-            <button type="button" class="btn btn-outline-danger"
-                data-bs-toggle="modal" data-bs-target="#confirmModal"
-                data-confirm-title="Archive student?"
-                data-confirm-message="{{ $student->full_name }} is hidden from lists but all history is kept. You can restore them later."
-                data-confirm-action="{{ route('students.archive', $student) }}"
-                data-confirm-method="DELETE" data-confirm-variant="danger"
-                data-confirm-button="Archive">Archive</button>
+            @if ($openClasses->isNotEmpty())
+                {{-- Open classes are cancelled in the same step (one reason), instead of one by one first. --}}
+                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancelClassesModal" data-archive="1">Archive</button>
+            @else
+                <button type="button" class="btn btn-outline-danger"
+                    data-bs-toggle="modal" data-bs-target="#confirmModal"
+                    data-confirm-title="Archive student?"
+                    data-confirm-message="{{ $student->full_name }} is hidden from lists but all history is kept. You can restore them later."
+                    data-confirm-action="{{ route('students.archive', $student) }}"
+                    data-confirm-method="DELETE" data-confirm-variant="danger"
+                    data-confirm-button="Archive">Archive</button>
+            @endif
         </x-slot:actions>
     @endunless
 
@@ -114,7 +119,7 @@
                     $tabs['account'] = ['Portal account', 'key', $student->user ? ($student->user->is_active ? 'active' : 'off') : 'none'];
                 }
                 // After a change on another tab (e.g. crediting a subject), open that tab again.
-                $openTab = session('tab') ?? ($errors->hasAny(['subject_id', 'school', 'note']) ? 'enrollments' : 'requirements');
+                $openTab = session('tab') ?? request('tab') ?? ($errors->hasAny(['subject_id', 'school', 'note']) ? 'enrollments' : 'requirements');
                 $openTab = isset($tabs[$openTab]) ? $openTab : 'requirements';
             @endphp
             <ul class="form-tabs" role="tablist" aria-label="Student record">
@@ -234,6 +239,12 @@
                     @endphp
                     <div class="card-header-sies">
                         <h2 class="h6 fw-bold mb-0">Enrollment history</h2>
+                        @if ($openClasses->isNotEmpty())
+                            {{-- Drops the whole term (leave of absence...) without archiving the record. --}}
+                            <button type="button" class="btn btn-outline-danger btn-sm-sies ms-auto" data-bs-toggle="modal" data-bs-target="#cancelClassesModal" data-archive="0">
+                                Cancel all open classes ({{ $openClasses->count() }})
+                            </button>
+                        @endif
                         @if ($corTerms->isNotEmpty())
                             <div class="dropdown">
                                 <button type="button" class="btn btn-outline-secondary btn-sm-sies dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
@@ -267,6 +278,14 @@
                                             <td>
                                                 <x-status-badge :value="$enrollment->status" />
                                                 @if ($enrollment->status_reason)<div class="text-secondary small">{{ $enrollment->status_reason }}</div>@endif
+                                                @if ($drop = $dropReports->get($enrollment->id))
+                                                    {{-- A teacher reported the student as dropping: the registrar decides on the Drop Reports page. --}}
+                                                    <div class="small mt-1">
+                                                        <x-status-badge value="pending" label="Drop reported" />
+                                                        <span class="text-secondary">by {{ $drop->reporter->name }}: {{ $drop->summary() }}</span>
+                                                        <a href="{{ route('drop-reports.index') }}" class="fw-semibold text-decoration-none ms-1">Decide →</a>
+                                                    </div>
+                                                @endif
                                             </td>
                                         </tr>
                                     @endforeach
@@ -491,6 +510,37 @@
         </div>
     </div>
 
+    {{-- Cancel all open classes in one step (one reason), with or without archiving the record. --}}
+    @if ($openClasses->isNotEmpty())
+        @php($openCount = $openClasses->count())
+        <x-modal id="cancelClassesModal" title="Cancel all open classes?">
+            <form method="POST" action="{{ route('students.cancel-open-classes', $student) }}" novalidate>
+                @csrf
+                <input type="hidden" name="archive" value="{{ old('archive', 0) }}" data-cancel-archive>
+                <div class="modal-body">
+                    <p class="mb-2">{{ $student->full_name }} has {{ $openCount }} open {{ \Illuminate\Support\Str::plural('class', $openCount) }}:</p>
+                    <ul class="list-unstyled small mb-3 open-classes">
+                        @foreach ($openClasses as $enrollment)
+                            <li class="d-flex justify-content-between gap-2 py-1">
+                                <span><strong>{{ $enrollment->classOffering->subject->code }}</strong> · {{ $enrollment->classOffering->subject->title }}
+                                    <span class="text-secondary">({{ $enrollment->classOffering->term->name }})</span></span>
+                                <x-status-badge :value="$enrollment->status" />
+                            </li>
+                        @endforeach
+                    </ul>
+                    <p class="small text-secondary">Enrolled classes become <strong>dropped</strong> (attendance until today is kept); pending and approved requests are <strong>cancelled</strong>. Seats are freed and {{ $student->first_name }} gets one email listing them.</p>
+                    <x-field name="cancel_reason" type="textarea" label="Reason (for all of them)" required maxlength="255" placeholder="e.g. Transferred to another school" />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Back</button>
+                    <button type="submit" class="btn btn-danger px-4" data-cancel-submit
+                        data-label-archive="Cancel {{ $openCount }} {{ \Illuminate\Support\Str::plural('class', $openCount) }} and archive"
+                        data-label-only="Cancel {{ $openCount }} {{ \Illuminate\Support\Str::plural('class', $openCount) }}">Cancel {{ $openCount }} {{ \Illuminate\Support\Str::plural('class', $openCount) }}</button>
+                </div>
+            </form>
+        </x-modal>
+    @endif
+
     {{-- Who verified a document: opened from the name in the Verified by column. --}}
     <x-modal id="verifierModal" title="Verified by">
         <div class="modal-body">
@@ -510,6 +560,22 @@
     @push('scripts')
         <script>
             document.addEventListener('DOMContentLoaded', () => {
+                // Cancel all open classes: the Archive button also archives; "Cancel all open classes" does not.
+                const cancelModal = document.getElementById('cancelClassesModal');
+                const setArchive = (archive) => {
+                    cancelModal.querySelector('[data-cancel-archive]').value = archive ? 1 : 0;
+                    const submit = cancelModal.querySelector('[data-cancel-submit]');
+                    submit.textContent = archive ? submit.dataset.labelArchive : submit.dataset.labelOnly;
+                    cancelModal.querySelector('.modal-title').textContent = archive ? 'Archive this student?' : 'Cancel all open classes?';
+                };
+                cancelModal?.addEventListener('show.bs.modal', (event) => {
+                    if (event.relatedTarget) setArchive(event.relatedTarget.dataset.archive === '1');
+                });
+                @if ($errors->has('cancel_reason') && $openClasses->isNotEmpty())
+                    setArchive(@json((bool) old('archive')));
+                    bootstrap.Modal.getOrCreateInstance(cancelModal).show();
+                @endif
+
                 // Verified by: fill the window with the clicked name's details.
                 document.getElementById('verifierModal')?.addEventListener('show.bs.modal', (event) => {
                     const data = event.relatedTarget?.dataset ?? {};

@@ -183,6 +183,53 @@ class EnrollmentWorkflow
         });
     }
 
+    /**
+     * A student's open classes (pending, approved or enrolled, in a term that is not closed): the ones that stop
+     * a student from being archived.
+     *
+     * @return Collection<int, Enrollment>
+     */
+    public static function openFor(Student $student): Collection
+    {
+        return Enrollment::with(['classOffering.subject', 'classOffering.term.academicYear'])
+            ->where('student_id', $student->id)
+            ->whereIn('status', [Enrollment::STATUS_PENDING, Enrollment::STATUS_APPROVED, Enrollment::STATUS_ENROLLED])
+            ->whereHas('classOffering.term', fn ($q) => $q->whereNull('closed_at'))
+            ->get()
+            ->sortBy(fn ($e) => $e->classOffering->subject->code)->values();
+    }
+
+    /**
+     * Cancel all of a student's open classes with one reason (they left the school, or drop the whole term).
+     * All or nothing: enrolled classes become dropped (with today's drop date), pending and approved requests are
+     * cancelled, each is logged, and the student gets one email listing them.
+     *
+     * @return Collection<int, Enrollment> what was cancelled, with its status before
+     */
+    public static function cancelAll(Student $student, User $by, string $reason): Collection
+    {
+        $open = self::openFor($student);
+
+        DB::transaction(function () use ($open, $by, $reason) {
+            foreach ($open as $enrollment) {
+                self::cancel($enrollment, $by, $reason);
+            }
+        });
+
+        if ($open->isNotEmpty()) {
+            $lines = $open->map(fn ($e) => '- ' . $e->classOffering->subject->code . ' · ' . $e->classOffering->subject->title
+                . ($e->status === Enrollment::STATUS_ENROLLED ? ' (dropped)' : ' (request cancelled)'))->all();
+            Notify::student($student, new Notice(
+                'Your classes were cancelled',
+                array_merge(["The registrar's office cancelled these classes. Reason: {$reason}"], $lines,
+                    ['If this is a mistake, please contact the registrar\'s office.']),
+                'View my enrollments', route('student.enrollments'),
+            ));
+        }
+
+        return $open;
+    }
+
     /** Put a rejected or cancelled request back to pending, if it would be allowed today. */
     public static function reopen(Enrollment $enrollment, User $by): void
     {

@@ -22,6 +22,7 @@ class MenuBadges
             'pending_enrollments' => $termId
                 ? Enrollment::where('status', Enrollment::STATUS_PENDING)->whereHas('classOffering', fn ($q) => $q->where('term_id', $termId))->count()
                 : 0,
+            'pending_drop_reports' => \App\Models\DropReport::waiting()->count(),
         ];
     }
 }
