@@ -286,13 +286,23 @@ document.addEventListener('DOMContentLoaded', () => {
         update();
     }
 
-    // Subject form: the program list only applies to major subjects.
+    // Subject form: the program list (each with its year level) is for major subjects; a minor subject has one
+    // year level. A program's year box is only usable while the program is ticked.
     document.querySelectorAll('[data-category-choice]').forEach((choice) => {
         const form = choice.closest('form');
         const programs = form?.querySelector('[data-major-only]');
         if (!programs) return;
-        const sync = () => { programs.hidden = form.querySelector('input[name="category"]:checked')?.value !== 'major'; };
+        const minor = form.querySelector('[data-minor-only]');
+        const sync = () => {
+            const major = form.querySelector('input[name="category"]:checked')?.value === 'major';
+            programs.hidden = !major;
+            if (minor) minor.hidden = major;
+            form.querySelectorAll('[data-program-year]').forEach((select) => {
+                select.disabled = !form.querySelector(`#subjectProgram${select.dataset.programYear}`)?.checked;
+            });
+        };
         choice.addEventListener('change', sync);
+        programs.addEventListener('change', sync);
         // The edit dialog fills the form when it opens; sync after that.
         choice.closest('.modal')?.addEventListener('shown.bs.modal', sync);
         sync();
