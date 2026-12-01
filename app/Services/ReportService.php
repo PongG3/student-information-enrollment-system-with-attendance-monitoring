@@ -39,6 +39,12 @@ class ReportService
             'group' => 'Students and enrollment',
             'roles' => ['admin', 'registrar'],
         ],
+        'enrollment-summary' => [
+            'title' => 'Enrollment summary',
+            'description' => 'How many students are enrolled, by program and year level or by subject.',
+            'group' => 'Students and enrollment',
+            'roles' => ['admin', 'registrar'],
+        ],
         'attendance-daily' => [
             'title' => 'Daily attendance report',
             'description' => 'Who was present, late, absent or excused on one day.',
@@ -122,6 +128,7 @@ class ReportService
             'student' => ['nullable', 'string', 'max:20'],
             'min' => ['nullable', 'integer', 'between:1,100'],
             'archived' => ['nullable', 'boolean'],
+            'view' => ['nullable', Rule::in(['program', 'subject'])],   // Enrollment summary: count by program or subject
         ];
     }
 
@@ -155,6 +162,11 @@ class ReportService
                 ['name' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => ['' => 'All statuses'] + array_combine(Enrollment::STATUSES, array_map('ucfirst', Enrollment::STATUSES))],
                 ['name' => 'program', 'label' => 'Program', 'type' => 'select', 'options' => ['' => 'All programs'] + Program::orderBy('code')->pluck('code', 'id')->all()],
             ],
+            'enrollment-summary' => [
+                ['name' => 'view', 'label' => 'Count by', 'type' => 'select', 'options' => ['program' => 'Program and year level', 'subject' => 'Subject']],
+                $year, $term,
+                ['name' => 'program', 'label' => 'Program', 'type' => 'select', 'options' => ['' => 'All programs'] + Program::orderBy('code')->pluck('code', 'id')->all()],
+            ],
             'attendance-daily' => [['name' => 'date', 'label' => 'Date', 'type' => 'date'], $year, $term, $class],
             'attendance-monthly' => [['name' => 'month', 'label' => 'Month', 'type' => 'month'], $year, $term, $class],
             'student-history' => [['name' => 'student', 'label' => 'Student ID', 'type' => 'text'], $from, $to, $year],
@@ -174,6 +186,7 @@ class ReportService
         return match ($slug) {
             'student-master-list' => self::studentMasterList($f),
             'enrollment' => self::enrollment($user, $f),
+            'enrollment-summary' => self::enrollmentSummary($f),
             'attendance-daily' => self::daily($user, $f),
             'attendance-monthly' => self::monthly($user, $f),
             'student-history' => self::history($user, $f),
@@ -262,6 +275,79 @@ class ReportService
             ]),
             ['Class', 'Subject', 'Units', 'Student ID', 'Student', 'Program', 'Year', 'Status', 'Requested', 'Reviewed by', 'Reason'],
             $rows, $summary, 'landscape',
+        );
+    }
+
+    /**
+     * General enrollment counts (officially enrolled only): per program with each year level, or per subject with
+     * its classes, seats and how full they are. A student counts once per program, however many classes they take.
+     */
+    private static function enrollmentSummary(array $f): Report
+    {
+        $termIds = self::termIds($f, false);
+        $bySubject = ($f['view'] ?? 'program') === 'subject';
+
+        $enrolled = Enrollment::with(['student.program', 'classOffering.subject'])
+            ->where('status', Enrollment::STATUS_ENROLLED)
+            ->whereHas('classOffering', fn ($q) => $q->whereIn('term_id', $termIds))
+            ->when(! empty($f['program']), fn ($q) => $q->whereHas('student', fn ($s) => $s->where('program_id', (int) $f['program'])))
+            ->get();
+        $units = fn ($rows) => rtrim(rtrim(number_format((float) $rows->sum(fn ($e) => (float) $e->classOffering->subject->units), 1), '0'), '.') ?: '0';
+        $pct = fn (int $part, int $whole) => $whole ? round($part / $whole * 100) . '%' : '—';
+
+        if ($bySubject) {
+            // Every subject offered in the period (classes not cancelled), even with nobody enrolled yet.
+            $classes = ClassOffering::with('subject')->whereIn('term_id', $termIds)->where('status', '!=', ClassOffering::STATUS_CANCELLED)->get();
+            $rows = $classes->groupBy('subject_id')->map(function ($group) use ($enrolled, $pct) {
+                $subject = $group->first()->subject;
+                $in = $enrolled->filter(fn ($e) => $e->classOffering->subject_id === $subject->id);
+                $seats = (int) $group->sum('capacity');
+
+                return [
+                    $subject->code, $subject->title, $group->count(), $seats, $in->count(), max(0, $seats - $in->count()), $pct($in->count(), $seats),
+                    $in->groupBy(fn ($e) => $e->student->program->code)->map->count()->sortKeys()->map(fn ($n, $code) => "{$code} {$n}")->implode(', ') ?: '—',
+                ];
+            })->sortBy(0)->values()->all();
+            $headings = ['Subject', 'Title', 'Classes', 'Seats', 'Enrolled', 'Seats left', 'Filled', 'By program'];
+        } else {
+            // Per program: students by year level (each student once), class enrollments and units.
+            $maxYear = max(4, (int) $enrolled->max(fn ($e) => $e->student->year_level));
+            $rows = $enrolled->groupBy(fn ($e) => $e->student->program_id)->map(function ($group) use ($maxYear, $units) {
+                $program = $group->first()->student->program;
+                $students = $group->pluck('student')->unique('id');
+                $years = array_map(fn ($y) => $students->where('year_level', $y)->count(), range(1, $maxYear));
+
+                return array_merge([$program->code, $program->name], $years, [$students->count(), $group->count(), $units($group)]);
+            })->sortBy(0)->values()->all();
+            $headings = array_merge(['Program', 'Name'], array_map(fn ($y) => "Year {$y}", range(1, $maxYear)), ['Students', 'Class enrollments', 'Units']);
+
+            // A total row, like the sheet's.
+            if (count($rows) > 1) {
+                $total = ['Total', ''];
+                for ($i = 2; $i < count($headings) - 1; $i++) {
+                    $total[] = array_sum(array_column($rows, $i));
+                }
+                $total[] = $units($enrolled);
+                $rows[] = $total;
+            }
+        }
+
+        return new Report(
+            'enrollment-summary', 'Enrollment summary',
+            array_filter([
+                'Period' => self::scopeLabel($f, false),
+                'Counted by' => $bySubject ? 'Subject' : 'Program and year level',
+                'Program' => ! empty($f['program']) ? Program::find($f['program'])?->code : null,
+            ]),
+            $headings, $rows,
+            [
+                'Enrolled students' => $enrolled->pluck('student_id')->unique()->count(),
+                'Class enrollments' => $enrolled->count(),
+                'Subjects with enrollees' => $enrolled->pluck('classOffering.subject_id')->unique()->count(),
+                'Units' => $units($enrolled),
+            ],
+            'landscape',
+            'Officially enrolled students only (pending, approved, rejected and cancelled requests are not counted).',
         );
     }
 
