@@ -74,7 +74,7 @@ class ProgramCurriculumTest extends TestCase
 
         $this->actingAs($this->registrar)->get(route('curriculum.show', $this->bscs))->assertOk()
             ->assertSeeInOrder(['FIRST YEAR', 'First Semester', 'GNED 02', 'Ethics', 'Second Semester', 'SECOND YEAR', 'THIRD YEAR', 'Mid-Year', 'COSC 199', 'FOURTH YEAR', 'COSC 200B'])
-            ->assertSee('[1]')                                   // CvSU 101 is non-credit
+            ->assertSee('(1)')                                   // CvSU 101 is non-credit
             ->assertSee('3rd year standing')                     // Methods of Research
             ->assertSee('COSC 55, DCIT 50, MATH 4')              // Intelligent Systems
             ->assertSee('1st sem / 1st year')->assertSee('Mid-year / 3rd year');
@@ -94,7 +94,7 @@ class ProgramCurriculumTest extends TestCase
         $this->actingAs($this->registrar)->post(route('curriculum.store', $this->bscs), ['subject_id' => $major->id, 'year_level' => 4, 'semester' => 2]);
         $this->assertTrue($major->fresh()->load('programs')->isOpenTo($this->bscs->id));   // in the curriculum: BSCS may take it
 
-        $this->actingAs($this->registrar)->put(route('curriculum.update', [$this->bscs, $minor]), ['year_level' => 3, 'semester' => 3]);
+        $this->actingAs($this->registrar)->put(route('curriculum.update', [$this->bscs, $minor]), ['year_level' => 3, 'semester' => 3, 'course_group' => 'general']);
         $pivot = $this->bscs->subjects()->where('subjects.id', $minor->id)->first()->pivot;
         $this->assertSame([3, 3], [$pivot->year_level, $pivot->semester]);
 
@@ -137,5 +137,91 @@ class ProgramCurriculumTest extends TestCase
         $problems = fn (Student $s) => EnrollmentRules::problems($s, $class, ['requested' => collect(), 'holding' => collect(), 'completed' => [], 'credited' => [], 'units' => 0, 'maxUnits' => 30]);
         $this->assertContains('DCIT 60 needs 3rd year standing (the student is in year 2).', $problems($student(2)));
         $this->assertEmpty(array_filter($problems($student(3)), fn ($p) => str_contains($p, 'standing')));
+    }
+
+    // ---------- BSIT, and what differs between programs ----------
+
+    public function test_the_bsit_curriculum_and_summary_match_the_sheet(): void
+    {
+        $this->seed(BscsCurriculumSeeder::class);
+        $this->seed(\Database\Seeders\BsitCurriculumSeeder::class);
+        $bsit = Program::where('code', 'BSIT')->firstOrFail();
+
+        $this->assertSame(53, $bsit->subjects()->count());   // every subject on the sheet
+        $page = $this->actingAs($this->registrar)->get(route('curriculum.show', $bsit))->assertOk();
+
+        // Summary, as at the end of the sheet: A to H, with the orientation in brackets and left out of the total.
+        $page->assertSeeInOrder(['Summary', 'A. General Education', '39', 'B. Common Courses', '18', 'C. Professional Courses', '69',
+            'D. Professional Electives', '12', 'E. Additional Math Requirement', '3', 'F. Physical Education', '8',
+            'G. National Service Training Program', '6', 'H. Institutional Orientation', '(1)', 'TOTAL UNITS', '155']);
+        $page->assertSeeInOrder(['SECOND YEAR', 'Mid-Year', 'STAT 2', 'ITEC 75']);
+
+        // BSCS's own summary is there too.
+        $this->actingAs($this->registrar)->get(route('curriculum.show', $this->bscs))->assertSee('TOTAL UNITS');
+    }
+
+    public function test_a_shared_subject_keeps_each_programs_own_units_standing_and_prerequisites(): void
+    {
+        $this->seed(BscsCurriculumSeeder::class);
+        $this->seed(\Database\Seeders\BsitCurriculumSeeder::class);
+        $bsit = Program::where('code', 'BSIT')->firstOrFail();
+        $dcit25 = Subject::where('code', 'DCIT 25')->firstOrFail();
+        $itec80 = Subject::where('code', 'ITEC 80')->firstOrFail();
+
+        $this->assertSame(['DCIT 23'], $dcit25->requirementsFor($this->bscs->id)['prerequisites']->pluck('code')->all());
+        $this->assertSame(['DCIT 50'], $dcit25->requirementsFor($bsit->id)['prerequisites']->pluck('code')->all());
+        $this->assertSame(['ITEC 85'], $itec80->requirementsFor($this->bscs->id)['prerequisites']->pluck('code')->all());
+        $this->assertSame(3, $itec80->requirementsFor($bsit->id)['standing_year']);
+        $this->assertNull($itec80->requirementsFor($this->bscs->id)['standing_year']);
+
+        $inBsit = $bsit->subjects()->where('subjects.id', $itec80->id)->first()->curriculumValues();
+        $inBscs = $this->bscs->subjects()->where('subjects.id', $itec80->id)->first()->curriculumValues();
+        $this->assertSame([2.0, 1.0], [$inBsit['lec_units'], $inBsit['lab_units']]);
+        $this->assertSame([3.0, 0.0], [$inBscs['lec_units'], $inBscs['lab_units']]);
+        $this->assertSame('Human Computer Interaction', $itec80->fresh()->title);   // BSIT does not rename shared subjects
+    }
+
+    public function test_an_entry_is_edited_for_one_program_only(): void
+    {
+        $this->seed(BscsCurriculumSeeder::class);
+        $this->seed(\Database\Seeders\BsitCurriculumSeeder::class);
+        $bsit = Program::where('code', 'BSIT')->firstOrFail();
+        $dcit25 = Subject::where('code', 'DCIT 25')->firstOrFail();
+        $ids = fn (array $codes) => Subject::whereIn('code', $codes)->pluck('id')->all();
+
+        $this->actingAs($this->registrar)->put(route('curriculum.update', [$bsit, $dcit25]), [
+            'year_level' => 2, 'semester' => 2, 'course_group' => 'professional', 'lec_units' => 3, 'lab_units' => 0,
+            'lec_hours' => 3, 'lab_hours' => 0, 'standing_year' => 2, 'prerequisite_ids' => $ids(['DCIT 50', 'DCIT 24']),
+        ])->assertSessionHasNoErrors()->assertSessionHas('success');
+
+        $needs = $dcit25->requirementsFor($bsit->id);
+        $this->assertSame(['DCIT 24', 'DCIT 50'], $needs['prerequisites']->pluck('code')->all());
+        $this->assertSame(2, $needs['standing_year']);
+        $this->assertSame('professional', $bsit->subjects()->where('subjects.id', $dcit25->id)->first()->pivot->course_group);
+        // BSCS is untouched.
+        $this->assertSame(['DCIT 23'], $dcit25->requirementsFor($this->bscs->id)['prerequisites']->pluck('code')->all());
+
+        // A subject cannot be its own prerequisite.
+        $this->actingAs($this->registrar)->put(route('curriculum.update', [$bsit, $dcit25]), [
+            'year_level' => 2, 'semester' => 2, 'course_group' => 'common', 'prerequisite_ids' => [$dcit25->id],
+        ])->assertSessionHasErrors('prerequisite_ids.0');
+    }
+
+    public function test_enrollment_uses_the_students_own_program_prerequisites(): void
+    {
+        $this->seed(BscsCurriculumSeeder::class);
+        $this->seed(\Database\Seeders\BsitCurriculumSeeder::class);
+        $bsit = Program::where('code', 'BSIT')->firstOrFail();
+        $year = AcademicYear::create(['name' => '2026-2027', 'start_date' => '2026-08-01', 'end_date' => '2027-05-31', 'is_current' => true]);
+        $term = Term::create(['academic_year_id' => $year->id, 'name' => '2nd Semester', 'start_date' => '2027-01-11', 'end_date' => '2027-05-21', 'is_current' => true, 'enrollment_open' => true]);
+        $dcit25 = Subject::where('code', 'DCIT 25')->firstOrFail();
+        $class = ClassOffering::create(['term_id' => $term->id, 'subject_id' => $dcit25->id, 'section' => 'A', 'class_code' => 'C1', 'teacher_id' => $this->makeUser('teacher')->id, 'capacity' => 40]);
+        $student = fn (Program $p) => Student::create(['student_number' => '2026-' . $p->id . '001', 'first_name' => 'S', 'last_name' => $p->code, 'status' => 'active',
+            'gender' => 'Female', 'birth_date' => '2006-01-01', 'program_id' => $p->id, 'year_level' => 2]);
+        $done = [Subject::where('code', 'DCIT 23')->value('id')];   // completed DCIT 23 only
+        $problems = fn (Student $s) => EnrollmentRules::problems($s, $class, ['requested' => collect(), 'holding' => collect(), 'completed' => $done, 'credited' => [], 'units' => 0, 'maxUnits' => 30]);
+
+        $this->assertEmpty(array_filter($problems($student($this->bscs)), fn ($p) => str_contains($p, 'needs')));
+        $this->assertContains('DCIT 25 needs DCIT 50 completed first.', $problems($student($bsit)));
     }
 }
