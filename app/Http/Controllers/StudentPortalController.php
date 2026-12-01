@@ -95,6 +95,10 @@ class StudentPortalController extends Controller
                 ->orderBy('class_code')->get()
             : collect();
 
+        // What each subject needs in the student's own curriculum ("Needs DCIT 50"), which can differ by program.
+        $classes->each(fn ($class) => $class->subject->setRelation('prerequisites',
+            $class->subject->requirementsFor($student->program_id)['prerequisites']));
+
         $mine = Enrollment::where('student_id', $student->id)
             ->whereIn('class_offering_id', $classes->pluck('id')->all())
             ->pluck('status', 'class_offering_id');

@@ -93,15 +93,19 @@ class EnrollmentRules
             $problems[] = "{$class->subject->code} is already credited (taken at {$context['credited'][$class->subject_id]}).";
         }
 
+        // Prerequisites and year standing of the student's own program (its curriculum may differ from another's).
+        $needs = $class->subject->requirementsFor($student->program_id);
+
         // Prerequisites: every one must be completed in an earlier term (taking both in the same term is not enough).
-        $missing = $class->subject->prerequisites->reject(fn ($pre) => in_array((int) $pre->id, $context['completed'] ?? [], true));
+        $missing = $needs['prerequisites']->reject(fn ($pre) => in_array((int) $pre->id, $context['completed'] ?? [], true));
         if ($missing->isNotEmpty()) {
             $problems[] = "{$class->subject->code} needs " . $missing->pluck('code')->implode(' and ') . ' completed first.';
         }
 
         // Year standing, e.g. Methods of Research needs a 3rd year student.
-        if ($class->subject->standing_year && (int) $student->year_level < (int) $class->subject->standing_year) {
-            $problems[] = "{$class->subject->code} needs {$class->subject->standingLabel()} (the student is in year {$student->year_level}).";
+        if ($needs['standing_year'] && (int) $student->year_level < (int) $needs['standing_year']) {
+            $problems[] = "{$class->subject->code} needs " . \App\Models\Subject::ordinal((int) $needs['standing_year'])
+                . " year standing (the student is in year {$student->year_level}).";
         }
 
         if ($class->term->isClosed()) {

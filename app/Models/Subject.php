@@ -23,6 +23,80 @@ class Subject extends Model
     /** Year levels a subject can be set for (empty = any year). */
     public const YEAR_LEVELS = [1, 2, 3, 4, 5, 6];
 
+    /** Columns of a curriculum entry (program_subject). Empty units/hours/standing mean "the subject's own". */
+    public const CURRICULUM_PIVOT = ['year_level', 'semester', 'sort_order', 'lec_units', 'lab_units', 'lec_hours', 'lab_hours',
+        'standing_year', 'own_prerequisites', 'course_group'];
+
+    /** Course groups of the curriculum summary, in the sheet's order. */
+    public const COURSE_GROUPS = [
+        'general' => 'General Education',
+        'common' => 'Common Courses',
+        'professional' => 'Professional Courses',
+        'elective' => 'Professional Electives',
+        'math' => 'Additional Math Requirement',
+        'pe' => 'Physical Education',
+        'nstp' => 'National Service Training Program',
+        'orientation' => 'Institutional Orientation',
+    ];
+
+    /** The group a subject most likely belongs to, from its code and title (the curriculum can change it). */
+    public function guessCourseGroup(): string
+    {
+        $prefix = strtok(strtoupper($this->code), ' ');
+
+        return match (true) {
+            $prefix === 'GNED' => 'general',
+            $prefix === 'FITT' || str_starts_with($prefix, 'PE') => 'pe',
+            $prefix === 'NSTP' => 'nstp',
+            $prefix === 'CVSU' || ! $this->is_credit => 'orientation',
+            in_array($prefix, ['MATH', 'STAT'], true) => 'math',
+            str_contains(strtolower($this->title), 'elective') => 'elective',
+            default => 'professional',
+        };
+    }
+
+    /**
+     * This subject as it stands in a program's curriculum (needs ->pivot from Program::subjects): the entry's own
+     * units, hours and standing where it has them, otherwise the subject's.
+     *
+     * @return array{lec_units: float, lab_units: float, lec_hours: int, lab_hours: int, units: float, standing_year: ?int, group: string}
+     */
+    public function curriculumValues(): array
+    {
+        $p = $this->pivot;
+        $lecU = (float) ($p?->lec_units ?? $this->lec_units);
+        $labU = (float) ($p?->lab_units ?? $this->lab_units);
+
+        return [
+            'lec_units' => $lecU,
+            'lab_units' => $labU,
+            'lec_hours' => (int) ($p?->lec_hours ?? $this->lec_hours),
+            'lab_hours' => (int) ($p?->lab_hours ?? $this->lab_hours),
+            'units' => $lecU + $labU,
+            'standing_year' => $p?->standing_year ?? $this->standing_year,
+            'group' => $p?->course_group ?: $this->guessCourseGroup(),
+        ];
+    }
+
+    /**
+     * Prerequisites and year standing for a student of this program: the program's curriculum entry decides when it
+     * has its own, otherwise the subject's own apply.
+     *
+     * @return array{prerequisites: \Illuminate\Support\Collection<int, Subject>, standing_year: ?int}
+     */
+    public function requirementsFor(?int $programId): array
+    {
+        $entry = $programId ? \Illuminate\Support\Facades\DB::table('program_subject')
+            ->where('program_id', $programId)->where('subject_id', $this->id)->first() : null;
+
+        $prerequisites = $entry && $entry->own_prerequisites
+            ? Subject::whereIn('id', \Illuminate\Support\Facades\DB::table('curriculum_prerequisites')
+                ->where('program_id', $programId)->where('subject_id', $this->id)->pluck('prerequisite_id'))->orderBy('code')->get()
+            : $this->prerequisites;
+
+        return ['prerequisites' => $prerequisites, 'standing_year' => $entry?->standing_year ?? $this->standing_year];
+    }
+
     /** Semesters of a curriculum: 3 is the mid-year (summer) term. */
     public const SEMESTERS = [1 => 'First Semester', 2 => 'Second Semester', 3 => 'Mid-Year'];
 
@@ -72,7 +146,7 @@ class Subject extends Model
     /** Programs a major subject belongs to (minor subjects have none). */
     public function programs(): BelongsToMany
     {
-        return $this->belongsToMany(Program::class)->withPivot('year_level', 'semester', 'sort_order')->withTimestamps()->orderBy('code');
+        return $this->belongsToMany(Program::class)->withPivot(self::CURRICULUM_PIVOT)->withTimestamps()->orderBy('code');
     }
 
     /** "Year 1", or "Any year" when it is not set. */

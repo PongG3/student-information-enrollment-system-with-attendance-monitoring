@@ -12,6 +12,7 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,           // fake test accounts (skipped in production)
             ReferenceDataSeeder::class,  // programs, subjects, requirements, settings
             BscsCurriculumSeeder::class, // the BS Computer Science curriculum (subjects, units, prerequisites)
+            BsitCurriculumSeeder::class, // the BS Information Technology curriculum
         ]);
     }
 }

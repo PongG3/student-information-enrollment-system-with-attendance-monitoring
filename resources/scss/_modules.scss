@@ -419,6 +419,26 @@
 // ---- Curriculum (laid out like the curriculum sheet) ----
 .curriculum-year { font-size: 0.85rem; font-weight: 800; letter-spacing: 0.06em; color: $navy; margin: 0.5rem 0 0.75rem; }
 .curriculum-table th, .curriculum-table td { vertical-align: middle; }
+// Compact rows, so a year's two semesters fit on one screen.
+.curriculum-table { font-size: 0.8rem; }
+.curriculum-table > :not(caption) > * > * { padding: 0.3rem 0.6rem; }
+.curriculum-table thead th { font-size: 0.62rem; padding-top: 0.35rem; padding-bottom: 0.35rem; }
+.curriculum-table td:first-child { white-space: nowrap; }
+.curriculum-year-block { margin-bottom: 1.25rem; }
+.curriculum-block { height: 100%; }
+.curriculum-block .card-header-sies { padding: 0.45rem 1rem; }
+.curriculum-year { margin: 0.25rem 0 0.5rem; }
+.btn-xs-sies { --bs-btn-padding-y: 0.1rem; --bs-btn-padding-x: 0.45rem; --bs-btn-font-size: 0.7rem; --bs-btn-border-radius: #{$radius-sm}; }
+.print-only-cell { display: none; }
+// Year buttons above the curriculum.
+.year-tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.9rem; }
+.year-tab {
+    border: 1px solid $border-strong; background: $surface; color: $navy; border-radius: 999px;
+    padding: 0.25rem 0.85rem; font-size: 0.78rem; font-weight: 600;
+}
+.year-tab:hover { background: $surface-hover; }
+.year-tab.active { background: $navy; border-color: $navy; color: #fff; }
+.curriculum-year-block.is-hidden-year { display: none; }
 .curriculum-table thead tr:first-child th[colspan] { border-bottom: 0; padding-bottom: 0.1rem; }
 .curriculum-table thead tr:last-child th { padding-top: 0.1rem; font-size: 0.65rem; }
 .curriculum-total td { background: $surface-muted; border-top: 2px solid $border-strong; }
@@ -429,4 +449,11 @@
     .curriculum-print-head { text-align: center; margin-bottom: 0.75rem; }
     .curriculum-block { break-inside: avoid; box-shadow: none; }
     .curriculum-table { font-size: 0.75rem; }
+    .print-only-cell { display: table-cell; }
+    .curriculum-year-block.is-hidden-year { display: block; }   // paper always has every year
 }
+.curriculum-summary { max-width: 34rem; }
+.curriculum-summary-total td { border-top: 3px double $navy; }
+.year-tab-summary { margin-left: 0.5rem; border-color: $teal-strong; color: $teal-strong; }
+.year-tab-summary:hover { background: rgba($teal, 0.12); }
+.curriculum-summary-table td { padding: 0.65rem 1.25rem; }

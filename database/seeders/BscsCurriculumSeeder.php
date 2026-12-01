@@ -2,10 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\Program;
-use App\Models\Subject;
-use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 
 /**
  * The BS Computer Science curriculum, from the school's curriculum sheet: every subject with its credit units and
@@ -14,11 +10,8 @@ use Illuminate\Support\Facades\DB;
  * Safe to run again. A subject that already exists under the same code (spaces ignored, so "DCIT25" is "DCIT 25")
  * is updated to the sheet; nothing else is removed. Run with: php artisan db:seed --class=BscsCurriculumSeeder
  */
-class BscsCurriculumSeeder extends Seeder
+class BscsCurriculumSeeder extends CurriculumSheetSeeder
 {
-    /** Codes starting with these are general education / PE / NSTP: minor subjects, open to every program. */
-    private const GENERAL = ['GNED', 'FITT', 'NSTP', 'CVSU'];
-
     /**
      * [year, semester (3 = mid-year), code, title, lec units, lab units, lec hours, lab hours, prerequisites, options]
      * options: 'non_credit' => true, 'standing' => year standing needed.
@@ -92,44 +85,15 @@ class BscsCurriculumSeeder extends Seeder
         [4, 2, 'COSC 200B', 'Undergraduate Thesis II', 3, 0, 3, 0, ['COSC 200A']],
     ];
 
-    public function run(): void
+    protected bool $updatesSubjects = true;   // BSCS was loaded first: its sheet sets the subjects' own details
+
+    protected function program(): array
     {
-        $program = Program::firstOrCreate(['code' => 'BSCS'], ['name' => 'BS Computer Science']);
+        return ['BSCS', 'BS Computer Science'];
+    }
 
-        DB::transaction(function () use ($program) {
-            $ids = [];
-            $order = [];
-
-            foreach (self::SUBJECTS as $row) {
-                [$year, $semester, $code, $title, $lecU, $labU, $lecH, $labH] = $row;
-                $options = $row[9] ?? [];
-                $general = in_array(strtok($code, ' '), self::GENERAL, true);
-
-                // The same code written without spaces (DCIT25) is the same subject.
-                $subject = Subject::whereRaw("REPLACE(UPPER(code), ' ', '') = ?", [str_replace(' ', '', $code)])->first() ?? new Subject();
-                $subject->fill([
-                    'code' => $code, 'title' => $title,
-                    'lec_units' => $lecU, 'lab_units' => $labU, 'units' => $lecU + $labU,
-                    'lec_hours' => $lecH, 'lab_hours' => $labH,
-                    'is_credit' => ! ($options['non_credit'] ?? false),
-                    'standing_year' => $options['standing'] ?? null,
-                    'category' => $general ? Subject::MINOR : Subject::MAJOR,
-                    'year_level' => $general ? null : $subject->year_level,
-                ]);
-                $subject->is_active ??= true;
-                $subject->save();
-                $ids[$code] = $subject->id;
-
-                // Place it in the BSCS curriculum (other programs it belongs to are kept).
-                $order["{$year}-{$semester}"] = ($order["{$year}-{$semester}"] ?? 0) + 1;
-                $program->subjects()->syncWithoutDetaching([$subject->id => [
-                    'year_level' => $year, 'semester' => $semester, 'sort_order' => $order["{$year}-{$semester}"],
-                ]]);
-            }
-
-            foreach (self::SUBJECTS as $row) {
-                Subject::find($ids[$row[2]])->prerequisites()->sync(array_map(fn ($code) => $ids[$code], $row[8]));
-            }
-        });
+    protected function subjects(): array
+    {
+        return self::SUBJECTS;
     }
 }
