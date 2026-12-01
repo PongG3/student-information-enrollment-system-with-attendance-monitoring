@@ -51,6 +51,10 @@
         <x-confirm-modal />
         <x-session-timeout-modal />
         <x-page-dialog />
+        {{-- Back to the top: appears once you have scrolled down a long page. --}}
+        <button type="button" class="back-to-top" data-back-to-top aria-label="Back to the top" title="Back to the top" hidden>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+        </button>
         <x-toasts />
         @stack('scripts')
     </body>

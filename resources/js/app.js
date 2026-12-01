@@ -26,6 +26,23 @@ document.addEventListener('click', (event) => {
     setPasswordVisible(button, input?.type === 'password');
     input?.focus();
 });
+// Back to the top: the round button shows once the page is scrolled down, and glides back up when pressed.
+const backToTop = document.querySelector('[data-back-to-top]');
+if (backToTop) {
+    const toggle = () => {
+        const show = window.scrollY > 400;
+        if (show) backToTop.hidden = false;
+        backToTop.classList.toggle('is-visible', show);
+    };
+    window.addEventListener('scroll', toggle, { passive: true });
+    backToTop.addEventListener('click', () => {
+        const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
+        document.getElementById('main-content')?.focus({ preventScroll: true });
+    });
+    toggle();
+}
+
 // Closing a window hides its passwords again, so they are not left showing the next time it opens.
 document.addEventListener('hidden.bs.modal', (event) => {
     event.target.querySelectorAll('[data-password-toggle]').forEach((button) => setPasswordVisible(button, false));
