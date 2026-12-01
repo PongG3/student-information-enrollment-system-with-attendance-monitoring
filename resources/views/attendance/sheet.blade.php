@@ -3,8 +3,8 @@
     $labels = ['present' => 'Present', 'late' => 'Late', 'absent' => 'Absent', 'excused' => 'Excused'];
     $colors = ['present' => 'success', 'late' => 'warning', 'absent' => 'danger', 'excused' => 'info'];
 @endphp
-<x-app-layout :title="$class->class_code . ' · ' . $class->subject->title"
-    :subtitle="$date->format('l, F j, Y') . ' · ' . $class->term->name . ' · ' . $class->term->academicYear->name"
+{{-- The day being recorded is part of the title, so it is always in view. --}}
+<x-app-layout :title="$class->class_code . ' · ' . $class->subject->title . ' · ' . $date->format('D, M j, Y')"
     :back="auth()->user()->role === 'teacher' ? route('teacher.classes') : route('attendance.index')"
     :back-label="auth()->user()->role === 'teacher' ? 'Back to my classes' : 'Back to attendance'">
     @foreach (array_merge($errors->get('sheet'), $errors->get('rows.*') ? array_merge(...array_values($errors->get('rows.*'))) : [], $errors->get('rows'), $errors->get('reason')) as $message)
