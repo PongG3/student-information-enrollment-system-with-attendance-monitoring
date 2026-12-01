@@ -99,6 +99,11 @@ class EnrollmentRules
             $problems[] = "{$class->subject->code} needs " . $missing->pluck('code')->implode(' and ') . ' completed first.';
         }
 
+        // Year standing, e.g. Methods of Research needs a 3rd year student.
+        if ($class->subject->standing_year && (int) $student->year_level < (int) $class->subject->standing_year) {
+            $problems[] = "{$class->subject->code} needs {$class->subject->standingLabel()} (the student is in year {$student->year_level}).";
+        }
+
         if ($class->term->isClosed()) {
             $problems[] = 'This term is closed and its records are locked.';
         } elseif (! $class->term->enrollment_open) {

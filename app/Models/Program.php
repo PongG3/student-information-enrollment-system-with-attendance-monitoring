@@ -23,6 +23,6 @@ class Program extends Model
     /** Subjects in this program's curriculum (general subjects are not listed here). */
     public function subjects(): BelongsToMany
     {
-        return $this->belongsToMany(Subject::class)->withPivot('year_level')->withTimestamps();
+        return $this->belongsToMany(Subject::class)->withPivot('year_level', 'semester', 'sort_order')->withTimestamps();
     }
 }

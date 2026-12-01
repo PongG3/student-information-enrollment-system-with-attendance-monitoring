@@ -11,6 +11,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             UserSeeder::class,           // fake test accounts (skipped in production)
             ReferenceDataSeeder::class,  // programs, subjects, requirements, settings
+            BscsCurriculumSeeder::class, // the BS Computer Science curriculum (subjects, units, prerequisites)
         ]);
     }
 }

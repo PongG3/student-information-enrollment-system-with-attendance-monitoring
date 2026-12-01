@@ -1,5 +1,14 @@
 <x-app-layout title="Subject Management" subtitle="Subjects that can be offered as classes.">
     <x-slot:actions>
+        {{-- Each program's curriculum, year by year and semester by semester. --}}
+        <div class="dropdown">
+            <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><x-icon name="layers" :size="16" /> Curriculum</button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                @foreach ($programs as $program)
+                    <li><a class="dropdown-item" href="{{ route('curriculum.show', $program) }}">{{ $program->code }} · {{ $program->name }}</a></li>
+                @endforeach
+            </ul>
+        </div>
         <button type="button" class="btn btn-navy" data-bs-toggle="modal" data-bs-target="#subjectModal"><x-icon name="plus" :size="16" /> Add subject</button>
     </x-slot:actions>
 
@@ -56,7 +65,10 @@
                                         <div class="small text-secondary">Needs {{ $subject->prerequisites->pluck('code')->implode(', ') }}</div>
                                     @endif
                                 </td>
-                                <td>{{ rtrim(rtrim(number_format((float) $subject->units, 1), '0'), '.') }}</td>
+                                <td class="text-nowrap">
+                                    {{ $subject->unitsLabel() }}
+                                    @if ((float) $subject->lab_units > 0)<div class="small text-secondary">{{ $subject->unitsLabel($subject->lec_units) }} lec + {{ $subject->unitsLabel($subject->lab_units) }} lab</div>@endif
+                                </td>
                                 <td><span class="category-badge is-{{ $subject->category }}">{{ $subject->categoryLabel() }}</span></td>
                                 <td>
                                     {{-- Each program with the year level its students take the subject in. --}}
@@ -73,8 +85,9 @@
                                         data-bs-toggle="modal" data-bs-target="#subjectModal"
                                         data-id="{{ $subject->id }}"
                                         data-action="{{ route('subjects.update', $subject) }}"
-                                        data-values="{{ json_encode(['code' => $subject->code, 'title' => $subject->title, 'units' => (float) $subject->units, 'description' => $subject->description, 'category' => $subject->category, 'year_level' => $subject->year_level, 'is_active' => $subject->is_active, 'program_ids' => $subject->programs->pluck('id')->all(), 'prerequisite_ids' => $subject->prerequisites->pluck('id')->all()]
-                                            + $programs->mapWithKeys(fn ($p) => ['program_years[' . $p->id . ']' => $subject->programs->firstWhere('id', $p->id)?->pivot->year_level])->all()) }}">Edit</button>
+                                        data-values="{{ json_encode(['code' => $subject->code, 'title' => $subject->title, 'lec_units' => (float) $subject->lec_units, 'lab_units' => (float) $subject->lab_units, 'lec_hours' => $subject->lec_hours, 'lab_hours' => $subject->lab_hours, 'non_credit' => ! $subject->is_credit, 'standing_year' => $subject->standing_year, 'description' => $subject->description, 'category' => $subject->category, 'year_level' => $subject->year_level, 'is_active' => $subject->is_active, 'program_ids' => $subject->programs->pluck('id')->all(), 'prerequisite_ids' => $subject->prerequisites->pluck('id')->all()]
+                                            + $programs->mapWithKeys(fn ($p) => ['program_years[' . $p->id . ']' => $subject->programs->firstWhere('id', $p->id)?->pivot->year_level])->all()
+                                            + $programs->mapWithKeys(fn ($p) => ['program_semesters[' . $p->id . ']' => $subject->programs->firstWhere('id', $p->id)?->pivot->semester])->all()) }}">Edit</button>
                                 </td>
                             </tr>
                         @endforeach
@@ -91,11 +104,27 @@
         {{-- Two columns: what the subject is (left), who may take it (right). --}}
         <div class="row g-4">
         <div class="col-md-6">
-        <div class="row">
-            <div class="col-7"><x-field name="code" label="Subject code" required maxlength="20" placeholder="e.g. CS101" /></div>
-            <div class="col-5"><x-field name="units" type="number" label="Units" required step="0.5" min="0.5" max="12" /></div>
-        </div>
+        <x-field name="code" label="Subject code" required maxlength="20" placeholder="e.g. DCIT 22" />
         <x-field name="title" label="Subject title" required maxlength="150" />
+        {{-- As on the curriculum sheet: credit units and contact hours, lecture and laboratory. --}}
+        <div class="row g-2 units-grid">
+            <div class="col-6 col-sm-3"><x-field name="lec_units" type="number" label="Lec units" required step="0.5" min="0" max="12" /></div>
+            <div class="col-6 col-sm-3"><x-field name="lab_units" type="number" label="Lab units" step="0.5" min="0" max="12" /></div>
+            <div class="col-6 col-sm-3"><x-field name="lec_hours" type="number" label="Lec hours" step="1" min="0" max="40" /></div>
+            <div class="col-6 col-sm-3"><x-field name="lab_hours" type="number" label="Lab hours" step="1" min="0" max="40" /></div>
+        </div>
+        <div class="form-text mt-n2 mb-3">Units = lecture + laboratory units. Hours are contact hours a week.</div>
+        <x-check name="non_credit" label="Non-credit subject" :checked="false" help="Shown as [1] on the curriculum, e.g. an institutional orientation." />
+        <div class="mb-3">
+            <label for="standing_year" class="form-label fw-semibold small">Year standing needed</label>
+            <select id="standing_year" name="standing_year" class="form-select">
+                <option value="">None</option>
+                @foreach (\App\Models\Subject::YEAR_LEVELS as $year)
+                    <option value="{{ $year }}" @selected((string) old('standing_year') === (string) $year)>{{ \App\Models\Subject::ordinal($year) }} year standing</option>
+                @endforeach
+            </select>
+            <div class="form-text">Students below this year cannot enroll in it (e.g. Methods of Research: 3rd year standing).</div>
+        </div>
         <x-field name="description" type="textarea" label="Description (optional)" maxlength="1000" />
         <x-check name="is_active" label="Active" :checked="true" help="Inactive subjects cannot be used for new classes." />
         </div>
@@ -115,7 +144,7 @@
         </fieldset>
         <fieldset class="mb-3" data-major-only>
             <legend class="form-label mb-1">Programs <span class="text-danger">*</span></legend>
-            <div class="form-text mt-0 mb-2">Tick every program whose curriculum has this major subject, and the year level its students take it in.</div>
+            <div class="form-text mt-0 mb-2">Tick every program whose curriculum has this major subject, with the year and semester its students take it in.</div>
             <div class="program-checks">
                 @foreach ($programs as $program)
                     <div class="d-flex align-items-center gap-2 program-year-row">
@@ -129,6 +158,12 @@
                             @foreach (\App\Models\Subject::YEAR_LEVELS as $year)
                                 <option value="{{ $year }}" @selected((string) old("program_years.{$program->id}") === (string) $year)>Year {{ $year }}</option>
                             @endforeach
+                        </select>
+                        <select name="program_semesters[{{ $program->id }}]" class="form-select form-select-sm program-year-select" data-program-year="{{ $program->id }}" aria-label="Semester in {{ $program->code }}">
+                            <option value="">Any sem</option>
+                            <option value="1" @selected((string) old("program_semesters.{$program->id}") === '1')>1st sem</option>
+                            <option value="2" @selected((string) old("program_semesters.{$program->id}") === '2')>2nd sem</option>
+                            <option value="3" @selected((string) old("program_semesters.{$program->id}") === '3')>Mid-year</option>
                         </select>
                     </div>
                 @endforeach
