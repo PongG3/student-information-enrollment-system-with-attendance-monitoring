@@ -206,6 +206,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
     Route::resource('users', UserController::class)->except(['show', 'destroy']);
     Route::patch('users/{user}/status', [UserController::class, 'toggleStatus'])->name('users.status');
+    Route::post('users/bulk-status', [UserController::class, 'bulkStatus'])->name('users.bulk-status');
     Route::post('users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');
 
     Route::resource('programs', ProgramController::class)->only(['index', 'store', 'update']);

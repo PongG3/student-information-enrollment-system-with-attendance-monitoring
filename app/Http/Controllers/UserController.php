@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Program;
+use App\Models\Student;
 use App\Models\User;
 use App\Support\AuditLogger;
 use App\Support\Notify;
@@ -26,11 +28,22 @@ class UserController extends Controller
             })
             ->when($request->filled('role'), fn ($query) => $query->where('role', (string) $request->input('role')))
             ->when($request->filled('status'), fn ($query) => $query->where('is_active', $request->input('status') === 'active'))
+            // Program: student accounts whose student record is in that program (staff have no program).
+            ->when($request->filled('program'), fn ($query) => $query->whereIn('id',
+                Student::where('program_id', (int) $request->input('program'))->whereNotNull('user_id')->select('user_id')))
             ->orderBy('name')
             ->paginate(15)
             ->withQueryString();
 
-        return view('users.index', ['users' => $users, 'roleLabels' => $this->roleLabels()]);
+        // Each student account's program and year, shown under its role.
+        $studentOf = Student::with('program:id,code')->whereIn('user_id', $users->pluck('id'))->get(['user_id', 'program_id', 'year_level'])->keyBy('user_id');
+
+        return view('users.index', [
+            'users' => $users,
+            'roleLabels' => $this->roleLabels(),
+            'programs' => Program::orderBy('code')->get(['id', 'code', 'name']),
+            'studentOf' => $studentOf,
+        ]);
     }
 
     public function create()
@@ -142,6 +155,57 @@ class UserController extends Controller
         );
 
         return back()->with('success', $user->is_active ? 'Account activated.' : 'Account deactivated.');
+    }
+
+    /**
+     * Deactivate (or activate) several accounts at once, ticked on the list. Your own account and the last active
+     * administrator are always left as they are; the message says how many were skipped and why.
+     */
+    public function bulkStatus(Request $request)
+    {
+        $data = $request->validate([
+            'users' => ['required', 'array', 'min:1', 'max:500'],
+            'users.*' => ['integer'],
+            'bulk_action' => ['required', Rule::in(['deactivate', 'activate'])],
+        ], [
+            'users.required' => 'Tick at least one account first.',
+        ]);
+
+        $activate = $data['bulk_action'] === 'activate';
+        $me = $request->user();
+        $changed = 0;
+        $skipped = [];
+
+        DB::transaction(function () use ($data, $activate, $me, &$changed, &$skipped) {
+            $users = User::whereIn('id', $data['users'])->where('is_active', ! $activate)->orderBy('name')->lockForUpdate()->get();
+
+            foreach ($users as $user) {
+                if ($user->is($me)) {
+                    $skipped[] = 'your own account';
+                    continue;
+                }
+                if (! $activate && $user->role === 'admin' && $this->isLastActiveAdmin($user)) {
+                    $skipped[] = 'the last active administrator';
+                    continue;
+                }
+
+                $user->forceFill(['is_active' => $activate])->save();
+                if (! $activate) {
+                    $this->endSessions($user);
+                }
+                AuditLogger::log($activate ? 'user.activated' : 'user.deactivated', $user,
+                    ($activate ? 'Activated' : 'Deactivated') . " account of {$user->name} (batch)");
+                $changed++;
+            }
+        });
+
+        $message = trans_choice($activate ? '{0} No account was activated.|{1} 1 account activated.|[2,*] :count accounts activated.'
+            : '{0} No account was deactivated.|{1} 1 account deactivated.|[2,*] :count accounts deactivated.', $changed);
+        if ($skipped !== []) {
+            $message .= ' Left as they are: ' . implode(' and ', array_unique($skipped)) . '.';
+        }
+
+        return back()->with($changed > 0 ? 'success' : 'warning', $message);
     }
 
     public function resetPassword(Request $request, User $user)
