@@ -14,15 +14,28 @@
                         <option value="{{ $value }}" @selected(request('category') === $value)>{{ $label }} subjects</option>
                     @endforeach
                 </select>
+                {{-- Which subjects students of a program (and year) can take: its majors plus every minor. --}}
+                <select name="program" class="form-select" aria-label="Program">
+                    <option value="">All programs</option>
+                    @foreach ($programs as $program)
+                        <option value="{{ $program->id }}" @selected((string) request('program') === (string) $program->id)>{{ $program->code }} · {{ $program->name }}</option>
+                    @endforeach
+                </select>
+                <select name="year" class="form-select" aria-label="Year level">
+                    <option value="">All year levels</option>
+                    @foreach (\App\Models\Subject::YEAR_LEVELS as $year)
+                        <option value="{{ $year }}" @selected((string) request('year') === (string) $year)>Year {{ $year }}</option>
+                    @endforeach
+                </select>
                 <noscript><button class="btn btn-outline-secondary btn-sm-sies">Filter</button></noscript>
-                <span data-live-region="clear">@if (request()->hasAny(['search', 'category'])) <a href="{{ route('subjects.index') }}" class="btn btn-link btn-sm p-0 small" data-live-clear>Clear</a> @endif</span>
+                <span data-live-region="clear">@if (request()->hasAny(['search', 'category', 'program', 'year'])) <a href="{{ route('subjects.index') }}" class="btn btn-link btn-sm p-0 small" data-live-clear>Clear</a> @endif</span>
             </form>
         </div>
 
         <span class="visually-hidden" data-live-region="status" aria-live="polite">{{ number_format($subjects->total()) }} {{ \Illuminate\Support\Str::plural('subject', $subjects->total()) }} found</span>
         <div class="live-results" data-live-region="results">
         @if ($subjects->isEmpty())
-            @if (request()->hasAny(['search', 'category']))
+            @if (request()->hasAny(['search', 'category', 'program', 'year']))
                 <x-empty-state message="Nothing matches your filters." />
             @else
                 <x-empty-state icon="book" message="No subjects yet.">
@@ -32,7 +45,7 @@
         @else
             <div class="table-responsive" data-fit-viewport>
                 <table class="table table-sies table-hover">
-                    <thead><tr><th scope="col">Code</th><th scope="col">Title</th><th scope="col">Units</th><th scope="col">Category</th><th scope="col">Programs</th><th scope="col">Classes</th><th scope="col">Status</th><th scope="col" class="text-end">Actions</th></tr></thead>
+                    <thead><tr><th scope="col">Code</th><th scope="col">Title</th><th scope="col">Units</th><th scope="col">Category</th><th scope="col">Programs &amp; year</th><th scope="col">Classes</th><th scope="col">Status</th><th scope="col" class="text-end">Actions</th></tr></thead>
                     <tbody>
                         @foreach ($subjects as $subject)
                             <tr>
@@ -46,10 +59,11 @@
                                 <td>{{ rtrim(rtrim(number_format((float) $subject->units, 1), '0'), '.') }}</td>
                                 <td><span class="category-badge is-{{ $subject->category }}">{{ $subject->categoryLabel() }}</span></td>
                                 <td>
+                                    {{-- Each program with the year level its students take the subject in. --}}
                                     @if ($subject->isGeneral())
-                                        <span class="text-secondary small">All programs</span>
+                                        <span class="text-secondary small">All programs · {{ \App\Models\Subject::yearLabel($subject->year_level) }}</span>
                                     @else
-                                        @foreach ($subject->programs as $program)<span class="program-chip">{{ $program->code }}</span>@endforeach
+                                        @foreach ($subject->programs as $program)<span class="program-chip">{{ $program->code }}<span class="program-chip-year">{{ $program->pivot->year_level ? 'Y' . $program->pivot->year_level : 'Any' }}</span></span>@endforeach
                                     @endif
                                 </td>
                                 <td>{{ $subject->class_offerings_count }}</td>
@@ -59,7 +73,8 @@
                                         data-bs-toggle="modal" data-bs-target="#subjectModal"
                                         data-id="{{ $subject->id }}"
                                         data-action="{{ route('subjects.update', $subject) }}"
-                                        data-values="{{ json_encode(['code' => $subject->code, 'title' => $subject->title, 'units' => (float) $subject->units, 'description' => $subject->description, 'category' => $subject->category, 'is_active' => $subject->is_active, 'program_ids' => $subject->programs->pluck('id')->all(), 'prerequisite_ids' => $subject->prerequisites->pluck('id')->all()]) }}">Edit</button>
+                                        data-values="{{ json_encode(['code' => $subject->code, 'title' => $subject->title, 'units' => (float) $subject->units, 'description' => $subject->description, 'category' => $subject->category, 'year_level' => $subject->year_level, 'is_active' => $subject->is_active, 'program_ids' => $subject->programs->pluck('id')->all(), 'prerequisite_ids' => $subject->prerequisites->pluck('id')->all()]
+                                            + $programs->mapWithKeys(fn ($p) => ['program_years[' . $p->id . ']' => $subject->programs->firstWhere('id', $p->id)?->pivot->year_level])->all()) }}">Edit</button>
                                 </td>
                             </tr>
                         @endforeach
@@ -100,18 +115,36 @@
         </fieldset>
         <fieldset class="mb-3" data-major-only>
             <legend class="form-label mb-1">Programs <span class="text-danger">*</span></legend>
-            <div class="form-text mt-0 mb-2">Tick every program whose curriculum has this major subject.</div>
+            <div class="form-text mt-0 mb-2">Tick every program whose curriculum has this major subject, and the year level its students take it in.</div>
             <div class="program-checks">
                 @foreach ($programs as $program)
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" name="program_ids[]" value="{{ $program->id }}" id="subjectProgram{{ $program->id }}"
-                            @checked(in_array((string) $program->id, array_map('strval', (array) old('program_ids', [])), true))>
-                        <label class="form-check-label" for="subjectProgram{{ $program->id }}"><strong>{{ $program->code }}</strong> <span class="text-secondary small">{{ $program->name }}</span></label>
+                    <div class="d-flex align-items-center gap-2 program-year-row">
+                        <div class="form-check flex-grow-1 mb-0 min-w-0">
+                            <input class="form-check-input" type="checkbox" name="program_ids[]" value="{{ $program->id }}" id="subjectProgram{{ $program->id }}"
+                                @checked(in_array((string) $program->id, array_map('strval', (array) old('program_ids', [])), true))>
+                            <label class="form-check-label" for="subjectProgram{{ $program->id }}"><strong>{{ $program->code }}</strong> <span class="text-secondary small">{{ $program->name }}</span></label>
+                        </div>
+                        <select name="program_years[{{ $program->id }}]" class="form-select form-select-sm program-year-select" data-program-year="{{ $program->id }}" aria-label="Year level in {{ $program->code }}">
+                            <option value="">Any year</option>
+                            @foreach (\App\Models\Subject::YEAR_LEVELS as $year)
+                                <option value="{{ $year }}" @selected((string) old("program_years.{$program->id}") === (string) $year)>Year {{ $year }}</option>
+                            @endforeach
+                        </select>
                     </div>
                 @endforeach
             </div>
             @error('program_ids')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
         </fieldset>
+        <div class="mb-3" data-minor-only>
+            <label for="year_level" class="form-label fw-semibold small">Year level</label>
+            <select id="year_level" name="year_level" class="form-select">
+                <option value="">Any year</option>
+                @foreach (\App\Models\Subject::YEAR_LEVELS as $year)
+                    <option value="{{ $year }}" @selected((string) old('year_level') === (string) $year)>Year {{ $year }}</option>
+                @endforeach
+            </select>
+            <div class="form-text">The year students of every program usually take it.</div>
+        </div>
         <fieldset class="mb-3">
             <legend class="form-label mb-1">Prerequisites <span class="text-secondary fw-normal small">(optional)</span></legend>
             <div class="form-text mt-0 mb-2">Subjects a student must have completed in an earlier term, e.g. Programming 1 before Programming 2.</div>

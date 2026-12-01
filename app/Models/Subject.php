@@ -17,7 +17,10 @@ class Subject extends Model
 
     public const CATEGORIES = [self::MAJOR => 'Major', self::MINOR => 'Minor'];
 
-    protected $fillable = ['code', 'title', 'units', 'category', 'description', 'is_active'];
+    protected $fillable = ['code', 'title', 'units', 'category', 'year_level', 'description', 'is_active'];
+
+    /** Year levels a subject can be set for (empty = any year). */
+    public const YEAR_LEVELS = [1, 2, 3, 4, 5, 6];
 
     protected $attributes = ['category' => self::MINOR];
 
@@ -37,7 +40,27 @@ class Subject extends Model
     /** Programs a major subject belongs to (minor subjects have none). */
     public function programs(): BelongsToMany
     {
-        return $this->belongsToMany(Program::class)->withTimestamps()->orderBy('code');
+        return $this->belongsToMany(Program::class)->withPivot('year_level')->withTimestamps()->orderBy('code');
+    }
+
+    /** "Year 1", or "Any year" when it is not set. */
+    public static function yearLabel(?int $year): string
+    {
+        return $year ? "Year {$year}" : 'Any year';
+    }
+
+    /**
+     * Subjects students of this program can take (its own majors and every minor), and if a year is given, only
+     * those set for that year or for any year.
+     */
+    public function scopeForProgram($query, ?int $programId, ?int $year = null)
+    {
+        return $query->where(function ($q) use ($programId, $year) {
+            $q->where(fn ($minor) => $minor->where('category', self::MINOR)
+                ->when($year, fn ($y) => $y->where(fn ($w) => $w->whereNull('year_level')->orWhere('year_level', $year))))
+              ->orWhereHas('programs', fn ($p) => $p->when($programId, fn ($w) => $w->where('programs.id', $programId))
+                ->when($year, fn ($y) => $y->where(fn ($w) => $w->whereNull('program_subject.year_level')->orWhere('program_subject.year_level', $year))));
+        });
     }
 
     /** Subjects that must be completed before this one (e.g. Programming 2 needs Programming 1). */
@@ -99,7 +122,9 @@ class Subject extends Model
     /** "BSCS, BSIT" for a major, "All programs" for a minor. */
     public function programsLabel(): string
     {
-        return $this->isGeneral() ? 'All programs' : $this->programs->pluck('code')->implode(', ');
+        return $this->isGeneral()
+            ? 'All programs' . ($this->year_level ? " (Year {$this->year_level})" : '')
+            : $this->programs->map(fn ($p) => $p->code . ($p->pivot?->year_level ? " (Year {$p->pivot->year_level})" : ''))->implode(', ');
     }
 
     public function categoryLabel(): string

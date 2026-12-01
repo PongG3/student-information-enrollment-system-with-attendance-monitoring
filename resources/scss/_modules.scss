@@ -409,3 +409,9 @@
 .verifier-details dd { margin-bottom: 0.75rem; color: $text; overflow-wrap: anywhere; }
 .verifier-details dd:last-child { margin-bottom: 0; }
 .verifier-link { font-size: inherit; color: $link-blue; }
+
+// Subjects: the year level next to each program (chip on the list, small select in the form).
+.program-chip-year { margin-left: 0.3rem; padding-left: 0.3rem; border-left: 1px solid #c9dcef; font-weight: 600; color: $text-muted; }
+.program-year-row + .program-year-row { margin-top: 0.35rem; }
+.program-year-select { width: 6.75rem; flex: none; }
+.program-year-select:disabled { opacity: 0.45; }

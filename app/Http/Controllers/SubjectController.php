@@ -21,6 +21,12 @@ class SubjectController extends Controller
                 $query->where(fn ($w) => $w->where('code', 'like', $like)->orWhere('title', 'like', $like));
             })
             ->when(in_array($request->input('category'), array_keys(Subject::CATEGORIES), true), fn ($q) => $q->where('category', $request->input('category')))
+            // Program and year level: the subjects students of that program (and year) can take — the program's
+            // majors and every minor, each set for that year or for any year.
+            ->when($request->filled('program') || $request->filled('year'), fn ($q) => $q->forProgram(
+                $request->filled('program') ? (int) $request->input('program') : null,
+                in_array((int) $request->input('year'), Subject::YEAR_LEVELS, true) ? (int) $request->input('year') : null,
+            ))
             ->orderBy('code')
             ->paginate(15)
             ->withQueryString();
@@ -78,13 +84,19 @@ class SubjectController extends Controller
             'category' => ['nullable', Rule::in(array_keys(Subject::CATEGORIES))],
             'program_ids' => ['nullable', 'array'],
             'program_ids.*' => ['integer', 'exists:programs,id'],
+            // Year level: one for a minor subject, one per ticked program for a major (empty = any year).
+            'year_level' => ['nullable', 'integer', Rule::in(Subject::YEAR_LEVELS)],
+            'program_years' => ['nullable', 'array'],
+            'program_years.*' => ['nullable', 'integer', Rule::in(Subject::YEAR_LEVELS)],
             'prerequisite_ids' => ['nullable', 'array', 'max:10'],
             'prerequisite_ids.*' => ['integer', 'exists:subjects,id'],
         ], ['code.regex' => 'Use letters, numbers and dashes only.', 'prerequisite_ids.max' => 'Choose at most 10 prerequisites.']);
 
         $programIds = array_values(array_unique(array_map('intval', $data['program_ids'] ?? [])));
         $prerequisiteIds = array_values(array_unique(array_map('intval', $data['prerequisite_ids'] ?? [])));
-        unset($data['program_ids'], $data['prerequisite_ids']);
+        $programYears = $data['program_years'] ?? [];
+        unset($data['program_ids'], $data['prerequisite_ids'], $data['program_years']);
+        $data['year_level'] = isset($data['year_level']) && $data['year_level'] !== '' ? (int) $data['year_level'] : null;
 
         // A subject cannot need itself, and prerequisites cannot go in a circle (A needs B, B needs A).
         if ($subject) {
@@ -105,6 +117,8 @@ class SubjectController extends Controller
         }
         if ($data['category'] === Subject::MINOR) {
             $programIds = [];
+        } else {
+            $data['year_level'] = null;   // a major subject's year is set per program
         }
         $data['is_active'] = $request->boolean('is_active');
 
@@ -120,6 +134,11 @@ class SubjectController extends Controller
             }
         }
 
-        return [$data, $programIds, $prerequisiteIds];
+        // Each program with its year level, ready for sync(): [program id => ['year_level' => 2]].
+        $programs = collect($programIds)->mapWithKeys(fn ($id) => [$id => [
+            'year_level' => isset($programYears[$id]) && $programYears[$id] !== '' ? (int) $programYears[$id] : null,
+        ]])->all();
+
+        return [$data, $programs, $prerequisiteIds];
     }
 }
