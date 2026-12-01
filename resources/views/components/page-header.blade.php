@@ -9,13 +9,11 @@
             <a href="{{ $back }}" class="back-link"><span aria-hidden="true">←</span> {{ $backLabel }}</a>
         </div>
     @endif
-    {{-- Title on the left, the page's main actions (Add, Export...) on the right. --}}
+    {{-- Title on the left, the page's main actions (Add, Export...) on the right. Pages show no description under
+         the title (a page's "subtitle" is no longer displayed). --}}
     <div class="page-heading">
         <div class="min-w-0">
             <h1 class="page-title">{{ $title }}</h1>
-            @if ($subtitle)
-                <p class="page-subtitle">{{ $subtitle }}</p>
-            @endif
         </div>
         @if ($actions && trim($actions) !== '')
             <div class="page-actions">{{ $actions }}</div>
