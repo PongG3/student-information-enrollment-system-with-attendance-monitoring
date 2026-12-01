@@ -85,6 +85,8 @@ $form-label-font-size:     0.82rem;
 $form-label-color:         $navy;
 $form-text-color:          $text-muted;
 $form-text-font-size:      0.78rem;
+// Tick boxes need a clearly visible edge on white (the default grey is too faint).
+$form-check-input-border: 1.5px solid $text;
 $form-check-input-checked-bg-color: $navy;
 $form-check-input-checked-border-color: $navy;
 
