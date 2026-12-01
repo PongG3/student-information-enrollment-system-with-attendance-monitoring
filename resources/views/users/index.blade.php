@@ -22,13 +22,20 @@
                         <option value="{{ $value }}" @selected(request('role') === $value)>{{ $label }}</option>
                     @endforeach
                 </select>
+                {{-- Program: student accounts of that program (staff accounts have no program). --}}
+                <select name="program" class="form-select" aria-label="Program">
+                    <option value="">All programs</option>
+                    @foreach ($programs as $program)
+                        <option value="{{ $program->id }}" @selected((string) request('program') === (string) $program->id)>{{ $program->code }} · {{ $program->name }}</option>
+                    @endforeach
+                </select>
                 <select name="status" class="form-select">
                     <option value="">All statuses</option>
                     <option value="active" @selected(request('status') === 'active')>Active</option>
                     <option value="inactive" @selected(request('status') === 'inactive')>Inactive</option>
                 </select>
                 <noscript><button class="btn btn-outline-secondary btn-sm-sies">Filter</button></noscript>
-                <span data-live-region="clear">@if (request()->hasAny(['search', 'role', 'status'])) <a href="{{ route('users.index') }}" class="btn btn-link btn-sm p-0 small" data-live-clear>Clear</a> @endif</span>
+                <span data-live-region="clear">@if (request()->hasAny(['search', 'role', 'program', 'status'])) <a href="{{ route('users.index') }}" class="btn btn-link btn-sm p-0 small" data-live-clear>Clear</a> @endif</span>
             </form>
         </div>
 
@@ -37,20 +44,45 @@
         @if ($users->isEmpty())
             <x-empty-state icon="user" message="No users match your filters." />
         @else
+            {{-- Batch: tick accounts, then deactivate or activate them together (asks first). --}}
+            <form id="usersBulk" method="POST" action="{{ route('users.bulk-status') }}" class="bulk-bar" data-select-rows
+                  data-confirm-deactivate="They will be signed out at once and will not be able to sign in until activated again."
+                  data-confirm-activate="They will be able to sign in again.">
+                @csrf
+                <span class="small text-secondary" data-select-count data-idle="Tick accounts to deactivate or activate several at once.">Tick accounts to deactivate or activate several at once.</span>
+                <span class="d-flex gap-2 ms-auto">
+                    <button type="submit" name="bulk_action" value="activate" class="btn btn-outline-success btn-sm-sies" data-select-button="Activate" disabled>Activate selected</button>
+                    <button type="submit" name="bulk_action" value="deactivate" class="btn btn-outline-danger btn-sm-sies" data-select-button="Deactivate" disabled>Deactivate selected</button>
+                </span>
+            </form>
             <div class="table-responsive" data-fit-viewport>
                 <table class="table table-sies table-hover">
                     <thead>
-                        <tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col" class="text-end">Actions</th></tr>
+                        <tr>
+                            <th scope="col" class="select-col"><input type="checkbox" class="form-check-input" data-select-all aria-label="Select every account on this page"></th>
+                            <th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col" class="text-end">Actions</th>
+                        </tr>
                     </thead>
                     <tbody>
                         @foreach ($users as $user)
                             <tr>
+                                <td class="select-col">
+                                    @unless ($user->is(auth()->user()))
+                                        <input type="checkbox" class="form-check-input" name="users[]" value="{{ $user->id }}" form="usersBulk" data-select-item
+                                               data-active="{{ $user->is_active ? 1 : 0 }}" aria-label="Select {{ $user->name }}">
+                                    @endunless
+                                </td>
                                 <td class="fw-semibold">{{ $user->name }}
                                     @if ($user->is(auth()->user())) <span class="text-secondary small">(you)</span> @endif
                                     @if ($user->admin_number)<div class="small text-secondary fw-normal font-monospace">{{ $user->admin_number }}</div>@endif
                                 </td>
                                 <td>{{ $user->email }}</td>
-                                <td>{{ $roleLabels[$user->role] ?? ucfirst($user->role) }}</td>
+                                <td>
+                                    {{ $roleLabels[$user->role] ?? ucfirst($user->role) }}
+                                    @if ($record = $studentOf->get($user->id))
+                                        <div class="small text-secondary">{{ $record->program?->code }} {{ $record->year_level }}</div>
+                                    @endif
+                                </td>
                                 <td><x-status-badge :value="$user->is_active ? 'active' : 'inactive'" /></td>
                                 <td class="text-end text-nowrap">
                                     <a href="{{ route('users.edit', $user) }}" data-dialog class="btn btn-outline-secondary btn-sm-sies">Edit</a>

@@ -4,6 +4,7 @@ import './page-dialog.js';
 import './bulk-select.js';
 import './file-drop.js';
 import './live-filter.js';
+import './select-rows.js';
 
 window.bootstrap = bootstrap;
 

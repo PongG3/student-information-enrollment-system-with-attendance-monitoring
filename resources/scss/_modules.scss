@@ -400,3 +400,6 @@
 .cal-agenda-date strong { display: block; font-size: 1.15rem; color: $navy; }
 .cal-agenda-date span { font-size: 0.7rem; color: $text-muted; text-transform: uppercase; }
 .cal-agenda-day.is-today .cal-agenda-date strong { color: $teal-strong; }
+
+// Tick boxes at the start of a row (User Management).
+.select-col { width: 2.5rem; padding-right: 0 !important; }
