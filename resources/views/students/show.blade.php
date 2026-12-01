@@ -168,17 +168,32 @@
                                                 @endif
                                             </td>
                                             <td class="small text-secondary">
-                                                @if ($row->verified_at) {{ $row->verifier?->name ?? 'Staff' }} · {{ $row->verified_at->format('M j, Y') }} @else — @endif
+                                                @if ($row->verified_at && $row->verifier)
+                                                    {{-- The name opens a small window with who verified it and when. --}}
+                                                    <button type="button" class="btn btn-link p-0 align-baseline small fw-semibold text-decoration-none verifier-link"
+                                                        data-bs-toggle="modal" data-bs-target="#verifierModal"
+                                                        data-document="{{ $row->requirement->name }}"
+                                                        data-name="{{ $row->verifier->name }}"
+                                                        data-email="{{ $row->verifier->email }}"
+                                                        data-role="{{ \App\Support\RoleLabel::for($row->verifier->role) }}{{ $row->verifier->admin_number ? ' · ' . $row->verifier->admin_number : '' }}"
+                                                        data-when="{{ $row->verified_at->format('l, F j, Y \a\t g:i A') }}">{{ $row->verifier->name }}</button>
+                                                    · {{ $row->verified_at->format('M j, Y') }}
+                                                @elseif ($row->verified_at)
+                                                    Staff · {{ $row->verified_at->format('M j, Y') }}
+                                                @else — @endif
                                             </td>
                                             @unless ($student->trashed())
                                                 <td class="text-end text-nowrap">
                                                     @php
                                                         $docName = $row->requirement->name;
                                                         $docActions = [
-                                                            'submitted' => ['Mark submitted', 'secondary', "Mark {$docName} as submitted?",
-                                                                $row->status === 'verified'
-                                                                    ? "It is verified now. This takes the verification back; the document stays on file."
-                                                                    : "Use this when {$student->first_name} handed in the paper copy at the office.", 'Mark submitted'],
+                                                            // On a verified document the same action takes a mistaken verification back:
+                                                            // it says so ("Undo verify") instead of "Mark submitted".
+                                                            'submitted' => $row->status === 'verified'
+                                                                ? ['Undo verify', 'secondary', "Undo the verification of {$docName}?",
+                                                                    "The document stays on file and goes back to Submitted, waiting to be checked again. {$student->first_name} is not asked to upload it again.", 'Undo verify']
+                                                                : ['Mark submitted', 'secondary', "Mark {$docName} as submitted?",
+                                                                    "Use this when {$student->first_name} handed in the paper copy at the office.", 'Mark submitted'],
                                                             'verified' => ['Verify', 'success', "Verify {$docName}?",
                                                                 ($row->file_path ? 'Check the scan first (Open document). ' : '') . "Verified documents count toward enrollment approval, and {$student->first_name} can no longer replace it.", 'Verify'],
                                                         ];
@@ -476,9 +491,32 @@
         </div>
     </div>
 
+    {{-- Who verified a document: opened from the name in the Verified by column. --}}
+    <x-modal id="verifierModal" title="Verified by">
+        <div class="modal-body">
+            <dl class="verifier-details mb-0">
+                <dt>Name</dt><dd data-verifier="name"></dd>
+                <dt>Email</dt><dd><a href="#" data-verifier="email"></a></dd>
+                <dt>Role</dt><dd data-verifier="role"></dd>
+                <dt>Document</dt><dd data-verifier="document"></dd>
+                <dt>Verified on</dt><dd data-verifier="when"></dd>
+            </dl>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-navy px-4" data-bs-dismiss="modal">Close</button>
+        </div>
+    </x-modal>
+
     @push('scripts')
         <script>
             document.addEventListener('DOMContentLoaded', () => {
+                // Verified by: fill the window with the clicked name's details.
+                document.getElementById('verifierModal')?.addEventListener('show.bs.modal', (event) => {
+                    const data = event.relatedTarget?.dataset ?? {};
+                    event.target.querySelectorAll('[data-verifier]').forEach((el) => { el.textContent = data[el.dataset.verifier] || '—'; });
+                    event.target.querySelector('[data-verifier="email"]').href = data.email ? 'mailto:' + data.email : '#';
+                });
+
                 // Document viewer: load the clicked scan; empty it again on close (nothing keeps loading behind).
                 const viewer = document.getElementById('docViewer');
                 const frame = viewer.querySelector('[data-doc-frame]');

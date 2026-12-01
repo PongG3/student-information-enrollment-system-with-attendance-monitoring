@@ -403,3 +403,9 @@
 
 // Tick boxes at the start of a row (User Management).
 .select-col { width: 2.5rem; padding-right: 0 !important; }
+
+// "Verified by" window on the student record: label above value, one pair per line.
+.verifier-details dt { font-size: 0.72rem; font-weight: 600; color: $text-muted; text-transform: uppercase; letter-spacing: 0.03em; }
+.verifier-details dd { margin-bottom: 0.75rem; color: $text; overflow-wrap: anywhere; }
+.verifier-details dd:last-child { margin-bottom: 0; }
+.verifier-link { font-size: inherit; color: $link-blue; }
