@@ -15,7 +15,7 @@
                 @endforeach
             </tr>
         @empty
-            <tr><td colspan="{{ count($report->headings) }}" style="text-align: center; padding: 18px">Nothing to show for these filters.</td></tr>
+            <tr><td colspan="{{ count($report->headings) }}" class="empty" style="text-align: center; padding: 18px">Nothing to show for these filters.</td></tr>
         @endforelse
     </tbody>
 </table>

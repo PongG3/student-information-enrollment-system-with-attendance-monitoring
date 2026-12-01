@@ -142,13 +142,16 @@ class RegistrationAndPrerequisitesTest extends TestCase
 
         $html = view('registration.form', [
             'student' => $this->ana->load('program'), 'term' => $this->second->load('academicYear'),
-            'rows' => collect([['code' => 'CL-1', 'subject' => 'CS101', 'title' => 'Programming 1', 'units' => 3.0, 'block' => 'Section S1', 'times' => ['Mon 8:00 AM–9:30 AM'], 'rooms' => ['Room 1'], 'teacher' => 'Maria Santos']]),
-            'totalUnits' => 3.0, 'enrolledOn' => now(), 'school' => 'SIES Campus Portal', 'address' => '', 'logo' => null,
-            'generatedAt' => now(), 'generatedBy' => 'Test',
+            'rows' => collect([['code' => 'CL-1', 'subject' => 'CS101', 'title' => 'Programming 1', 'units' => 3.0, 'lec' => 2.0, 'lab' => 1.0, 'hours' => 5,
+                'block' => 'BSCS 1-A', 'section' => 'A', 'times' => ['Mon 8:00 AM–9:30 AM'], 'rooms' => ['Room 1'], 'teacher' => 'Maria Santos']]),
+            'totalUnits' => 3.0, 'totalHours' => 5, 'enrolledOn' => now(), 'validatedOn' => now(), 'validatedBy' => 'Rita Registrar', 'validationNo' => '0042',
+            'semester' => 'SECOND', 'contact' => '(046) 000-0000', 'copy' => 'STUDENT COPY',
+            'school' => 'SIES Campus Portal', 'address' => '', 'logo' => null, 'generatedAt' => now(), 'generatedBy' => 'Test',
         ])->render();
-        $this->assertStringContainsString('CERTIFICATE OF REGISTRATION', $html);
-        $this->assertStringContainsString('Mon 8:00 AM–9:30 AM', $html);
-        $this->assertStringContainsString('Maria Santos', $html);
+        foreach (['Certificate of Registration', 'STUDENT COPY', 'STUDENT', 'ENROLLED SUBJECTS', 'Programming 1', 'BSCS 1-A', 'Mon 8:00 AM–9:30 AM', 'Maria Santos',
+                  'OFFICIALLY ENROLLED', '0042', 'Rita Registrar', 'UNITS', 'HOURS / WEEK', 'Student signature', 'Second'] as $text) {
+            $this->assertStringContainsString($text, $html, $text);
+        }
 
         $this->actingAs($this->registrar)->get(route('students.registration-form', [$this->ana, 'term' => $this->second->id]))
             ->assertOk()->assertHeader('content-type', 'application/pdf');

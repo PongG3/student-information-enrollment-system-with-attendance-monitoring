@@ -1,102 +1,125 @@
 <!DOCTYPE html>
-{{-- Certificate of Registration (study load) for one student and one term. Rendered to PDF by dompdf. --}}
+{{-- Certificate of Registration for one student and one term, in the SIES Campus Portal's own look (navy, teal,
+     soft borders, small capital labels), inspired by the school's paper registration form. Rendered by dompdf,
+     so the layout uses tables only. --}}
+@php
+    $u = fn ($v) => number_format((float) $v, 2);
+    $n = fn ($v) => rtrim(rtrim(number_format((float) $v, 1), '0'), '.');
+    $fullName = trim($student->last_name . ', ' . $student->first_name . ($student->middle_name ? ' ' . $student->middle_name : '') . ($student->suffix ? ' ' . $student->suffix : ''));
+    $section = $student->section ? ($student->program?->code ?? '') . ' ' . $student->year_level . '-' . $student->section : '—';
+@endphp
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <title>Certificate of Registration · {{ $student->full_name }}</title>
     <style>
-        @page { margin: 30px 34px; }
-        body { font-family: DejaVu Sans, sans-serif; font-size: 9.5px; color: #111; }
-        table { border-collapse: collapse; width: 100%; }
-        .letterhead { width: 100%; margin-bottom: 6px; }
-        .letterhead td { border: 0; padding: 0; vertical-align: middle; }
-        .letterhead .logo { width: 52px; }
-        .letterhead img { height: 44px; }
-        .school { font-size: 14px; font-weight: bold; }
-        .address { color: #444; font-size: 9px; margin-top: 1px; }
-        .title { text-align: center; margin: 10px 0 2px; font-size: 13px; font-weight: bold; letter-spacing: 1px; }
-        .subtitle { text-align: center; color: #333; margin-bottom: 10px; }
-        .facts td { border: 1px solid #bbb; padding: 4px 6px; }
-        .facts .label { background: #eef1f6; width: 16%; color: #333; }
-        .load { margin-top: 10px; }
-        .load th, .load td { border: 1px solid #999; padding: 4px 5px; text-align: left; vertical-align: top; }
-        .load th { background: #e3e8f1; font-size: 8.5px; }
-        .load .num { text-align: center; }
-        .load .total td { background: #eef1f6; font-weight: bold; }
-        .small { color: #555; font-size: 8.5px; }
-        .signs { margin-top: 38px; }
-        .signs td { border: 0; width: 50%; text-align: center; padding: 0 20px; }
-        .line { border-top: 1px solid #111; padding-top: 3px; }
-        .foot { margin-top: 22px; color: #555; font-size: 8px; line-height: 1.5; }
+        @include('pdf._styles')
+        /* The form's own: the validation box (teal). */
+        .validation { border: 1.5px solid #23b5a2; border-radius: 7px; padding: 8px 10px; }
+        .validation .status { font-size: 13px; font-weight: bold; color: #0f766e; letter-spacing: .5px; }
+        .validation td { padding: 2px 0; font-size: 7.8px; }
+        .validation .k { color: #5f6c80; width: 42%; }
+        .validation .v { color: #102f55; font-weight: bold; }
+        .lab { color: #0f766e; font-weight: bold; }
+        .tile .num { font-size: 15px; }
     </style>
 </head>
 <body>
-    <table class="letterhead"><tr>
-        @if ($logo)<td class="logo"><img src="{{ $logo }}" alt=""></td>@endif
+    @include('pdf._header', ['kind' => $copy, 'docTitle' => 'Certificate of Registration', 'docSub' => $term->name . ' · Academic Year ' . $term->academicYear->name])
+
+    {{-- Student --}}
+    <div class="card">
+        <div class="card-title">STUDENT</div>
+        <table class="facts">
+            <tr>
+                <td style="width: 24%"><div class="label">Student ID</div><div class="value">{{ $student->student_number }}</div></td>
+                <td colspan="2"><div class="label">Name</div><div class="value">{{ $fullName }}</div></td>
+                <td style="width: 20%"><div class="label">Status</div><div class="value"><span class="pill pill-teal">ENROLLED</span></div></td>
+            </tr>
+            <tr>
+                <td><div class="label">Program</div><div class="value">{{ $student->program?->code }}</div></td>
+                <td style="width: 34%"><div class="label">&nbsp;</div><div class="value" style="font-weight: normal">{{ $student->program?->name }}</div></td>
+                <td><div class="label">Year · Block</div><div class="value">Year {{ $student->year_level }} · {{ $section }}</div></td>
+                <td><div class="label">Type</div><div class="value">{{ ucfirst((string) $student->student_type) ?: '—' }}</div></td>
+            </tr>
+            <tr>
+                <td colspan="3"><div class="label">Address</div><div class="value" style="font-weight: normal">{{ $student->address ?: '—' }}</div></td>
+                <td><div class="label">Semester</div><div class="value">{{ ucfirst(strtolower($semester)) }}</div></td>
+            </tr>
+        </table>
+    </div>
+
+    {{-- Enrolled subjects --}}
+    <div class="card" style="margin-top: 10px">
+        <div class="card-title">ENROLLED SUBJECTS</div>
+        <table class="grid">
+            <thead>
+                <tr>
+                    <th style="width: 12%">Schedule code</th>
+                    <th>Subject</th>
+                    <th style="width: 22%">Schedule · Room</th>
+                    <th style="width: 15%">Teacher</th>
+                    <th class="c" style="width: 6%">Lec</th>
+                    <th class="c" style="width: 6%">Lab</th>
+                    <th class="c" style="width: 6%">Hrs</th>
+                    <th class="r" style="width: 7%">Units</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($rows as $row)
+                    <tr>
+                        <td class="code">{{ $row['code'] }}<div class="muted">{{ $row['block'] }}</div></td>
+                        <td><span class="code">{{ $row['subject'] }}</span><div>{{ $row['title'] }}</div></td>
+                        <td>
+                            @foreach ($row['times'] as $i => $time)
+                                <div>{{ $time }} <span class="muted">· {{ $row['rooms'][$i] ?? 'TBA' }}</span></div>
+                            @endforeach
+                            @if ($row['times'] === [])<span class="muted">To be announced</span>@endif
+                        </td>
+                        <td>{{ $row['teacher'] }}</td>
+                        <td class="c">{{ $n($row['lec']) }}</td>
+                        <td class="c {{ $row['lab'] > 0 ? 'lab' : '' }}">{{ $n($row['lab']) }}</td>
+                        <td class="c">{{ $row['hours'] }}</td>
+                        <td class="r code">{{ $u($row['units']) }}</td>
+                    </tr>
+                @endforeach
+                <tr class="totals">
+                    <td colspan="4">Total · {{ $rows->count() }} {{ \Illuminate\Support\Str::plural('subject', $rows->count()) }}</td>
+                    <td class="c">{{ $n($rows->sum('lec')) }}</td>
+                    <td class="c">{{ $n($rows->sum('lab')) }}</td>
+                    <td class="c">{{ $totalHours }}</td>
+                    <td class="r">{{ $u($totalUnits) }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    {{-- Validation and summary --}}
+    <table style="margin-top: 12px"><tr>
+        <td style="width: 44%; padding-right: 10px">
+            <div class="validation">
+                <div class="status">&#10003; OFFICIALLY ENROLLED</div>
+                <table style="margin-top: 4px">
+                    <tr><td class="k">Validation no.</td><td class="v">{{ $validationNo }}</td></tr>
+                    <tr><td class="k">Validated by</td><td class="v">{{ $validatedBy }}</td></tr>
+                    <tr><td class="k">Date</td><td class="v">{{ $validatedOn?->format('F j, Y') ?? '—' }}</td></tr>
+                </table>
+            </div>
+        </td>
         <td>
-            <div class="school">{{ $school }}</div>
-            @if ($address)<div class="address">{{ $address }}</div>@endif
+            <table><tr>
+                <td style="padding-right: 6px"><div class="tile"><div class="num">{{ $rows->count() }}</div><div class="lbl">SUBJECTS</div></div></td>
+                <td style="padding-right: 6px"><div class="tile"><div class="num">{{ $n($totalUnits) }}</div><div class="lbl">UNITS</div></div></td>
+                <td><div class="tile"><div class="num">{{ $totalHours }}</div><div class="lbl">HOURS / WEEK</div></div></td>
+            </tr></table>
+            <div class="sign" style="margin-top: 30px">Student signature</div>
         </td>
     </tr></table>
 
-    <div class="title">CERTIFICATE OF REGISTRATION</div>
-    <div class="subtitle">{{ $term->name }} · Academic Year {{ $term->academicYear->name }}</div>
-
-    <table class="facts">
-        <tr>
-            <td class="label">Student ID</td><td>{{ $student->student_number }}</td>
-            <td class="label">Program</td><td>{{ $student->program?->code }} · {{ $student->program?->name }}</td>
-        </tr>
-        <tr>
-            <td class="label">Name</td><td><strong>{{ $student->last_name }}, {{ $student->first_name }}{{ $student->middle_name ? ' ' . $student->middle_name : '' }}{{ $student->suffix ? ' ' . $student->suffix : '' }}</strong></td>
-            <td class="label">Year / block</td><td>Year {{ $student->year_level }}{{ $student->section ? ' · Block ' . $student->section : '' }}</td>
-        </tr>
-        <tr>
-            <td class="label">Student type</td><td>{{ ucfirst((string) $student->student_type) }}</td>
-            <td class="label">Status</td><td>Officially enrolled{{ $enrolledOn ? ' · ' . $enrolledOn->format('M j, Y') : '' }}</td>
-        </tr>
-    </table>
-
-    <table class="load">
-        <thead>
-            <tr>
-                <th style="width: 11%">Schedule code</th>
-                <th style="width: 9%">Subject</th>
-                <th>Description</th>
-                <th class="num" style="width: 6%">Units</th>
-                <th style="width: 19%">Days and time</th>
-                <th style="width: 9%">Room</th>
-                <th style="width: 16%">Teacher</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach ($rows as $row)
-                <tr>
-                    <td>{{ $row['code'] }}</td>
-                    <td>{{ $row['subject'] }}</td>
-                    <td>{{ $row['title'] }}<div class="small">{{ $row['block'] }}</div></td>
-                    <td class="num">{{ rtrim(rtrim(number_format($row['units'], 1), '0'), '.') }}</td>
-                    <td>@foreach ($row['times'] as $time)<div>{{ $time }}</div>@endforeach</td>
-                    <td>@foreach ($row['rooms'] as $room)<div>{{ $room }}</div>@endforeach</td>
-                    <td>{{ $row['teacher'] }}</td>
-                </tr>
-            @endforeach
-            <tr class="total">
-                <td colspan="3">Total: {{ $rows->count() }} {{ \Illuminate\Support\Str::plural('subject', $rows->count()) }}</td>
-                <td class="num">{{ rtrim(rtrim(number_format($totalUnits, 1), '0'), '.') }}</td>
-                <td colspan="3"></td>
-            </tr>
-        </tbody>
-    </table>
-
-    <table class="signs"><tr>
-        <td><div class="line">Student's signature over printed name</div></td>
-        <td><div class="line">Registrar</div></td>
-    </tr></table>
-
-    <div class="foot">
-        Valid for {{ $term->name }} · {{ $term->academicYear->name }} only. Lists officially enrolled classes; pending or approved requests are not included.<br>
-        Printed {{ $generatedAt->format('F j, Y g:i A') }} by {{ $generatedBy }} from the SIES Campus Portal.
+    <div class="note">
+        Generated by the SIES Campus Portal for {{ $term->name }} · {{ $term->academicYear->name }}. It lists officially enrolled subjects only;
+        pending or approved requests are not included. Validated in the system, so no signature from the Registrar is needed.
+        Printed {{ $generatedAt->format('F j, Y g:i A') }} by {{ $generatedBy }}.
     </div>
 </body>
 </html>
