@@ -113,8 +113,17 @@ class ClassOfferingController extends Controller
             ->get()
             ->sortBy(fn ($enrollment) => $enrollment->student->last_name . $enrollment->student->first_name);
 
+        // Drop reports: the teacher (or an administrator) can report an enrolled student; each row shows the latest report.
+        $user = auth()->user();
+        $canReport = ! $classOffering->term->isClosed()
+            && ($user->role === 'admin' || (int) $classOffering->teacher_id === (int) $user->id);
+        $dropReports = \App\Models\DropReport::with('decider')->whereIn('enrollment_id', $roster->pluck('id'))
+            ->latest('id')->get()->unique('enrollment_id')->keyBy('enrollment_id');
+
         return view('classes.show', [
             'class' => $classOffering,
+            'canReport' => $canReport,
+            'dropReports' => $dropReports,
             'roster' => $roster,
             'isStaff' => $isStaff,
             'seatsTaken' => $classOffering->seatsTaken(),

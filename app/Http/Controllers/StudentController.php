@@ -123,6 +123,11 @@ class StudentController extends Controller
             'enrollments' => $student->enrollments()->with(['classOffering.subject', 'classOffering.term.academicYear'])->latest()->get(),
             'credits' => $student->creditedSubjects()->with(['subject', 'creditor'])->get()->sortBy(fn ($c) => $c->subject->code)->values(),
             'creditOptions' => \App\Models\Subject::where('is_active', true)->orderBy('code')->get(['id', 'code', 'title']),
+            // Classes still open (they are cancelled together from the Archive window or "Cancel all open classes").
+            'openClasses' => $student->trashed() ? collect() : \App\Services\EnrollmentWorkflow::openFor($student),
+            // Teachers' drop reports still waiting, by enrollment.
+            'dropReports' => \App\Models\DropReport::waiting()->with('reporter')
+                ->whereHas('enrollment', fn ($e) => $e->where('student_id', $student->id))->get()->keyBy('enrollment_id'),
         ]);
     }
 
@@ -169,15 +174,39 @@ class StudentController extends Controller
         return redirect()->route('students.show', $student)->with('success', 'Student record updated.');
     }
 
-    public function archive(Student $student)
+    /**
+     * Cancel all of the student's open classes with one reason, and archive the record too when asked ("Cancel N
+     * classes and archive"). Used when a student leaves the school or drops the whole term.
+     */
+    public function cancelOpenClasses(Request $request, Student $student)
     {
-        $blocking = Enrollment::where('student_id', $student->id)
-            ->whereIn('status', [Enrollment::STATUS_PENDING, Enrollment::STATUS_APPROVED, Enrollment::STATUS_ENROLLED])
-            ->whereHas('classOffering.term', fn ($q) => $q->whereNull('closed_at'))
-            ->exists();
+        $data = $request->validate([
+            'cancel_reason' => ['required', 'string', 'min:5', 'max:255'],
+            'archive' => ['nullable', 'boolean'],
+        ], [
+            'cancel_reason.required' => 'Give the reason the classes are cancelled.',
+            'cancel_reason.min' => 'Give the reason in at least 5 characters.',
+        ]);
 
-        if ($blocking) {
-            return back()->with('error', 'This student still has pending, approved or enrolled classes in an open term. Cancel those first.');
+        try {
+            $cancelled = \App\Services\EnrollmentWorkflow::cancelAll($student, $request->user(), trim($data['cancel_reason']));
+        } catch (\App\Exceptions\EnrollmentRuleException $e) {
+            return back()->withErrors(['cancel_reason' => $e->messages])->withInput();
+        }
+
+        $done = trans_choice('{0} There were no open classes.|{1} 1 class cancelled.|[2,*] :count classes cancelled.', $cancelled->count());
+
+        if ($request->boolean('archive')) {
+            return $this->archive($student, $done . ' ');
+        }
+
+        return redirect()->route('students.show', $student)->with('success', $done . ' ' . $student->first_name . ' was emailed the list.');
+    }
+
+    public function archive(Student $student, string $before = '')
+    {
+        if (\App\Services\EnrollmentWorkflow::openFor($student)->isNotEmpty()) {
+            return back()->with('error', 'This student still has open classes. Use "Cancel all and archive" in the Archive window.');
         }
 
         $student->forceFill(['archived_by' => auth()->id()])->save();
@@ -185,7 +214,7 @@ class StudentController extends Controller
 
         AuditLogger::log('student.archived', $student, "Archived student {$student->student_number} ({$student->full_name})");
 
-        return redirect()->route('students.index')->with('success', 'Student archived. Their history is kept and they can be restored.');
+        return redirect()->route('students.index')->with('success', $before . 'Student archived. Their history is kept and they can be restored.');
     }
 
     public function restore(Student $student)

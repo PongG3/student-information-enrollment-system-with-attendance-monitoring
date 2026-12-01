@@ -98,6 +98,19 @@ class DashboardAttention
             }
         }
 
+        // Teachers' reports of students dropping a class, waiting for the registrar (or an administrator).
+        if (in_array($user->role, ['admin', 'registrar'], true)) {
+            $drops = \App\Models\DropReport::waiting()->count();
+            if ($drops > 0) {
+                $items[] = [
+                    'count' => $drops,
+                    'label' => trans_choice('{1} drop report from a teacher is waiting|[2,*] drop reports from teachers are waiting', $drops),
+                    'url' => route('drop-reports.index'),
+                    'tone' => 'warning',
+                ];
+            }
+        }
+
         // Photos students submitted, waiting for the registrar (or an administrator) to approve them.
         if (in_array($user->role, ['admin', 'registrar'], true)) {
             $photos = \App\Models\Student::whereNotNull('pending_photo_path')->orderBy('pending_photo_at')->get(['id']);

@@ -58,7 +58,8 @@
                     <div class="table-responsive">
                         <table class="table table-sies table-hover">
                             <thead>
-                                <tr><th scope="col">Student ID</th><th scope="col">Name</th><th scope="col">Program</th><th scope="col">Year</th>@if ($isStaff)<th scope="col">Status</th>@endif</tr>
+                                <tr><th scope="col">Student ID</th><th scope="col">Name</th><th scope="col">Program</th><th scope="col">Year</th>@if ($isStaff)<th scope="col">Status</th>@endif
+                                    <th scope="col" class="text-end">Drop</th></tr>
                             </thead>
                             <tbody>
                                 @foreach ($roster as $enrollment)
@@ -75,6 +76,26 @@
                                         <td>{{ $student->program->code }}</td>
                                         <td>{{ $student->year_level }}</td>
                                         @if ($isStaff)<td><x-status-badge :value="$enrollment->status" /></td>@endif
+                                        {{-- Drop report: the teacher reports, the registrar decides. Shows where it stands. --}}
+                                        <td class="text-end text-nowrap">
+                                            @php($report = $dropReports->get($enrollment->id))
+                                            @if ($report && $report->status === 'pending' && $enrollment->status === 'enrolled')
+                                                <x-status-badge value="pending" label="Drop reported" />
+                                            @elseif ($report && $report->status === 'declined' && $enrollment->status === 'enrolled')
+                                                <span title="{{ $report->decision_note ? 'Note: ' . $report->decision_note : '' }}"><x-status-badge value="inactive" label="Drop declined" /></span>
+                                                @if ($canReport)
+                                                    <button type="button" class="btn btn-link btn-sm p-0 ms-1 small" data-bs-toggle="modal" data-bs-target="#dropReportModal"
+                                                        data-enrollment="{{ $enrollment->id }}" data-student="{{ $student->full_name }}">Report again</button>
+                                                @endif
+                                            @elseif ($report && $report->status === 'confirmed' && $enrollment->status !== 'enrolled')
+                                                <x-status-badge value="rejected" label="Dropped" />
+                                            @elseif ($canReport && $enrollment->status === 'enrolled')
+                                                <button type="button" class="btn btn-outline-danger btn-sm-sies" data-bs-toggle="modal" data-bs-target="#dropReportModal"
+                                                    data-enrollment="{{ $enrollment->id }}" data-student="{{ $student->full_name }}">Report as dropping</button>
+                                            @else
+                                                <span class="text-secondary">—</span>
+                                            @endif
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -84,4 +105,36 @@
             </div>
         </div>
     </div>
+
+    @if ($canReport)
+        <x-modal id="dropReportModal" title="Report as dropping">
+            <form method="POST" action="{{ route('drop-reports.store', $class) }}" novalidate>
+                @csrf
+                <input type="hidden" name="enrollment_id" data-drop-enrollment>
+                <div class="modal-body">
+                    <p class="small text-secondary"><strong data-drop-student></strong> stays enrolled until the registrar's office confirms the drop. You will see here whether it was confirmed or declined.</p>
+                    <label for="drop_reason" class="form-label fw-semibold small">Reason <span class="text-danger">*</span></label>
+                    <select id="drop_reason" name="drop_reason" class="form-select mb-3">
+                        @foreach (\App\Models\DropReport::REASONS as $reason)
+                            <option value="{{ $reason }}">{{ $reason }}</option>
+                        @endforeach
+                    </select>
+                    <x-field name="drop_note" label="Details (optional)" maxlength="255" placeholder="e.g. Absent since Nov 3, not answering messages" />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger px-4">Send report</button>
+                </div>
+            </form>
+        </x-modal>
+        @push('scripts')
+            <script>
+                document.getElementById('dropReportModal').addEventListener('show.bs.modal', (event) => {
+                    const data = event.relatedTarget?.dataset ?? {};
+                    event.target.querySelector('[data-drop-enrollment]').value = data.enrollment || '';
+                    event.target.querySelector('[data-drop-student]').textContent = data.student || 'The student';
+                });
+            </script>
+        @endpush
+    @endif
 </x-app-layout>
