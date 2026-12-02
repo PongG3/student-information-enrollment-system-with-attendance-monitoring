@@ -211,4 +211,27 @@ class FeesTest extends TestCase
 
         $this->assertTrue(ArchivePurge::hasHistory($loner));
     }
+
+    public function test_the_registration_form_shows_the_assessment_of_fees(): void
+    {
+        $this->pay('OR-5001', 6000);
+        $data = null;
+        \Illuminate\Support\Facades\View::composer('registration.form', function ($view) use (&$data) {
+            $data = $view->getData();
+        });
+
+        $this->actingAs($this->registrar)->get(route('students.registration-form', ['student' => $this->student, 'term' => $this->term->id]))
+            ->assertOk()->assertHeader('content-type', 'application/pdf');
+        $html = view('registration.form', $data)->render();
+        $this->assertStringContainsString('ASSESSMENT OF FEES', $html);
+        foreach (['6 units × ₱1,000.00', '₱11,000.00', 'Oct 1, 2026', '₱5,500.00', 'Paid so far', '₱6,000.00', '₱5,000.00'] as $text) {
+            $this->assertStringContainsString($text, $html);
+        }
+
+        // A term without fees set up: no fee section.
+        \App\Models\Fee::query()->delete();
+        $this->actingAs(User::find($this->student->user_id))->get(route('student.registration-form', ['term' => $this->term->id]))->assertOk();
+        $html = view('registration.form', $data)->render();
+        $this->assertStringNotContainsString('ASSESSMENT OF FEES', $html);
+    }
 }

@@ -24,7 +24,7 @@ class FeeController extends Controller
         $term = $terms->firstWhere('id', $request->integer('term')) ?? $terms->firstWhere('is_current', true) ?? $terms->first();
 
         $fees = $term ? Fee::with('program')->where('term_id', $term->id)->get()
-            ->sortBy(fn ($f) => ($f->program?->code ?? '') . '|' . array_search($f->basis, array_keys(Fee::BASES)) . '|' . $f->name)->values() : collect();
+            ->sortBy(fn ($f) => ($f->program?->code ?? '') . '|' . array_search($f->basis, array_keys(Fee::BASES)) . '|' . sprintf('%010d', $f->id))->values() : collect();
         // The latest earlier term that has fees, to copy from.
         $copyFrom = $term && $fees->isEmpty()
             ? Term::with('academicYear')->where('start_date', '<', $term->start_date)->whereHas('fees')->orderByDesc('start_date')->first()
