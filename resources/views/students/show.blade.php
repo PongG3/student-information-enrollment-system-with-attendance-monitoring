@@ -1,4 +1,6 @@
 @php
+    // Grades and enrollments are permanent school records: a student with them is never deleted from the Archive.
+    $keptForGood = \App\Services\ArchivePurge::hasHistory($student);
     $details = [
         ['Program', $student->program->code . ' · ' . $student->program->name, true],
         ['Year level / type', 'Year ' . $student->year_level . ' · ' . ucfirst($student->student_type), false],
@@ -54,7 +56,7 @@
                 <button type="button" class="btn btn-outline-danger"
                     data-bs-toggle="modal" data-bs-target="#confirmModal"
                     data-confirm-title="Archive student?"
-                    data-confirm-message="{{ $student->full_name }} is hidden from lists. After {{ \App\Services\ArchivePurge::DAYS }} days the record is deleted for good, with their enrollments, grades and attendance. Restore it before then to keep it."
+                    data-confirm-message="{{ $keptForGood ? $student->full_name . ' is hidden from lists. Their grades and enrollments are permanent school records, so the record is kept and can be restored at any time.' : $student->full_name . ' is hidden from lists. After ' . \App\Services\ArchivePurge::DAYS . ' days the record is deleted for good, with their documents and portal account. Restore it before then to keep it.' }}"
                     data-confirm-action="{{ route('students.archive', $student) }}"
                     data-confirm-method="DELETE" data-confirm-variant="danger"
                     data-confirm-button="Archive">Archive</button>
@@ -75,7 +77,7 @@
 
     @if ($student->trashed())
         <div class="alert alert-secondary d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <span>This student is archived. The record is read-only and is deleted for good on <strong>{{ \App\Services\ArchivePurge::deletesOn($student->deleted_at)->format('M j, Y') }}</strong> ({{ \App\Services\ArchivePurge::daysLeft($student->deleted_at) }} days left), with their enrollments, grades and attendance. Restore it to keep it.</span>
+            <span>This student is archived. The record is read-only. @if ($keptForGood) It is kept for good because it has grades and enrollments (permanent school records). @else It is deleted for good on <strong>{{ \App\Services\ArchivePurge::deletesOn($student->deleted_at)->format('M j, Y') }}</strong> ({{ \App\Services\ArchivePurge::daysLeft($student->deleted_at) }} days left) unless it is restored. @endif</span>
             <button type="button" class="btn btn-outline-success btn-sm-sies"
                 data-bs-toggle="modal" data-bs-target="#confirmModal"
                 data-confirm-title="Restore student?"
@@ -572,7 +574,7 @@
                         @endforeach
                     </ul>
                     <p class="small text-secondary">Enrolled classes become <strong>dropped</strong> (attendance until today is kept); pending and approved requests are <strong>cancelled</strong>. Seats are freed and {{ $student->first_name }} gets one email listing them.</p>
-                    <p class="small text-danger d-none" data-archive-note>The record is then archived. After {{ \App\Services\ArchivePurge::DAYS }} days it is deleted for good, with their enrollments, grades and attendance, unless it is restored.</p>
+                    <p class="small text-secondary d-none" data-archive-note>The record is then archived. Their grades and enrollments are permanent school records, so it is kept and can be restored at any time.</p>
                     <x-field name="cancel_reason" type="textarea" label="Reason (for all of them)" required maxlength="255" placeholder="e.g. Transferred to another school" />
                 </div>
                 <div class="modal-footer">
