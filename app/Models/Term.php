@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Term extends Model
 {
     protected $fillable = [
-        'academic_year_id', 'name', 'start_date', 'end_date', 'grades_due_on',
+        'academic_year_id', 'name', 'start_date', 'end_date', 'grades_due_on', 'midterm_payment_due_on', 'final_payment_due_on',
         'is_current', 'enrollment_open', 'closed_at',
     ];
 
@@ -19,6 +19,8 @@ class Term extends Model
             'start_date' => 'date',
             'end_date' => 'date',
             'grades_due_on' => 'date',
+            'midterm_payment_due_on' => 'date',
+            'final_payment_due_on' => 'date',
             'is_current' => 'boolean',
             'enrollment_open' => 'boolean',
             'closed_at' => 'datetime',
@@ -28,6 +30,11 @@ class Term extends Model
     public function academicYear(): BelongsTo
     {
         return $this->belongsTo(AcademicYear::class);
+    }
+
+    public function fees(): HasMany
+    {
+        return $this->hasMany(Fee::class);
     }
 
     public function classOfferings(): HasMany

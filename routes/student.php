@@ -35,6 +35,8 @@ Route::middleware(['auth', 'role:student', StudentPortal::class])
         // Official grades (approved by the registrar), and the report of grades as a PDF.
         Route::get('grades', [\App\Http\Controllers\GradeReportController::class, 'page'])->name('grades');
         Route::get('grades/report', [\App\Http\Controllers\GradeReportController::class, 'mine'])->middleware('throttle:10,1')->name('grades.report');
+        Route::get('fees', [\App\Http\Controllers\StatementController::class, 'page'])->name('fees');
+        Route::get('fees/statement', [\App\Http\Controllers\StatementController::class, 'mine'])->middleware('throttle:10,1')->name('fees.statement');
         Route::get('registration-form', [\App\Http\Controllers\RegistrationFormController::class, 'mine'])->middleware('throttle:10,1')->name('registration-form');
         Route::get('personal-data', [\App\Http\Controllers\PersonalDataController::class, 'mine'])->middleware('throttle:5,1')->name('personal-data');
         Route::post('requirements/{requirement}', [RequirementUploadController::class, 'store'])

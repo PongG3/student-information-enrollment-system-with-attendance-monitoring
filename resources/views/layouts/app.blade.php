@@ -26,6 +26,7 @@
         <main class="embed-content" id="main-content">
             {{ $slot }}
         </main>
+        @stack('modals')
         <x-confirm-modal />
         <x-toasts />
         @stack('scripts')
@@ -47,6 +48,8 @@
                 </main>
             </div>
         </div>
+        {{-- Modals of content inside tabs and cards, kept outside them so they can always open. --}}
+        @stack('modals')
         <x-logout-modal />
         <x-confirm-modal />
         <x-session-timeout-modal />
