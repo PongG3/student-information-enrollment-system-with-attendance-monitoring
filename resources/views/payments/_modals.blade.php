@@ -25,7 +25,7 @@
             </div>
             <div class="row g-3">
                 <div class="col-sm-6"><x-field name="receipt_number" label="Official receipt no." required maxlength="30" placeholder="e.g. 0012345" autocomplete="off" /></div>
-                <div class="col-sm-6"><x-field name="amount" type="number" label="Amount (₱)" required min="0.01" step="0.01" max="999999.99" /></div>
+                <div class="col-sm-6"><x-field name="amount" type="number" label="Amount (₱)" required min="0.01" step="0.01" max="999999.99" autocomplete="off" /></div>
                 <div class="col-sm-6"><x-field name="paid_on" type="date" label="Date paid" required :value="today()->toDateString()" max="{{ today()->toDateString() }}" /></div>
                 <div class="col-sm-6">
                     <div class="mb-3">
@@ -38,7 +38,7 @@
                     </div>
                 </div>
             </div>
-            <x-field name="reference" label="Reference no. (optional)" maxlength="60" help="Bank deposit slip, GCash or check number." />
+            <x-field name="reference" label="Reference no. (optional)" maxlength="60" autocomplete="off" help="Bank deposit slip, GCash or check number." />
         </div>
         <div class="modal-footer">
             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -53,7 +53,7 @@
         <div class="modal-body">
             <p class="small"><strong data-void-label></strong></p>
             <p class="small text-secondary">The payment stops counting toward the balance. It stays on record, marked voided, so the receipt number is still accounted for.</p>
-            <x-field name="void_reason" label="Reason" required maxlength="255" placeholder="e.g. Wrong amount entered, recorded again as OR 0012346" />
+            <x-field name="void_reason" label="Reason" required maxlength="255" placeholder="e.g. Wrong amount entered, recorded again as OR 0012346" autocomplete="off" />
         </div>
         <div class="modal-footer">
             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>

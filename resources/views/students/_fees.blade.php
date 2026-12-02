@@ -37,8 +37,8 @@
                         <div class="form-check"><input class="form-check-input" type="radio" name="kind" id="kind_discount" value="discount" @checked(old('kind', 'discount') === 'discount')><label class="form-check-label small" for="kind_discount">Discount or scholarship</label></div>
                         <div class="form-check"><input class="form-check-input" type="radio" name="kind" id="kind_charge" value="charge" @checked(old('kind') === 'charge')><label class="form-check-label small" for="kind_charge">Added charge</label></div>
                     </div>
-                    <x-field name="label" label="Description" required maxlength="100" placeholder="e.g. Academic scholarship (50% of tuition) or Late enrollment fee" />
-                    <x-field name="adjust_amount" type="number" label="Amount (₱)" required min="0.01" step="0.01" max="999999.99" />
+                    <x-field name="label" label="Description" required maxlength="100" placeholder="e.g. Academic scholarship (50% of tuition) or Late enrollment fee" autocomplete="off" />
+                    <x-field name="adjust_amount" type="number" label="Amount (₱)" required min="0.01" step="0.01" max="999999.99" autocomplete="off" />
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
