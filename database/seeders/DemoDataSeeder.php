@@ -57,17 +57,23 @@ class DemoDataSeeder extends Seeder
 
         // ---- Classes ----
         $offerings = [
-            ['CL-1001', 'CS101', $teacher1, [[1, '08:00', '09:30', 'Room 101'], [3, '08:00', '09:30', 'Room 101']]],
-            ['CL-1002', 'CS102', $teacher1, [[2, '10:00', '11:30', 'Lab 1'], [4, '10:00', '11:30', 'Lab 1']]],
-            ['CL-1003', 'MATH101', $teacher2, [[1, '10:00', '11:30', 'Room 202'], [3, '10:00', '11:30', 'Room 202']]],
-            ['CL-1004', 'ENG101', $teacher2, [[2, '13:00', '14:30', 'Room 203'], [4, '13:00', '14:30', 'Room 203']]],
-            ['CL-1005', 'HUM101', $teacher1, [[5, '09:00', '12:00', 'Room 105']]],
-            ['CL-1006', 'PE101', $teacher2, [[6, '08:00', '10:00', 'Gym']]],
+            // First-year, first-semester subjects of the BSCS and BSIT curricula (from the curriculum seeders).
+            ['CL-1001', 'DCIT 21', $teacher1, [[1, '08:00', '09:30', 'Room 101'], [3, '08:00', '09:30', 'Room 101']]],
+            ['CL-1002', 'DCIT 22', $teacher1, [[2, '10:00', '11:30', 'Lab 1'], [4, '10:00', '11:30', 'Lab 1']]],
+            ['CL-1003', 'COSC 50', $teacher2, [[1, '10:00', '11:30', 'Room 202'], [3, '10:00', '11:30', 'Room 202']]],
+            ['CL-1004', 'GNED 05', $teacher2, [[2, '13:00', '14:30', 'Room 203'], [4, '13:00', '14:30', 'Room 203']]],
+            ['CL-1005', 'GNED 02', $teacher1, [[5, '09:00', '12:00', 'Room 105']]],
+            ['CL-1006', 'FITT 1', $teacher2, [[6, '08:00', '10:00', 'Gym']]],
         ];
 
         $classes = [];
         foreach ($offerings as [$classCode, $subjectCode, $teacher, $meetings]) {
             $subject = Subject::where('code', $subjectCode)->first();
+            if (! $subject) {
+                $this->command?->warn("Subject {$subjectCode} missing. Run: php artisan db:seed (it adds the BSCS and BSIT curricula)");
+
+                return;
+            }
 
             // Found by term + subject + section, so running the seeder again changes nothing.
             // $classCode is only this seeder's label; the real schedule code is generated.
@@ -94,7 +100,7 @@ class DemoDataSeeder extends Seeder
             ['2026-0003', 'Sam', 'Torres', 'Male', '2006-11-21', 'BSCS', 1],
             ['2026-0004', 'Casey', 'Lim', 'Female', '2007-01-30', 'BSCS', 1],
             ['2026-0005', 'Morgan', 'Reyes', 'Male', '2006-09-08', 'BSIT', 2],
-            ['2026-0006', 'Taylor', 'Cruz', 'Female', '2007-04-17', 'BSBA', 1],
+            ['2026-0006', 'Taylor', 'Cruz', 'Female', '2007-04-17', 'BSIT', 1],
         ];
 
         $studentAccount = User::where('email', 'student@sies.test')->first();

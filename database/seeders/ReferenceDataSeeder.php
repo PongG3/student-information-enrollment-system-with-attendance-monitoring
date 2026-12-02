@@ -7,7 +7,6 @@ use App\Models\SchoolActivity;
 use App\Models\Program;
 use App\Models\Requirement;
 use App\Models\Setting;
-use App\Models\Subject;
 use App\Models\Term;
 use Illuminate\Database\Seeder;
 
@@ -36,32 +35,11 @@ class ReferenceDataSeeder extends Seeder
         foreach ([
             ['BSCS', 'BS Computer Science'],
             ['BSIT', 'BS Information Technology'],
-            ['BSBA', 'BS Business Administration'],
         ] as [$code, $name]) {
             Program::firstOrCreate(['code' => $code], ['name' => $name]);
         }
 
-        foreach ([
-            ['CS101', 'Introduction to Computing', 3],
-            ['CS102', 'Computer Programming 1', 3],
-            ['MATH101', 'College Algebra', 3],
-            ['ENG101', 'Communication Skills', 3],
-            ['HUM101', 'Humanities', 3],
-            ['PE101', 'Physical Education 1', 2],
-        ] as [$code, $title, $units]) {
-            Subject::firstOrCreate(['code' => $code], ['title' => $title, 'units' => $units]);
-        }
-
-        // Curriculum: computing subjects are majors of BSCS and BSIT; the others are minors (general education, PE) open to all.
-        // Only set when a subject has no programs yet, so changes made in the app are kept.
-        $computing = Program::whereIn('code', ['BSCS', 'BSIT'])->pluck('id');
-        foreach (['CS101', 'CS102'] as $code) {
-            $subject = Subject::where('code', $code)->first();
-            if ($subject && $subject->programs()->doesntExist()) {
-                $subject->update(['category' => Subject::MAJOR]);
-                $subject->programs()->sync($computing);
-            }
-        }
+        // Subjects and curricula come from BscsCurriculumSeeder and BsitCurriculumSeeder.
 
         foreach ([
             ['Transcript of Records / Form 138', 'Previous school record'],
