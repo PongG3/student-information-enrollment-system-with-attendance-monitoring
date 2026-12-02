@@ -14,9 +14,13 @@
                     @foreach (\App\Models\GradeSheet::LABELS as $value => $label)
                         <option value="{{ $value }}" @selected($status === $value)>{{ $label }}{{ $value === 'draft' ? ' / not started' : '' }} ({{ $counts[$value] ?? 0 }})</option>
                     @endforeach
+                    <option value="late" @selected($status === 'late')>Late ({{ $counts['late'] ?? 0 }})</option>
                 </select>
                 <noscript><button class="btn btn-outline-secondary btn-sm-sies">Show</button></noscript>
             </form>
+            @if ($dueOn)
+                <span class="small {{ $dueOn->lt(today()) ? 'text-danger fw-semibold' : 'text-secondary' }}">Grades due {{ $dueOn->format('M j, Y') }}</span>
+            @endif
         </div>
 
         <div class="live-results" data-live-region="results">
@@ -39,8 +43,9 @@
                                 @unless ($isTeacher)<td>{{ $class->teacher?->name ?? 'TBA' }}</td>@endunless
                                 <td>{{ $class->enrolled_count }}</td>
                                 <td>
-                                    <x-status-badge :value="['draft' => 'inactive', 'submitted' => 'pending', 'approved' => 'enrolled', 'returned' => 'rejected'][$state]"
+                                    <x-status-badge :value="\App\Models\GradeSheet::BADGES[$state]"
                                         :label="$sheet ? $sheet->label() : 'Not started'" />
+                                    @if (\App\Services\GradeDeadline::isLate($class))<x-status-badge value="rejected" label="Late" class="ms-1" />@endif
                                     @if ($sheet?->submitted_at && $state === 'submitted')<div class="small text-secondary">{{ $sheet->submitted_at->format('M j, Y') }}</div>@endif
                                     @if ($state === 'approved' && $sheet->reviewer)<div class="small text-secondary">by {{ $sheet->reviewer->name }}</div>@endif
                                     @if ($state === 'returned' && $sheet->return_note)<div class="small text-secondary">“{{ \Illuminate\Support\Str::limit($sheet->return_note, 60) }}”</div>@endif

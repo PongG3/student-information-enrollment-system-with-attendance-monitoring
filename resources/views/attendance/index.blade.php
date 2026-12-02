@@ -2,7 +2,7 @@
     :subtitle="$isStaff ? 'Daily, weekly and monthly attendance across classes.' : 'Take attendance for today, catch up on missed sheets, and review your classes below.'">
     @php
         $query = array_filter(['term' => $term?->id, 'class_offering' => $classId]);
-        $percentFormat = fn ($value) => $value === null ? '—' : rtrim(rtrim(number_format($value, 1), '0'), '.') . '%';
+        $percentFormat = fn ($value) => \App\Support\Num::percent($value);
         $totalMarked = array_sum($counts);
         $oneDay = $from->isSameDay($to);
         // Export: the reports already make PDF and Excel; open them with this page's filters.

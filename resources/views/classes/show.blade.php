@@ -11,7 +11,7 @@
                 </div>
                 <dl class="mb-0 small">
                     <dt class="text-secondary">Subject</dt>
-                    <dd>{{ $class->subject->code }} · {{ $class->subject->title }} ({{ rtrim(rtrim(number_format((float) $class->subject->units, 1), '0'), '.') }} units)</dd>
+                    <dd>{{ $class->subject->code }} · {{ $class->subject->title }} ({{ \App\Support\Num::number($class->subject->units) }} units)</dd>
                     <dt class="text-secondary">Schedule code</dt>
                     <dd class="fw-semibold">{{ $class->class_code }}</dd>
                     <dt class="text-secondary">Block</dt>

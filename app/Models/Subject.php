@@ -105,6 +105,14 @@ class Subject extends Model
         return self::SEMESTERS[$semester] ?? 'Any semester';
     }
 
+    /** "FIRST YEAR", "SECOND YEAR"... as curriculum sheets head each year ("7TH YEAR" past the sixth). */
+    public static function yearHeading(int $year): string
+    {
+        $names = [1 => 'First', 2 => 'Second', 3 => 'Third', 4 => 'Fourth', 5 => 'Fifth', 6 => 'Sixth'];
+
+        return strtoupper(($names[$year] ?? self::ordinal($year)) . ' Year');
+    }
+
     /** "1st", "2nd", "3rd", "4th"... */
     public static function ordinal(int $n): string
     {
@@ -120,7 +128,7 @@ class Subject extends Model
     /** "3", or "[1]" for a non-credit subject, as on the curriculum sheet. */
     public function unitsLabel(float|string|null $value = null): string
     {
-        $value = rtrim(rtrim(number_format((float) ($value ?? $this->units), 1), '0'), '.');
+        $value = \App\Support\Num::number(($value ?? $this->units));
 
         return $this->is_credit ? $value : "[{$value}]";
     }

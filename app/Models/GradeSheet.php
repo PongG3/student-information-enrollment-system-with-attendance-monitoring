@@ -43,6 +43,16 @@ class GradeSheet extends Model
         return $this->belongsTo(User::class, 'reviewed_by');
     }
 
+    /** Badge colour of each status (see the status-badge component); "draft" also stands for "not started". */
+    public const BADGES = [self::DRAFT => 'inactive', self::SUBMITTED => 'pending', self::APPROVED => 'enrolled', self::RETURNED => 'rejected'];
+
+    /** Approved sheets of classes with an enrolled student who has no grade (enrolled after the approval). */
+    public function scopeWithStudentsMissingGrades(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
+    {
+        return $query->where('status', self::APPROVED)
+            ->whereHas('classOffering.enrollments', fn ($e) => $e->where('status', Enrollment::STATUS_ENROLLED)->doesntHave('grade'));
+    }
+
     /** The teacher can still change the grades. */
     public function isEditable(): bool
     {

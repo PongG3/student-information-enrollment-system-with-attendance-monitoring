@@ -43,14 +43,20 @@ class GradeController extends Controller
             ->whereHas('enrollments', fn ($q) => $q->where('status', Enrollment::STATUS_ENROLLED))
             ->orderBy('class_code')->get();
 
+        $classes->each(fn ($class) => $class->setRelation('term', $terms->firstWhere('id', $class->term_id)));
         $counts = $classes->countBy(fn ($class) => $class->gradeSheet?->status ?? GradeSheet::DRAFT);
-        if ($status !== '' && array_key_exists($status, GradeSheet::LABELS)) {
+        $counts['late'] = $classes->filter(fn ($class) => \App\Services\GradeDeadline::isLate($class))->count();
+        $dueOn = $terms->firstWhere('id', (int) $termId)?->grades_due_on;
+
+        if ($status === 'late') {
+            $classes = $classes->filter(fn ($class) => \App\Services\GradeDeadline::isLate($class))->values();
+        } elseif ($status !== '' && array_key_exists($status, GradeSheet::LABELS)) {
             $classes = $classes->filter(fn ($class) => ($class->gradeSheet?->status ?? GradeSheet::DRAFT) === $status)->values();
         } else {
             $status = '';
         }
 
-        return view('grades.index', compact('terms', 'termId', 'classes', 'counts', 'status', 'isTeacher'));
+        return view('grades.index', compact('terms', 'termId', 'classes', 'counts', 'status', 'isTeacher', 'dueOn'));
     }
 
     /** One class's grade sheet. The teacher edits it while it is a draft or returned; everyone else reads it. */
@@ -63,10 +69,28 @@ class GradeController extends Controller
         $rows = $this->rows($classOffering);
         $user = $request->user();
 
+        // Each student's attendance in this class: those over the absence limit are flagged (DRP is suggested).
+        $rules = \App\Services\AttendanceStats::rules();
+        $raw = DB::table('attendance_records as r')->join('attendance_sessions as s', 's.id', '=', 'r.attendance_session_id')
+            ->where('s.class_offering_id', $classOffering->id)->whereIn('r.student_id', $rows->pluck('student_id'))
+            ->select('r.student_id', 'r.status', DB::raw('count(*) as total'))->groupBy('r.student_id', 'r.status')->get()
+            ->groupBy('student_id');
+        $attendance = $rows->mapWithKeys(function ($e) use ($raw, $rules) {
+            $counts = \App\Services\AttendanceStats::counts(($raw->get($e->student_id) ?? collect())->pluck('total', 'status')->all());
+
+            return [$e->id => [
+                'absent' => $counts['absent'],
+                'rate' => \App\Services\AttendanceStats::absenceRate($counts, $rules),
+                'flagged' => \App\Services\AttendanceStats::isFlagged($counts, $rules),
+            ]];
+        });
+
         return view('grades.show', [
             'class' => $classOffering,
             'sheet' => $sheet,
             'rows' => $rows,
+            'attendance' => $attendance,
+            'threshold' => $rules['threshold'],
             'canEdit' => (int) $classOffering->teacher_id === (int) $user->id && $sheet->isEditable(),
             'canReview' => in_array($user->role, ['admin', 'registrar'], true),
             'summary' => $this->summary($rows),

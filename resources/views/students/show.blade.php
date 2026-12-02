@@ -269,7 +269,7 @@
                                 Cancel all open classes ({{ $openClasses->count() }})
                             </button>
                         @endif
-                        @if ($enrollments->contains(fn ($e) => $e->status === 'enrolled' && $e->grade && $e->classOffering->gradeSheet?->status === 'approved'))
+                        @if ($enrollments->contains(fn ($e) => $e->status === 'enrolled' && $e->hasOfficialGrade()))
                             <a href="{{ route('students.grades-report', $student) }}" data-download class="btn btn-outline-secondary btn-sm-sies {{ $openClasses->isEmpty() ? 'ms-auto' : '' }}">
                                 <x-icon name="file" :size="14" /> Report of grades
                             </a>

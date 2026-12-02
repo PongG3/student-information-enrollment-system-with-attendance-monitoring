@@ -34,6 +34,22 @@ class Enrollment extends Model
         ];
     }
 
+    /**
+     * Enrollments with an official grade: the registrar approved the class's grade sheet. Only these count for students,
+     * prerequisites and reports. Pass $approvedAfter to keep grades approved after that moment.
+     */
+    public function scopeWithOfficialGrade(Builder $query, ?\DateTimeInterface $approvedAfter = null): Builder
+    {
+        return $query->whereHas('grade')->whereHas('classOffering.gradeSheet', fn ($q) => $q->where('status', GradeSheet::APPROVED)
+            ->when($approvedAfter, fn ($q) => $q->where('reviewed_at', '>', $approvedAfter)));
+    }
+
+    /** The same check on a loaded enrollment (load grade and classOffering.gradeSheet first). */
+    public function hasOfficialGrade(): bool
+    {
+        return $this->grade !== null && $this->classOffering->gradesApproved();
+    }
+
     /** Enrollments that hold a seat in the class. */
     public function scopeHoldingSeat(Builder $query): Builder
     {

@@ -53,7 +53,7 @@
                             @foreach ($year->terms as $term)
                                 <tr>
                                     <td class="fw-semibold">{{ $term->name }}</td>
-                                    <td>{{ $term->start_date->format('M j, Y') }} to {{ $term->end_date->format('M j, Y') }}</td>
+                                    <td>{{ $term->start_date->format('M j, Y') }} to {{ $term->end_date->format('M j, Y') }}@if ($term->grades_due_on)<div class="small text-secondary">Grades due {{ $term->grades_due_on->format('M j, Y') }}</div>@endif</td>
                                     <td>
                                         @if ($term->isClosed()) <x-status-badge value="closed" />
                                         @elseif ($term->is_current) <x-status-badge value="current" label="Current term" />

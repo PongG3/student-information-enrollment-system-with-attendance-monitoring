@@ -4,7 +4,7 @@
      so the layout uses tables only. --}}
 @php
     $u = fn ($v) => number_format((float) $v, 2);
-    $n = fn ($v) => rtrim(rtrim(number_format((float) $v, 1), '0'), '.');
+    $n = fn ($v) => \App\Support\Num::number($v);
     $fullName = trim($student->last_name . ', ' . $student->first_name . ($student->middle_name ? ' ' . $student->middle_name : '') . ($student->suffix ? ' ' . $student->suffix : ''));
     $section = $student->section ? ($student->program?->code ?? '') . ' ' . $student->year_level . '-' . $student->section : '—';
 @endphp

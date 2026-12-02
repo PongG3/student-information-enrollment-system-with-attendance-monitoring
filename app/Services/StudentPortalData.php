@@ -109,11 +109,11 @@ class StudentPortalData
 
     public static function percent(?float $value): string
     {
-        return $value === null ? '—' : rtrim(rtrim(number_format($value, 1), '0'), '.') . '%';
+        return \App\Support\Num::percent($value);
     }
 
     public static function number(float $value): string
     {
-        return rtrim(rtrim(number_format($value, 1), '0'), '.');
+        return \App\Support\Num::number($value);
     }
 }

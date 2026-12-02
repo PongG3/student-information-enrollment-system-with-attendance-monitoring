@@ -8,6 +8,8 @@ use App\Models\AttendanceSession;
 use App\Models\ClassMeeting;
 use App\Models\ClassOffering;
 use App\Models\Enrollment;
+use App\Models\GradeSheet;
+use App\Support\GradeScale;
 use App\Models\Program;
 use App\Models\Setting;
 use App\Models\Student;
@@ -44,6 +46,24 @@ class ReportService
             'description' => 'How many students are enrolled, by program and year level or by subject.',
             'group' => 'Students and enrollment',
             'roles' => ['admin', 'registrar'],
+        ],
+        'grade-summary' => [
+            'title' => 'Grade summary',
+            'description' => 'Pass and fail counts, INC, DRP and average rating per class or per program.',
+            'group' => 'Grades',
+            'roles' => ['admin', 'registrar', 'teacher'],
+        ],
+        'honor-list' => [
+            'title' => "Dean's List",
+            'description' => 'Students with a high GWA in a term and no grade below 2.50, best first.',
+            'group' => 'Grades',
+            'roles' => ['admin', 'registrar'],
+        ],
+        'grade-deficiencies' => [
+            'title' => 'Failing and incomplete grades',
+            'description' => 'Students with 5.00, INC or DRP, for follow-up.',
+            'group' => 'Grades',
+            'roles' => ['admin', 'registrar', 'teacher'],
         ],
         'attendance-daily' => [
             'title' => 'Daily attendance report',
@@ -128,7 +148,9 @@ class ReportService
             'student' => ['nullable', 'string', 'max:20'],
             'min' => ['nullable', 'integer', 'between:1,100'],
             'archived' => ['nullable', 'boolean'],
-            'view' => ['nullable', Rule::in(['program', 'subject'])],   // Enrollment summary: count by program or subject
+            'view' => ['nullable', Rule::in(['program', 'subject', 'class'])],   // Enrollment / grade summary: count by
+            'gwa' => ['nullable', Rule::in(['1.25', '1.50', '1.75', '2.00'])],    // Dean's List: highest GWA allowed
+            'remark' => ['nullable', Rule::in(['failed', 'inc', 'drp'])],        // Failing and incomplete grades
         ];
     }
 
@@ -167,6 +189,21 @@ class ReportService
                 $year, $term,
                 ['name' => 'program', 'label' => 'Program', 'type' => 'select', 'options' => ['' => 'All programs'] + Program::orderBy('code')->pluck('code', 'id')->all()],
             ],
+            'grade-summary' => [
+                ['name' => 'view', 'label' => 'Count by', 'type' => 'select', 'options' => ['class' => 'Class', 'program' => 'Program']],
+                $year, $term,
+                ['name' => 'program', 'label' => 'Program', 'type' => 'select', 'options' => ['' => 'All programs'] + Program::orderBy('code')->pluck('code', 'id')->all()],
+            ],
+            'honor-list' => [
+                $year, $term,
+                ['name' => 'program', 'label' => 'Program', 'type' => 'select', 'options' => ['' => 'All programs'] + Program::orderBy('code')->pluck('code', 'id')->all()],
+                ['name' => 'gwa', 'label' => 'GWA of at most', 'type' => 'select', 'options' => ['1.75' => '1.75', '1.50' => '1.50', '1.25' => '1.25', '2.00' => '2.00']],
+            ],
+            'grade-deficiencies' => [
+                $year, $term,
+                ['name' => 'remark', 'label' => 'Grade', 'type' => 'select', 'options' => ['' => '5.00, INC and DRP', 'failed' => '5.00 (failed)', 'inc' => 'INC (incomplete)', 'drp' => 'DRP (dropped)']],
+                ['name' => 'program', 'label' => 'Program', 'type' => 'select', 'options' => ['' => 'All programs'] + Program::orderBy('code')->pluck('code', 'id')->all()],
+            ],
             'attendance-daily' => [['name' => 'date', 'label' => 'Date', 'type' => 'date'], $year, $term, $class],
             'attendance-monthly' => [['name' => 'month', 'label' => 'Month', 'type' => 'month'], $year, $term, $class],
             'student-history' => [['name' => 'student', 'label' => 'Student ID', 'type' => 'text'], $from, $to, $year],
@@ -187,6 +224,9 @@ class ReportService
             'student-master-list' => self::studentMasterList($f),
             'enrollment' => self::enrollment($user, $f),
             'enrollment-summary' => self::enrollmentSummary($f),
+            'grade-summary' => self::gradeSummary($user, $f),
+            'honor-list' => self::honorList($f),
+            'grade-deficiencies' => self::gradeDeficiencies($user, $f),
             'attendance-daily' => self::daily($user, $f),
             'attendance-monthly' => self::monthly($user, $f),
             'student-history' => self::history($user, $f),
@@ -254,7 +294,7 @@ class ReportService
         $rows = $enrollments->map(fn (Enrollment $e) => [
             $e->classOffering->class_code,
             $e->classOffering->subject->code . ' · ' . $e->classOffering->subject->title,
-            rtrim(rtrim(number_format((float) $e->classOffering->subject->units, 1), '0'), '.'),
+            \App\Support\Num::number($e->classOffering->subject->units),
             $e->student->student_number, $e->student->full_name, $e->student->program->code, $e->student->year_level,
             ucfirst($e->status), $e->requested_at?->format('Y-m-d'), $e->reviewer?->name, $e->status_reason,
         ])->all();
@@ -263,8 +303,8 @@ class ReportService
         foreach (Enrollment::STATUSES as $status) {
             $summary[ucfirst($status)] = $enrollments->where('status', $status)->count();
         }
-        $summary['Units of enrolled classes'] = rtrim(rtrim(number_format((float) $enrollments->where('status', Enrollment::STATUS_ENROLLED)
-            ->sum(fn ($e) => (float) $e->classOffering->subject->units), 1), '0'), '.') ?: '0';
+        $summary['Units of enrolled classes'] = \App\Support\Num::number($enrollments->where('status', Enrollment::STATUS_ENROLLED)
+            ->sum(fn ($e) => (float) $e->classOffering->subject->units));
 
         return new Report(
             'enrollment', 'Enrollment report',
@@ -292,7 +332,7 @@ class ReportService
             ->whereHas('classOffering', fn ($q) => $q->whereIn('term_id', $termIds))
             ->when(! empty($f['program']), fn ($q) => $q->whereHas('student', fn ($s) => $s->where('program_id', (int) $f['program'])))
             ->get();
-        $units = fn ($rows) => rtrim(rtrim(number_format((float) $rows->sum(fn ($e) => (float) $e->classOffering->subject->units), 1), '0'), '.') ?: '0';
+        $units = fn ($rows) => \App\Support\Num::number($rows->sum(fn ($e) => (float) $e->classOffering->subject->units));
         $pct = fn (int $part, int $whole) => $whole ? round($part / $whole * 100) . '%' : '—';
 
         if ($bySubject) {
@@ -348,6 +388,201 @@ class ReportService
             ],
             'landscape',
             'Officially enrolled students only (pending, approved, rejected and cancelled requests are not counted).',
+        );
+    }
+
+    // ------------------------------------------------------------------ grades
+
+    /** Officially enrolled students of the given classes, with their grade and their class's grade sheet. */
+    private static function gradedEnrollments(Collection $classIds, array $f): Collection
+    {
+        return Enrollment::with(['student.program', 'grade', 'classOffering.subject', 'classOffering.teacher', 'classOffering.term.academicYear', 'classOffering.gradeSheet'])
+            ->where('status', Enrollment::STATUS_ENROLLED)
+            ->whereIn('class_offering_id', $classIds)
+            ->when(! empty($f['program']), fn ($q) => $q->whereHas('student', fn ($s) => $s->where('program_id', (int) $f['program'])))
+            ->get();
+    }
+
+    /** The grade counts in the grade reports: the registrar approved the class's grades. */
+    private static function isOfficial(Enrollment $e): bool
+    {
+        return $e->hasOfficialGrade();
+    }
+
+    /** [passed, failed, INC, DRP, pass rate, average rating] of a group of graded enrollments. */
+    private static function gradeCounts(Collection $rows): array
+    {
+        $grades = $rows->pluck('grade');
+        $rated = $grades->filter(fn ($g) => $g->special === null && $g->rating !== null);
+        $passed = $grades->filter->passed()->count();
+
+        return [
+            $passed,
+            $rated->count() - $passed,
+            $grades->where('special', GradeScale::INC)->count(),
+            $grades->where('special', GradeScale::DRP)->count(),
+            $grades->count() ? round($passed / $grades->count() * 100) . '%' : '—',
+            $rated->count() ? number_format($rated->avg('rating'), 2) : '—',
+        ];
+    }
+
+    /** Per class (with where its grade sheet stands) or per program: passed, failed, INC, DRP, pass rate, average. */
+    private static function gradeSummary(User $user, array $f): Report
+    {
+        $classes = self::scopedClasses($user, self::termIds($f, false), $f)->where('status', '!=', ClassOffering::STATUS_CANCELLED);
+        $classes->load('gradeSheet');
+        $enrollments = self::gradedEnrollments($classes->pluck('id'), $f);
+        $official = $enrollments->filter(fn ($e) => self::isOfficial($e));
+        $byProgram = ($f['view'] ?? 'class') === 'program';
+
+        if ($byProgram) {
+            $rows = $official->groupBy(fn ($e) => $e->student->program_id)->map(fn ($group) => array_merge(
+                [$group->first()->student->program->code, $group->first()->student->program->name, $group->pluck('student_id')->unique()->count(), $group->count()],
+                self::gradeCounts($group),
+            ))->sortBy(0)->values()->all();
+            $headings = ['Program', 'Name', 'Students', 'Grades', 'Passed', 'Failed', 'INC', 'DRP', 'Pass rate', 'Average rating'];
+        } else {
+            $inClass = $enrollments->groupBy('class_offering_id');
+            $rows = $classes->filter(fn ($c) => $inClass->has($c->id))->sortBy('class_code')->map(function ($class) use ($inClass) {
+                $group = $inClass->get($class->id);
+                $sheet = $class->gradeSheet;
+
+                return array_merge(
+                    [$class->class_code, $class->subject->code, $class->teacher?->name ?? 'TBA', $group->count(), $sheet ? $sheet->label() : 'Not started'],
+                    $sheet?->status === GradeSheet::APPROVED ? self::gradeCounts($group->filter(fn ($e) => $e->grade)) : ['', '', '', '', '—', '—'],
+                );
+            })->values()->all();
+            $headings = ['Class', 'Subject', 'Teacher', 'Students', 'Grades', 'Passed', 'Failed', 'INC', 'DRP', 'Pass rate', 'Average rating'];
+        }
+
+        $totals = self::gradeCounts($official);
+        $graded = $classes->filter(fn ($c) => $enrollments->contains('class_offering_id', $c->id));
+
+        return new Report(
+            'grade-summary', 'Grade summary',
+            array_filter([
+                'Period' => self::scopeLabel($f, false),
+                'Counted by' => $byProgram ? 'Program' : 'Class',
+                'Program' => ! empty($f['program']) ? Program::find($f['program'])?->code : null,
+            ]),
+            $headings, $rows,
+            [
+                'Classes approved' => $graded->filter(fn ($c) => $c->gradesApproved())->count() . ' of ' . $graded->count(),
+                'Passed' => $totals[0], 'Failed' => $totals[1], 'INC' => $totals[2], 'DRP' => $totals[3],
+                'Pass rate' => $totals[4], 'Average rating' => $totals[5],
+            ],
+            'landscape',
+            'Counts use official grades only (approved by the registrar). Classes whose grades are not approved yet show where their grade sheet stands.',
+        );
+    }
+
+    /**
+     * Dean's List: per term, students whose grades in every enrolled class are approved, with a GWA within the
+     * chosen limit and no grade below 2.50 (no 2.75, 3.00, 5.00, INC or DRP). Best GWA first.
+     */
+    private static function honorList(array $f): Report
+    {
+        $limit = (float) ($f['gwa'] ?? 1.75);
+        $classIds = ClassOffering::whereIn('term_id', self::termIds($f, false))->pluck('id');
+
+        $rows = self::gradedEnrollments($classIds, $f)
+            ->groupBy(fn ($e) => $e->student_id . '|' . $e->classOffering->term_id)
+            ->map(function (Collection $group) {
+                if ($group->contains(fn ($e) => ! self::isOfficial($e))) {
+                    return null;   // not every grade of the term is approved yet
+                }
+                $grades = $group->pluck('grade');
+                if ($grades->contains(fn ($g) => $g->special !== null || $g->rating === null || $g->rating > 2.501)) {
+                    return null;
+                }
+                $units = (float) $group->sum(fn ($e) => (float) $e->classOffering->subject->units);
+                if ($units <= 0) {
+                    return null;
+                }
+
+                return [
+                    'enrollment' => $group->first(),
+                    'gwa' => round($group->sum(fn ($e) => $e->grade->rating * (float) $e->classOffering->subject->units) / $units, 4),
+                    'units' => $units, 'lowest' => $grades->max('rating'), 'subjects' => $group->count(),
+                ];
+            })
+            ->filter(fn ($r) => $r && $r['gwa'] <= $limit + 0.0001)
+            ->sortBy(fn ($r) => sprintf('%06.4f|%s', $r['gwa'], $r['enrollment']->student->last_name . ' ' . $r['enrollment']->student->first_name))
+            ->values();
+
+        $table = $rows->map(fn ($r, $i) => [
+            $i + 1,
+            $r['enrollment']->student->student_number, $r['enrollment']->student->full_name,
+            $r['enrollment']->student->program->code, $r['enrollment']->student->year_level,
+            $r['enrollment']->classOffering->term->name . ' · ' . $r['enrollment']->classOffering->term->academicYear->name,
+            $r['subjects'], \App\Support\Num::number($r['units']),
+            number_format($r['gwa'], 2), number_format($r['lowest'], 2),
+        ])->all();
+
+        return new Report(
+            'honor-list', "Dean's List",
+            array_filter([
+                'Period' => self::scopeLabel($f, false),
+                'GWA' => '1.00 to ' . number_format($limit, 2),
+                'Program' => ! empty($f['program']) ? Program::find($f['program'])?->code : null,
+            ]),
+            ['#', 'Student ID', 'Student', 'Program', 'Year', 'Term', 'Subjects', 'Units', 'GWA', 'Lowest grade'],
+            $table,
+            ['Students' => $rows->pluck('enrollment.student_id')->unique()->count(), 'Best GWA' => $rows->isEmpty() ? '—' : number_format($rows->first()['gwa'], 2)],
+            'landscape',
+            'Listed for a term when every grade that term is approved, the GWA (weighted by units) is within the limit, and no grade is below 2.50 (no 5.00, INC or DRP).',
+        );
+    }
+
+    /** Official grades that are not passing (5.00, INC, DRP), and whether the student passed the subject later. */
+    private static function gradeDeficiencies(User $user, array $f): Report
+    {
+        $classes = self::scopedClasses($user, self::termIds($f, false), $f);
+        $rows = self::gradedEnrollments($classes->pluck('id'), $f)
+            ->filter(fn ($e) => self::isOfficial($e) && ! $e->grade->passed())
+            ->filter(fn ($e) => match ($f['remark'] ?? null) {
+                'failed' => $e->grade->special === null,
+                'inc' => $e->grade->special === GradeScale::INC,
+                'drp' => $e->grade->special === GradeScale::DRP,
+                default => true,
+            })
+            ->sortBy(fn ($e) => $e->student->last_name . '|' . $e->student->first_name . '|' . $e->classOffering->subject->code)
+            ->values();
+
+        // Passed the same subject later (a retake): kept on the list, marked as resolved.
+        $passedLater = Enrollment::with(['grade', 'classOffering.gradeSheet'])
+            ->whereIn('student_id', $rows->pluck('student_id')->unique())
+            ->where('status', Enrollment::STATUS_ENROLLED)->whereHas('grade')->get()
+            ->filter(fn ($e) => self::isOfficial($e) && $e->grade->passed())
+            ->map(fn ($e) => $e->student_id . '|' . $e->classOffering->subject_id)->unique()->flip();
+
+        $table = $rows->map(fn (Enrollment $e) => [
+            $e->student->student_number, $e->student->full_name, $e->student->program->code, $e->student->year_level,
+            $e->classOffering->subject->code . ' · ' . $e->classOffering->subject->title,
+            $e->classOffering->class_code, $e->classOffering->teacher?->name ?? 'TBA',
+            $e->classOffering->term->name . ' · ' . $e->classOffering->term->academicYear->name,
+            $e->grade->mark(), $e->grade->remark(),
+            $passedLater->has($e->student_id . '|' . $e->classOffering->subject_id) ? 'Passed later' : 'Not yet',
+        ])->all();
+
+        return new Report(
+            'grade-deficiencies', 'Failing and incomplete grades',
+            array_filter([
+                'Period' => self::scopeLabel($f, false),
+                'Grade' => ['failed' => '5.00 (failed)', 'inc' => 'INC (incomplete)', 'drp' => 'DRP (dropped)'][$f['remark'] ?? ''] ?? null,
+                'Program' => ! empty($f['program']) ? Program::find($f['program'])?->code : null,
+            ]),
+            ['Student ID', 'Student', 'Program', 'Year', 'Subject', 'Class', 'Teacher', 'Term', 'Grade', 'Remark', 'Resolved'],
+            $table,
+            [
+                'Records' => $rows->count(),
+                'Students' => $rows->pluck('student_id')->unique()->count(),
+                'Failed (5.00)' => $rows->filter(fn ($e) => $e->grade->special === null)->count(),
+                'INC' => $rows->filter(fn ($e) => $e->grade->special === GradeScale::INC)->count(),
+                'DRP' => $rows->filter(fn ($e) => $e->grade->special === GradeScale::DRP)->count(),
+            ],
+            'landscape',
+            'Official grades only (approved by the registrar).',
         );
     }
 
@@ -734,6 +969,6 @@ class ReportService
 
     private static function pct(?float $value): string
     {
-        return $value === null ? '—' : rtrim(rtrim(number_format($value, 1), '0'), '.') . '%';
+        return \App\Support\Num::percent($value);
     }
 }

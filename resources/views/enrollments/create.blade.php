@@ -62,7 +62,7 @@
             </div>
             <div class="small student-strip-term">
                 <div>{{ $term->name }} · {{ $term->academicYear->name }}</div>
-                <div class="text-secondary">Units held: {{ rtrim(rtrim(number_format($units, 1), '0'), '.') }} of {{ rtrim(rtrim(number_format($maxUnits, 1), '0'), '.') }}</div>
+                <div class="text-secondary">Units held: {{ \App\Support\Num::number($units) }} of {{ \App\Support\Num::number($maxUnits) }}</div>
             </div>
             <a href="{{ route('enrollments.create') }}" class="btn btn-outline-secondary btn-sm-sies">Change student</a>
         </div>
@@ -74,7 +74,17 @@
             <div class="card-sies">
                 <div class="card-header-sies">
                     <h2 class="h6 fw-bold mb-0">Choose classes</h2>
-                    <span class="text-secondary small">Open classes this term</span>
+                    @php
+                        $blockCount = $rows->filter(fn ($r) => $r['block'] && ! $r['existing'] && count($r['problems']) === 0)->count();
+                    @endphp
+                    @if ($blockCount > 0)
+                        {{-- A regular student: every class of their block in one click. --}}
+                        <button type="button" class="btn btn-outline-secondary btn-sm-sies ms-auto" data-choose-block>
+                            Choose all {{ $student->block_section }} classes ({{ $blockCount }})
+                        </button>
+                    @else
+                        <span class="text-secondary small">Open classes this term</span>
+                    @endif
                 </div>
 
                 @if ($rows->isEmpty())
@@ -93,12 +103,13 @@
                                         <td>
                                             @unless ($blocked)
                                                 <input class="form-check-input" type="checkbox" name="class_ids[]" value="{{ $class->id }}"
-                                                    id="class{{ $class->id }}" data-units="{{ (float) $class->subject->units }}" @checked(is_array(old('class_ids')) && in_array($class->id, old('class_ids')))
+                                                    id="class{{ $class->id }}" data-units="{{ (float) $class->subject->units }}" @if ($row['block']) data-block-class @endif @checked(is_array(old('class_ids')) && in_array($class->id, old('class_ids')))
                                                     aria-label="Choose {{ $class->class_code }}">
                                             @endunless
                                         </td>
                                         <td>
                                             <label for="class{{ $class->id }}" class="fw-semibold">{{ $class->class_code }}</label> <span class="small text-secondary">{{ $class->block_label }}</span>
+                                            @if ($row['block'])<span class="badge badge-soft badge-soft-primary ms-1">Their block</span>@endif
                                             <div class="small">{{ $class->subject->code }} · {{ $class->subject->title }}</div>
                                             @if ($row['existing'])
                                                 <div class="small mt-1">Already requested: <x-status-badge :value="$row['existing']->status" /></div>
@@ -109,7 +120,7 @@
                                         </td>
                                         <td class="small">{{ $class->teacher->name }}</td>
                                         <td class="small">{{ $class->scheduleSummary() }}</td>
-                                        <td>{{ rtrim(rtrim(number_format((float) $class->subject->units, 1), '0'), '.') }}</td>
+                                        <td>{{ \App\Support\Num::number($class->subject->units) }}</td>
                                         <td>{{ max(0, $class->capacity - $class->seats_taken) }}</td>
                                     </tr>
                                 @endforeach
@@ -121,14 +132,43 @@
 
             {{-- Always in view, however long the class list: what is chosen so far, and the action. --}}
             <x-form-actions sticky class="mt-3" submit="Record as pending" :cancel="route('enrollments.index')">
+                {{-- Enroll at once: requested, approved and enrolled in one step (asks first). --}}
+                <button type="submit" name="enroll_now" value="1" class="btn btn-outline-secondary px-4" data-enroll-now>Enroll now</button>
                 <x-slot:lead>
                     <span class="small" data-selection-summary data-held="{{ (float) $units }}" data-max="{{ (float) $maxUnits }}" aria-live="polite">
                         <strong data-selected-count>0</strong> classes chosen ·
                         <strong data-selected-units>0</strong> units
-                        <span class="text-secondary">(term total <span data-total-units>{{ rtrim(rtrim(number_format($units, 1), '0'), '.') }}</span> of {{ rtrim(rtrim(number_format($maxUnits, 1), '0'), '.') }})</span>
+                        <span class="text-secondary">(term total <span data-total-units>{{ \App\Support\Num::number($units) }}</span> of {{ \App\Support\Num::number($maxUnits) }})</span>
                     </span>
                 </x-slot:lead>
             </x-form-actions>
         </form>
+        @push('scripts')
+            <script>
+                (() => {
+                    document.querySelector('[data-choose-block]')?.addEventListener('click', (event) => {
+                        const boxes = [...document.querySelectorAll('[data-block-class]')];
+                        boxes.forEach((box) => { box.checked = true; });
+                        boxes[0]?.form.dispatchEvent(new Event('change', { bubbles: true }));
+                    });
+                    let confirmed = false;
+                    document.querySelector('[data-enroll-now]')?.addEventListener('click', async (event) => {
+                        if (confirmed) return;
+                        event.preventDefault();
+                        const button = event.currentTarget;
+                        const count = button.form.querySelectorAll('input[name="class_ids[]"]:checked').length;
+                        if (count === 0) { button.form.requestSubmit(button); return; }
+                        const ok = await window.siesConfirm({
+                            title: `Enroll in ${count} ${count === 1 ? 'class' : 'classes'} now?`,
+                            message: 'The classes are approved and enrolled at once (no pending step). The student is emailed their schedule.',
+                            button: 'Enroll now',
+                        });
+                        if (!ok) return;
+                        confirmed = true;
+                        button.form.requestSubmit(button);
+                    });
+                })();
+            </script>
+        @endpush
     @endif
 </x-app-layout>

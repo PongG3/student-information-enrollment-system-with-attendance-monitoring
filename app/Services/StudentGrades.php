@@ -22,8 +22,7 @@ class StudentGrades
         $enrollments = Enrollment::with(['grade', 'classOffering.subject', 'classOffering.teacher', 'classOffering.term.academicYear'])
             ->where('student_id', $student->id)
             ->where('status', Enrollment::STATUS_ENROLLED)
-            ->whereHas('grade')
-            ->whereHas('classOffering.gradeSheet', fn ($q) => $q->where('status', GradeSheet::APPROVED))
+            ->withOfficialGrade()
             ->when($termId, fn ($q) => $q->whereHas('classOffering', fn ($c) => $c->where('term_id', $termId)))
             ->get();
 
@@ -75,8 +74,7 @@ class StudentGrades
     {
         $grades = Enrollment::with(['grade', 'classOffering:id,subject_id'])
             ->where('student_id', $student->id)
-            ->whereHas('grade')
-            ->whereHas('classOffering.gradeSheet', fn ($q) => $q->where('status', GradeSheet::APPROVED))
+            ->withOfficialGrade()
             ->get()
             ->groupBy(fn ($e) => (int) $e->classOffering->subject_id);
 

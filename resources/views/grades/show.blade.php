@@ -1,7 +1,8 @@
 @php
     use App\Support\GradeScale;
     $state = $sheet->status ?? 'draft';
-    $badge = ['draft' => 'inactive', 'submitted' => 'pending', 'approved' => 'enrolled', 'returned' => 'rejected'][$state];
+    $badge = \App\Models\GradeSheet::BADGES[$state];
+    $missingGrades = $state === 'approved' ? $rows->reject(fn ($e) => $e->grade->exists) : collect();
     $show = fn ($v) => $v === null ? '' : number_format((float) $v, 2);
 @endphp
 <x-app-layout :title="'Grades · ' . $class->subject->code . ' · ' . $class->class_code"
@@ -21,11 +22,23 @@
                     @elseif ($state === 'approved') Approved {{ $sheet->reviewed_at?->format('M j, Y g:i A') }}{{ $sheet->reviewer ? ' by ' . $sheet->reviewer->name : '' }}
                     @elseif ($state === 'returned') Returned {{ $sheet->reviewed_at?->format('M j, Y g:i A') }}{{ $sheet->reviewer ? ' by ' . $sheet->reviewer->name : '' }}
                     @else Not submitted yet @endif
+                    @if ($class->term->grades_due_on && in_array($state, ['draft', 'returned'], true))
+                        <div class="{{ $class->term->grades_due_on->lt(today()) ? 'text-danger fw-semibold' : '' }}">
+                            {{ $class->term->grades_due_on->lt(today()) ? 'Late: was due' : 'Due' }} {{ $class->term->grades_due_on->format('M j, Y') }}
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
         @if ($state === 'returned' && $sheet->return_note)
             <div class="alert alert-warning py-2 small mt-3 mb-0"><strong>Note from the registrar's office:</strong> {{ $sheet->return_note }}</div>
+        @endif
+        @if ($missingGrades->isNotEmpty())
+            <div class="alert alert-warning py-2 small mt-3 mb-0">
+                <strong>No grade yet:</strong> {{ $missingGrades->map(fn ($e) => $e->student->full_name)->implode(', ') }}
+                (enrolled after these grades were approved).
+                @if ($canReview) Reopen the sheet so the teacher can add the grade. @endif
+            </div>
         @endif
     </div>
 
@@ -80,6 +93,16 @@
                                     <td>
                                         <span class="fw-semibold">{{ $student->last_name }}, {{ $student->first_name }}</span>
                                         <div class="small text-secondary">{{ $student->student_number }} · {{ $student->program?->code }} {{ $student->year_level }}</div>
+                                        {{-- Over the absence limit: the teacher may give DRP instead of a grade. --}}
+                                        @php($att = $attendance[$enrollment->id])
+                                        @if ($att['flagged'])
+                                            <div class="small mt-1">
+                                                <x-status-badge value="absent" :label="'Over absence limit · ' . $att['absent'] . ' ' . \Illuminate\Support\Str::plural('absence', $att['absent']) . ' (' . \App\Support\Num::number($att['rate']) . '%)'" />
+                                                @if ($canEdit && $grade->special !== 'DRP')
+                                                    <button type="button" class="btn btn-link btn-sm p-0 ms-1 small" data-mark-drp>Give DRP</button>
+                                                @endif
+                                            </div>
+                                        @endif
                                     </td>
                                     @if ($canEdit)
                                         @foreach (['midterm', 'final'] as $field)
@@ -143,6 +166,12 @@
         @endif
     </div>
 
+    @if (collect($attendance)->where('flagged', true)->isNotEmpty())
+        <div class="small text-secondary mt-3">
+            Students marked "Over absence limit" were absent in more than {{ $threshold }}% of the recorded meetings (System Settings).
+            You may give them DRP (dropped) instead of a grade.
+        </div>
+    @endif
     <div class="small text-secondary mt-3">
         Scale: 1.00 (97–100%) · 1.25 (94–96) · 1.50 (91–93) · 1.75 (88–90) · 2.00 (85–87) · 2.25 (82–84) · 2.50 (79–81) · 2.75 (76–78) · 3.00 (75) · 5.00 failed (below 75).
         INC: incomplete · DRP: dropped.
@@ -216,6 +245,14 @@
                         out.textContent = r === null ? '—' : r.toFixed(2);
                         remark.innerHTML = r === null ? '' : (r <= 3 ? badge('Passed', 'success') : badge('Failed', 'danger'));
                     };
+
+                    // "Give DRP" for a student over the absence limit.
+                    sheet.querySelectorAll('[data-mark-drp]').forEach((button) => button.addEventListener('click', () => {
+                        const row = button.closest('[data-grade-row]');
+                        row.querySelector('[data-grade="special"]').value = 'DRP';
+                        update(row);
+                        button.remove();
+                    }));
 
                     sheet.querySelectorAll('[data-grade-row]').forEach((row) => {
                         update(row);

@@ -111,7 +111,7 @@
                             $overUnits = $group['units'] > $maxUnits;
                         @endphp
                         @php
-                            $unitText = fn ($n) => rtrim(rtrim(number_format($n, 1), '0'), '.');
+                            $unitText = fn ($n) => \App\Support\Num::number($n);
                             $unitPct = $maxUnits > 0 ? min(100, (int) round($group['units'] / $maxUnits * 100)) : 0;
                             $rowsId = 'req-' . $student->id;
                         @endphp

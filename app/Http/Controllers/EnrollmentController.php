@@ -149,8 +149,15 @@ class EnrollmentController extends Controller
                 $existing = Enrollment::where('student_id', $student->id)
                     ->whereIn('class_offering_id', $classes->pluck('id'))->get()->keyBy('class_offering_id');
 
+                // The student's own block (same program, year level and section) comes first, so a regular student's
+                // whole block can be chosen in one click.
+                $inBlock = fn ($class) => $student->section && (int) $class->program_id === (int) $student->program_id
+                    && (int) $class->year_level === (int) $student->year_level && $class->section === $student->section;
+                $classes = $classes->sortBy(fn ($class) => ($inBlock($class) ? '0' : '1') . $class->class_code)->values();
+
                 $data['rows'] = $classes->map(fn ($class) => [
                     'class' => $class,
+                    'block' => $inBlock($class),
                     'existing' => $existing->get($class->id),
                     'problems' => $existing->has($class->id) ? [] : EnrollmentRules::problems($student, $class, $context),
                 ]);
@@ -178,14 +185,23 @@ class EnrollmentController extends Controller
             'student_id' => ['required', Rule::exists('students', 'id')->whereNull('deleted_at')],
             'class_ids' => ['required', 'array', 'min:1'],
             'class_ids.*' => ['integer'],
+            'enroll_now' => ['nullable', 'boolean'],
         ], ['class_ids.required' => 'Choose at least one class.', 'class_ids.min' => 'Choose at least one class.']);
 
         $student = Student::findOrFail($data['student_id']);
 
+        $now = $request->boolean('enroll_now');
         try {
-            $created = EnrollmentWorkflow::request($student, array_map('intval', $data['class_ids']), $request->user());
+            $created = $now
+                ? EnrollmentWorkflow::enrollNow($student, array_map('intval', $data['class_ids']), $request->user())
+                : EnrollmentWorkflow::request($student, array_map('intval', $data['class_ids']), $request->user());
         } catch (EnrollmentRuleException $e) {
             return back()->withErrors(['enrollment' => $e->messages])->withInput();
+        }
+
+        if ($now) {
+            return redirect()->route('students.show', ['student' => $student, 'tab' => 'enrollments'])
+                ->with('success', trans_choice('{1}Enrolled in 1 class.|[2,*]Enrolled in :count classes.', $created->count()) . ' The student was emailed.');
         }
 
         return redirect()->route('enrollments.index')

@@ -4,9 +4,8 @@
 @php
     use App\Models\Subject;
     use App\Services\CurriculumChecklist;
-    $num = fn ($v) => rtrim(rtrim(number_format((float) $v, 1), '0'), '.');
+    $num = fn ($v) => \App\Support\Num::number($v);
     $fullName = trim($student->last_name . ', ' . $student->first_name . ($student->middle_name ? ' ' . $student->middle_name : '') . ($student->suffix ? ' ' . $student->suffix : ''));
-    $yearNames = [1 => 'First Year', 2 => 'Second Year', 3 => 'Third Year', 4 => 'Fourth Year', 5 => 'Fifth Year', 6 => 'Sixth Year'];
     $tone = ['passed' => 'pass', 'credited' => 'pass', 'taking' => 'now', 'requested' => 'now', 'failed' => 'fail', 'inc' => 'fail', 'drp' => 'fail', 'not_taken' => 'muted'];
 @endphp
 <html lang="en">
@@ -50,7 +49,7 @@
     </tr></table>
 
     @foreach ($years as $year => $semesters)
-        <div class="year">{{ $year ? strtoupper($yearNames[$year] ?? Subject::ordinal($year) . ' Year') : 'NOT PLACED IN A YEAR' }}</div>
+        <div class="year">{{ $year ? Subject::yearHeading($year) : 'NOT PLACED IN A YEAR' }}</div>
         @foreach ($semesters as $semester => $rows)
             <div class="card">
                 <div class="card-title">{{ $semester ? Subject::SEMESTERS[$semester] : 'No semester' }}<span class="count">{{ $rows->whereIn('status', ['passed', 'credited'])->count() }} of {{ $rows->count() }} done</span></div>
