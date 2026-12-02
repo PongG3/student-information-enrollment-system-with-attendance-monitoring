@@ -22,8 +22,6 @@
         .validation .v { color: #102f55; font-weight: bold; }
         .lab { color: #0f766e; font-weight: bold; }
         .tile .num { font-size: 15px; }
-        .due { color: #b42318; font-weight: bold; }
-        .ok { color: #0f766e; font-weight: bold; }
         /* Fees: tighter rows, so a long fee list still fits on the page. */
         .grid.fees td { padding: 2.6px 6px; }
         .grid.fees .muted { display: inline; margin-left: 4px; }
@@ -121,17 +119,16 @@
                 </td>
                 <td style="vertical-align: top">
                     <table class="grid fees">
-                        <thead><tr><th>Due</th><th>Date</th><th class="r">Amount</th></tr></thead>
+                        <thead><tr><th>Due</th><th class="r">Amount</th></tr></thead>
                         <tbody>
                             @foreach ($account['dues'] as $due)
                                 <tr>
                                     <td>{{ $due['label'] }}</td>
-                                    <td>{{ $due['due_on']?->format('M j, Y') ?? 'Not set' }}</td>
-                                    <td class="r">{{ $peso($due['amount']) }}@if ($due['left'] <= 0)<div class="ok">Paid</div>@elseif ($due['paid'] > 0 || $due['overdue'])<div class="{{ $due['overdue'] ? 'due' : 'muted' }}">{{ $peso($due['left']) }} left{{ $due['overdue'] ? ', overdue' : '' }}</div>@endif</td>
+                                    <td class="r">{{ $peso($due['amount']) }}</td>
                                 </tr>
                             @endforeach
-                            <tr><td colspan="2">Paid so far</td><td class="r">{{ $peso($account['paid']) }}</td></tr>
-                            <tr class="totals"><td colspan="2">{{ $account['balance'] < 0 ? 'Paid in advance' : 'Balance' }}</td><td class="r">{{ $peso(abs($account['balance'])) }}</td></tr>
+                            <tr><td>Paid so far</td><td class="r">{{ $peso($account['paid']) }}</td></tr>
+                            <tr class="totals"><td>{{ $account['balance'] < 0 ? 'Paid in advance' : 'Balance' }}</td><td class="r">{{ $peso(abs($account['balance'])) }}</td></tr>
                         </tbody>
                     </table>
                 </td>
