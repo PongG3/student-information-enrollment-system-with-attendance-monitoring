@@ -111,6 +111,35 @@ class DashboardAttention
             }
         }
 
+        // Grade sheets teachers submitted, waiting for approval.
+        if (in_array($user->role, ['admin', 'registrar'], true)) {
+            $sheets = \App\Models\GradeSheet::where('status', \App\Models\GradeSheet::SUBMITTED)->count();
+            if ($sheets > 0) {
+                $items[] = [
+                    'count' => $sheets,
+                    'label' => trans_choice('{1} grade sheet is waiting for approval|[2,*] grade sheets are waiting for approval', $sheets),
+                    'url' => route('grades.index', ['status' => 'submitted']),
+                    'tone' => 'warning',
+                ];
+            }
+        }
+
+        // A teacher's grade sheets the registrar returned, to correct and submit again.
+        if ($isTeacher) {
+            $returned = \App\Models\GradeSheet::where('status', \App\Models\GradeSheet::RETURNED)
+                ->whereHas('classOffering', fn ($q) => $q->where('teacher_id', $user->id))->with('classOffering.subject')->get();
+            if ($returned->isNotEmpty()) {
+                $items[] = [
+                    'count' => $returned->count(),
+                    'label' => $returned->count() === 1
+                        ? "The registrar returned your grades of {$returned->first()->classOffering->subject->code}"
+                        : "The registrar returned {$returned->count()} of your grade sheets",
+                    'url' => $returned->count() === 1 ? route('grades.show', $returned->first()->class_offering_id) : route('grades.index', ['status' => 'returned']),
+                    'tone' => 'danger',
+                ];
+            }
+        }
+
         // Photos students submitted, waiting for the registrar (or an administrator) to approve them.
         if (in_array($user->role, ['admin', 'registrar'], true)) {
             $photos = \App\Models\Student::whereNotNull('pending_photo_path')->orderBy('pending_photo_at')->get(['id']);

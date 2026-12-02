@@ -50,6 +50,11 @@ class Enrollment extends Model
         return $this->belongsTo(ClassOffering::class);
     }
 
+    public function grade(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(Grade::class);
+    }
+
     public function requester(): BelongsTo
     {
         return $this->belongsTo(User::class, 'requested_by');

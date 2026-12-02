@@ -42,6 +42,7 @@
                                 <td class="text-end text-nowrap">
                                     <a href="{{ route('attendance.sheet', ['class_offering' => $class->id]) }}" class="btn btn-navy btn-sm-sies">Take attendance</a>
                                     <a href="{{ route('attendance.summary', $class) }}" class="btn btn-outline-secondary btn-sm-sies">Summary</a>
+                                    <a href="{{ route('grades.show', $class) }}" class="btn btn-outline-secondary btn-sm-sies">Grades</a>
                                     <a href="{{ route('classes.show', $class) }}" class="btn btn-outline-secondary btn-sm-sies">Roster</a>
                                 </td>
                             </tr>

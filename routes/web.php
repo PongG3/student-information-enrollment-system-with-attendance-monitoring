@@ -184,6 +184,20 @@ Route::middleware(['auth', 'role:admin,registrar'])->group(function () {
     Route::post('drop-reports/{drop_report}/decline', [\App\Http\Controllers\DropReportController::class, 'decline'])->whereNumber('drop_report')->name('drop-reports.decline');
 });
 
+// Grades: the teacher fills in and submits a class's grade sheet; the registrar (or an administrator) approves it
+// or returns it with a note.
+Route::middleware(['auth', 'role:admin,registrar,teacher'])->group(function () {
+    Route::get('grades', [\App\Http\Controllers\GradeController::class, 'index'])->name('grades.index');
+    Route::get('classes/{class_offering}/grades', [\App\Http\Controllers\GradeController::class, 'show'])->whereNumber('class_offering')->name('grades.show');
+});
+Route::put('classes/{class_offering}/grades', [\App\Http\Controllers\GradeController::class, 'save'])
+    ->middleware(['auth', 'role:teacher'])->whereNumber('class_offering')->name('grades.save');
+Route::middleware(['auth', 'role:admin,registrar'])->group(function () {
+    Route::post('grades/{grade_sheet}/approve', [\App\Http\Controllers\GradeController::class, 'approve'])->whereNumber('grade_sheet')->name('grades.approve');
+    Route::post('grades/{grade_sheet}/return', [\App\Http\Controllers\GradeController::class, 'returnToTeacher'])->whereNumber('grade_sheet')->name('grades.return');
+    Route::get('students/{student}/grades-report', [\App\Http\Controllers\GradeReportController::class, 'staff'])->whereNumber('student')->withTrashed()->name('students.grades-report');
+});
+
 // A meeting that did not happen (sudden suspension, teacher absent...): marked, or undone, on its sheet.
 Route::post('attendance/no-class', [AttendanceController::class, 'noClass'])
     ->middleware(['auth', 'role:admin,teacher'])->name('attendance.no-class');

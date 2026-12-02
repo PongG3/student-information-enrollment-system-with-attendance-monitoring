@@ -266,6 +266,11 @@
                                 Cancel all open classes ({{ $openClasses->count() }})
                             </button>
                         @endif
+                        @if ($enrollments->contains(fn ($e) => $e->status === 'enrolled' && $e->grade && $e->classOffering->gradeSheet?->status === 'approved'))
+                            <a href="{{ route('students.grades-report', $student) }}" data-download class="btn btn-outline-secondary btn-sm-sies {{ $openClasses->isEmpty() ? 'ms-auto' : '' }}">
+                                <x-icon name="file" :size="14" /> Report of grades
+                            </a>
+                        @endif
                         @if ($corTerms->isNotEmpty())
                             <div class="dropdown">
                                 <button type="button" class="btn btn-outline-secondary btn-sm-sies dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
@@ -289,7 +294,7 @@
                     @else
                         <div class="table-responsive">
                             <table class="table table-sies table-hover">
-                                <thead><tr><th scope="col">Class</th><th scope="col">Subject</th><th scope="col">Term</th><th scope="col">Status</th></tr></thead>
+                                <thead><tr><th scope="col">Class</th><th scope="col">Subject</th><th scope="col">Term</th><th scope="col">Status</th><th scope="col">Grade</th></tr></thead>
                                 <tbody>
                                     @foreach ($enrollments as $enrollment)
                                         <tr>
@@ -306,6 +311,20 @@
                                                         <span class="text-secondary">by {{ $drop->reporter->name }}: {{ $drop->summary() }}</span>
                                                         <a href="{{ route('drop-reports.index') }}" class="fw-semibold text-decoration-none ms-1">Decide →</a>
                                                     </div>
+                                                @endif
+                                            </td>
+                                            {{-- Official grade once the registrar approved the class's grades; otherwise where it stands. --}}
+                                            <td class="text-nowrap">
+                                                @php($sheetStatus = $enrollment->classOffering->gradeSheet?->status)
+                                                @if ($enrollment->status !== 'enrolled')
+                                                    <span class="text-secondary">—</span>
+                                                @elseif ($sheetStatus === 'approved' && $enrollment->grade)
+                                                    <span class="fw-bold">{{ $enrollment->grade->mark() }}</span>
+                                                    <span class="small {{ $enrollment->grade->passed() ? 'text-success' : 'text-danger' }}">{{ $enrollment->grade->remark() }}</span>
+                                                @elseif ($sheetStatus === 'submitted')
+                                                    <span class="small text-secondary">Awaiting approval</span>
+                                                @else
+                                                    <span class="text-secondary">—</span>
                                                 @endif
                                             </td>
                                         </tr>
