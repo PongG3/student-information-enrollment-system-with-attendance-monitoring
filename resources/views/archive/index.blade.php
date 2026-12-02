@@ -36,6 +36,11 @@
             </form>
         </div>
 
+        <div class="px-4 py-2 small text-secondary border-bottom">
+            <x-icon name="alert" :size="14" />Archived records are deleted forever {{ \App\Services\ArchivePurge::DAYS }} days after they are archived.
+            Students with enrollment or attendance history are kept. Restore a record before then to keep it.
+        </div>
+
         <span class="visually-hidden" data-live-region="status" aria-live="polite">{{ number_format($items->total()) }} archived {{ \Illuminate\Support\Str::plural('item', $items->total()) }} found</span>
         <div id="archiveResults" class="live-results" data-live-region="results">
             @if ($items->isEmpty())
@@ -43,7 +48,7 @@
                     @if ($filtered)
                         <a href="{{ route('archive.index') }}" class="btn btn-outline-secondary btn-sm-sies" data-live-clear>Clear filters</a>
                     @elseif (! $isAdmin)
-                        <span class="small text-secondary d-block">Records you archive appear here, and you can restore them at any time.</span>
+                        <span class="small text-secondary d-block">Records you archive appear here. You can restore them within {{ \App\Services\ArchivePurge::DAYS }} days.</span>
                     @endif
                 </x-empty-state>
             @else
@@ -54,6 +59,7 @@
                                 <th scope="col">Name</th>
                                 <th scope="col">Type</th>
                                 <th scope="col">Archived</th>
+                                <th scope="col">Deleted forever in</th>
                                 @if ($isAdmin)<th scope="col">Archived by</th>@endif
                                 <th scope="col" class="text-end">Actions</th>
                             </tr>
@@ -69,6 +75,16 @@
                                     <td data-label="Archived">
                                         <time datetime="{{ $item['archived_at']->toIso8601String() }}" title="{{ $item['archived_at']->format('F j, Y g:i A') }}">{{ $item['archived_at']->format('M j, Y') }}</time>
                                         <div class="small text-secondary">{{ $item['archived_at']->diffForHumans() }}</div>
+                                    </td>
+                                    <td data-label="Deleted forever in">
+                                        @if ($item['kept'])
+                                            <x-status-badge value="approved" label="Kept" />
+                                            <div class="small text-secondary">Has academic records</div>
+                                        @else
+                                            <x-status-badge :value="$item['days_left'] <= 7 ? 'rejected' : 'pending'"
+                                                :label="$item['days_left'] === 0 ? 'Tonight' : $item['days_left'] . ' ' . \Illuminate\Support\Str::plural('day', $item['days_left'])" />
+                                            <div class="small text-secondary">on {{ $item['deletes_on']->format('M j, Y') }}</div>
+                                        @endif
                                     </td>
                                     @if ($isAdmin)
                                         <td data-label="Archived by">{!! $item['archived_by'] ? e($item['archived_by']) : '<span class="text-secondary">Unknown</span>' !!}</td>

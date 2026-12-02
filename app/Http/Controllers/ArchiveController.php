@@ -2,18 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AbsenceExcuse;
-use App\Models\AttendanceRecord;
-use App\Models\Enrollment;
 use App\Models\Student;
-use App\Models\StudentRequirement;
 use App\Models\User;
+use App\Services\ArchivePurge;
 use App\Support\AuditLogger;
 use App\Support\Like;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 /**
@@ -70,7 +65,10 @@ class ArchiveController extends Controller
             })
             ->orderByDesc('deleted_at')->orderByDesc('id');
 
-        return $query->paginate(15)->withQueryString()->through(fn (Student $s) => [
+        $page = $query->paginate(15)->withQueryString();
+        $kept = ArchivePurge::withHistory($page->getCollection()->pluck('id')->all());
+
+        return $page->through(fn (Student $s) => [
             'type' => 'student',
             'id' => $s->id,
             'name' => $s->full_name,
@@ -78,6 +76,10 @@ class ArchiveController extends Controller
             'url' => route('students.show', $s),
             'archived_at' => $s->deleted_at,
             'archived_by' => $s->archiver?->name,
+            // Kept for good (academic history), or the day it is deleted.
+            'kept' => in_array((int) $s->id, $kept, true),
+            'deletes_on' => ArchivePurge::deletesOn($s->deleted_at),
+            'days_left' => ArchivePurge::daysLeft($s->deleted_at),
         ]);
     }
 
@@ -102,28 +104,12 @@ class ArchiveController extends Controller
         abort_unless($request->user()->role === 'admin', 403);
         $student = $this->find($request, $type, $id);
 
-        $history = Enrollment::where('student_id', $student->id)->exists()
-            || AttendanceRecord::where('student_id', $student->id)->exists();
-        if ($history) {
+        if (ArchivePurge::hasHistory($student)) {
             return back()->with('error', "{$student->full_name} has enrollment or attendance history. Academic records are kept, so this student stays archived and cannot be deleted.");
         }
 
         $name = trim($student->first_name . ' ' . $student->last_name);
-        $number = $student->student_number;
-        $files = array_filter(array_merge(
-            [$student->photo_path, $student->pending_photo_path],
-            StudentRequirement::where('student_id', $student->id)->pluck('file_path')->all(),
-            AbsenceExcuse::where('student_id', $student->id)->pluck('file_path')->all(),
-        ));
-        $account = $student->user_id ? User::where('id', $student->user_id)->where('role', 'student')->first() : null;
-
-        DB::transaction(function () use ($student, $account) {
-            $student->forceDelete();   // guardians, documents, excuse letters and credits go with it
-            $account?->delete();       // their portal account has nothing left to open
-        });
-        Storage::disk('local')->delete($files);
-
-        AuditLogger::log('student.deleted', null, "Permanently deleted archived student {$number} ({$name})", ['student_number' => $number, 'name' => $name], null);
+        ArchivePurge::delete($student, 'Permanently deleted');
 
         return back()->with('success', "{$name} was permanently deleted.");
     }
