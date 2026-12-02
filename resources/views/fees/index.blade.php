@@ -82,7 +82,7 @@
 
         <x-form-modal id="feeModal" add-title="Add fee" edit-title="Edit fee" :store-url="route('fees.store')" :update-url="route('fees.update', '__ID__')">
             <input type="hidden" name="term_id" value="{{ $term->id }}">
-            <x-field name="name" label="Fee" required maxlength="100" placeholder="e.g. Tuition, Miscellaneous, Laboratory" />
+            <x-field name="name" label="Fee" required maxlength="100" placeholder="e.g. Tuition, Miscellaneous, Laboratory" autocomplete="off" />
             <div class="mb-3">
                 <label for="basis" class="form-label fw-semibold small">Charged <span class="text-danger">*</span></label>
                 <select id="basis" name="basis" @class(['form-select', 'is-invalid' => $errors->has('basis')])>
@@ -92,7 +92,7 @@
                 </select>
                 @error('basis')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
             </div>
-            <x-field name="amount" type="number" label="Amount (₱)" required min="0" step="0.01" max="999999.99" placeholder="e.g. 1250.00" />
+            <x-field name="amount" type="number" label="Amount (₱)" required min="0" step="0.01" max="999999.99" placeholder="e.g. 1250.00" autocomplete="off" />
             <div class="mb-1">
                 <label for="program_id" class="form-label fw-semibold small">For</label>
                 <select id="program_id" name="program_id" @class(['form-select', 'is-invalid' => $errors->has('program_id')])>
