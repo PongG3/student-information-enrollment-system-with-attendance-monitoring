@@ -10,8 +10,24 @@ use App\Models\User;
 /** Small counts shown on menu items, so people can see what is waiting without opening the dashboard. */
 class MenuBadges
 {
-    /** @return array<string, int> */
+    /**
+     * Counted once per page: the sidebar and the dashboard's "Needs attention" list both use these.
+     *
+     * @return array<string, int>
+     */
     public static function for(User $user): array
+    {
+        $key = 'menu-badges.' . $user->id;
+        $request = request();
+        if (! $request->attributes->has($key)) {
+            $request->attributes->set($key, self::count($user));
+        }
+
+        return $request->attributes->get($key);
+    }
+
+    /** @return array<string, int> */
+    private static function count(User $user): array
     {
         // A teacher: grade sheets the registrar sent back.
         if ($user->role === 'teacher') {

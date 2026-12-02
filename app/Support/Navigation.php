@@ -27,13 +27,11 @@ final class Navigation
             return [];
         }
 
-        $version = (int) Cache::get('notifications.version', 0);
-
         if ($user->role === 'student') {
-            return Cache::remember("notifications.{$version}.{$user->id}", 60, fn () => self::studentNotifications($user));
+            return Cache::remember(self::key($user), 60, fn () => self::studentNotifications($user));
         }
 
-        return Cache::remember("notifications.{$version}.{$user->id}", 60, function () use ($user) {
+        return Cache::remember(self::key($user), 60, function () use ($user) {
             $term = Term::where('is_current', true)->first();
             $isTeacher = $user->role === 'teacher';
             $today = DashboardStats::today($term, $isTeacher ? $user->id : null);
@@ -41,6 +39,21 @@ final class Navigation
 
             return DashboardAttention::items($user, $term, $today, $overview);
         });
+    }
+
+    /**
+     * The dashboard has just worked out the same list: keep it for the bell instead of counting everything twice.
+     *
+     * @param  array<int, array{count: int, label: string, url: string, tone: string}>  $items
+     */
+    public static function remember(User $user, array $items): void
+    {
+        Cache::put(self::key($user), $items, 60);
+    }
+
+    private static function key(User $user): string
+    {
+        return 'notifications.' . (int) Cache::get('notifications.version', 0) . '.' . $user->id;
     }
 
     /**
