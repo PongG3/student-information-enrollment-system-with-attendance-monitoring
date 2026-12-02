@@ -23,6 +23,21 @@ class Program extends Model
         return $this->hasMany(Student::class);
     }
 
+    /** Classes offered for this program's blocks. */
+    public function classOfferings(): HasMany
+    {
+        return $this->hasMany(ClassOffering::class);
+    }
+
+    /**
+     * A program can be deleted only while nothing uses it: no students (archived ones included) and no classes.
+     * Its curriculum and fees go with it. A program in use is retired by setting it to Inactive instead.
+     */
+    public function isInUse(): bool
+    {
+        return $this->students()->withTrashed()->exists() || $this->classOfferings()->exists();
+    }
+
     /** Subjects in this program's curriculum (general subjects are not listed here). */
     public function subjects(): BelongsToMany
     {
