@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 /**
  * The Certificate of Registration (study load): one term's officially enrolled classes for a student, with
  * schedule, room, teacher and units, as a printable PDF. Only "enrolled" classes appear; pending and approved
- * requests are not yet official.
+ * requests are not yet official. Below them, the assessment of fees for the term and when it is due.
  */
 class RegistrationFormController extends Controller
 {
@@ -92,6 +92,8 @@ class RegistrationFormController extends Controller
             'rows' => $rows,
             'totalUnits' => $rows->sum('units'),
             'totalHours' => $rows->sum('hours'),
+            // The fees of the term (assessment, payments, the two dues), as on the Statement of Account.
+            'account' => \App\Services\Assessment::for($student, $term),
             'enrolledOn' => $enrollments->min('enrolled_at'),
             'validatedOn' => $last->enrolled_at,
             'validatedBy' => $last->reviewer?->name ?? 'Registrar',

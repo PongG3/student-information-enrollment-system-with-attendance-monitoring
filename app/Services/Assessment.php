@@ -114,12 +114,12 @@ final class Assessment
             ->get();
     }
 
-    /** @return array<int, array{label: string, detail: string, amount: float}> tuition first, then fixed fees, then lab fees */
+    /** @return array<int, array{label: string, detail: string, amount: float}> per-unit fees first, then fixed fees, then lab fees, each in the order added */
     private static function lines(Collection $fees, float $units, int $labSubjects): array
     {
         $order = [Fee::PER_UNIT => 0, Fee::PER_TERM => 1, Fee::PER_LAB_SUBJECT => 2];
 
-        return $fees->sortBy(fn ($f) => ($order[$f->basis] ?? 9) . '|' . $f->name)->map(function (Fee $fee) use ($units, $labSubjects) {
+        return $fees->sortBy(fn ($f) => sprintf('%d|%010d', $order[$f->basis] ?? 9, $f->id))->map(function (Fee $fee) use ($units, $labSubjects) {
             [$quantity, $detail] = match ($fee->basis) {
                 Fee::PER_UNIT => [$units, Num::number($units) . ' ' . str('unit')->plural($units) . ' × ' . Num::peso($fee->amount)],
                 Fee::PER_LAB_SUBJECT => [$labSubjects, $labSubjects . ' lab ' . str('subject')->plural($labSubjects) . ' × ' . Num::peso($fee->amount)],
