@@ -194,10 +194,12 @@ class GradingSystemTest extends TestCase
         $this->assertSame('approved', $sheet->status);
         $this->assertSame($this->registrar->id, $sheet->reviewed_by);
 
+        // The student is told, until they open My Grades.
+        Navigation::refreshNotifications();
+        $this->assertTrue(collect(Navigation::notifications($this->studentUser))->contains(fn ($i) => $i['label'] === 'A new grade has been posted'));
         $this->actingAs($this->studentUser)->get(route('student.grades'))->assertOk()
             ->assertSee('DCIT 22')->assertSee('1.75')->assertSee('Passed')->assertSee('Report of grades (PDF)');
-        Navigation::refreshNotifications();
-        $this->assertTrue(collect(Navigation::notifications($this->studentUser))->contains(fn ($i) => str_contains($i['label'], 'new grade was posted')));
+        $this->assertFalse(collect(Navigation::notifications($this->studentUser))->contains(fn ($i) => str_contains($i['label'], 'grade')));
 
         // Ben: 3.00 and 5.00 average 4.00, failed.
         $this->assertSame(5.00, $this->benProg1->grade()->first()->rating);

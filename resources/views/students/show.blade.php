@@ -16,6 +16,9 @@
     :back="route('students.index')" back-label="Back to student records">
     @unless ($student->trashed())
         <x-slot:actions>
+            <a href="{{ route('students.checklist', $student) }}" class="btn btn-outline-secondary" title="Progress through the program's curriculum">
+                <x-icon name="layers" :size="16" /> Checklist
+            </a>
             <a href="{{ route('students.personal-data', $student) }}" data-download class="btn btn-outline-secondary" title="Everything held about this student, for a data privacy request">
                 <x-icon name="file" :size="16" /> Personal data (PDF)
             </a>

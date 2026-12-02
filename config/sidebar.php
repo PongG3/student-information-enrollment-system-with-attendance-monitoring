@@ -71,6 +71,7 @@ return [
             ['label' => 'My Schedule', 'route' => 'student.schedule', 'active' => 'student.schedule', 'icon' => 'calendar', 'group' => 'Me'],
             ['label' => 'My Attendance', 'route' => 'student.attendance', 'active' => 'student.attendance*', 'icon' => 'check', 'group' => 'Me'],
             ['label' => 'My Grades', 'route' => 'student.grades', 'active' => 'student.grades', 'icon' => 'graduation', 'group' => 'Me'],
+            ['label' => 'My Checklist', 'route' => 'student.checklist', 'active' => 'student.checklist', 'icon' => 'layers', 'group' => 'Me'],
             ['label' => 'Calendar', 'route' => 'calendar.index', 'active' => 'calendar.*', 'icon' => 'flag', 'group' => 'Me'],
         ],
     ],

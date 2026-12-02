@@ -195,6 +195,9 @@ Route::put('classes/{class_offering}/grades', [\App\Http\Controllers\GradeContro
 Route::middleware(['auth', 'role:admin,registrar'])->group(function () {
     Route::post('grades/{grade_sheet}/approve', [\App\Http\Controllers\GradeController::class, 'approve'])->whereNumber('grade_sheet')->name('grades.approve');
     Route::post('grades/{grade_sheet}/return', [\App\Http\Controllers\GradeController::class, 'returnToTeacher'])->whereNumber('grade_sheet')->name('grades.return');
+    // Curriculum checklist: the student's progress through their program's curriculum (page and PDF).
+    Route::get('students/{student}/checklist', [\App\Http\Controllers\CurriculumChecklistController::class, 'staff'])->whereNumber('student')->withTrashed()->name('students.checklist');
+    Route::get('students/{student}/checklist/pdf', [\App\Http\Controllers\CurriculumChecklistController::class, 'staffPdf'])->whereNumber('student')->withTrashed()->name('students.checklist.pdf');
     Route::get('students/{student}/grades-report', [\App\Http\Controllers\GradeReportController::class, 'staff'])->whereNumber('student')->withTrashed()->name('students.grades-report');
 });
 

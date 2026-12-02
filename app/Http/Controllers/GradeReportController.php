@@ -26,6 +26,12 @@ class GradeReportController extends Controller
         $terms = $termId ? $all->filter(fn ($t) => (int) $t['term']->id === $termId)->values() : $all;
         $overall = StudentGrades::totals($all->flatMap(fn ($t) => $t['rows']));
 
+        // Seen: the "new grade" notification goes away.
+        if ($all->isNotEmpty()) {
+            $student->forceFill(['grades_seen_at' => now()])->saveQuietly();
+            \App\Support\Navigation::refreshNotifications();
+        }
+
         return view('student.grades', ['student' => $student, 'all' => $all, 'terms' => $terms, 'termId' => $termId, 'overall' => $overall]);
     }
 
