@@ -1,7 +1,7 @@
 @php
     use App\Services\StudentGrades;
     use App\Support\GradeScale;
-    $n = fn ($v) => rtrim(rtrim(number_format((float) $v, 1), '0'), '.');
+    $n = fn ($v) => \App\Support\Num::number($v);
 @endphp
 <x-app-layout title="My Grades">
     @if ($all->isEmpty())

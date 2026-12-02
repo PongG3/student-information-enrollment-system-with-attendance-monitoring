@@ -73,6 +73,12 @@ class ClassOffering extends Model
         return $this->hasOne(GradeSheet::class);
     }
 
+    /** The registrar approved this class's grades, so they are official. */
+    public function gradesApproved(): bool
+    {
+        return $this->gradeSheet?->status === GradeSheet::APPROVED;
+    }
+
     public function attendanceSessions(): HasMany
     {
         return $this->hasMany(AttendanceSession::class);

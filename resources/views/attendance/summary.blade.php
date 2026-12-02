@@ -2,7 +2,7 @@
     :subtitle="$class->subject->code . ' · ' . $class->subject->title . ' · ' . $class->term->name . ' · ' . $class->term->academicYear->name"
     :back="route('classes.show', $class)" back-label="Back to class">
     @php
-        $percentFormat = fn ($value) => $value === null ? '—' : rtrim(rtrim(number_format($value, 1), '0'), '.') . '%';
+        $percentFormat = fn ($value) => \App\Support\Num::percent($value);
     @endphp
 
     <div class="card-sies p-3 mb-4">

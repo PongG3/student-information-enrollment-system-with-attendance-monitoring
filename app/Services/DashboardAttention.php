@@ -124,6 +124,49 @@ class DashboardAttention
             }
         }
 
+        // Approved grades with a student enrolled afterwards, who has no grade: the registrar reopens the sheet.
+        if (in_array($user->role, ['admin', 'registrar'], true)) {
+            $missing = \App\Models\GradeSheet::withStudentsMissingGrades()->with('classOffering.subject')->get();
+            if ($missing->isNotEmpty()) {
+                $items[] = [
+                    'count' => $missing->count(),
+                    'label' => $missing->count() === 1
+                        ? "A student in {$missing->first()->classOffering->subject->code} has no grade (enrolled after the grades were approved)"
+                        : "{$missing->count()} classes have students with no grade (enrolled after the grades were approved)",
+                    'url' => $missing->count() === 1 ? route('grades.show', $missing->first()->class_offering_id) : route('grades.index', ['status' => 'approved']),
+                    'tone' => 'warning',
+                ];
+            }
+        }
+
+        // Grade submission deadline: a teacher's classes due within a week or late; for the registrar, late classes.
+        if ($isTeacher || in_array($user->role, ['admin', 'registrar'], true)) {
+            $pending = GradeDeadline::pending($isTeacher ? $user->id : null);
+            $late = $pending->filter(fn ($class) => GradeDeadline::isLate($class));
+            $soon = $pending->reject(fn ($class) => GradeDeadline::isLate($class));
+
+            if ($late->isNotEmpty()) {
+                $due = GradeDeadline::day($late->min(fn ($c) => $c->term->grades_due_on));
+                $items[] = [
+                    'count' => $late->count(),
+                    'label' => $isTeacher
+                        ? trans_choice("{1}Your grades for :subject are late (due {$due})|[2,*]Your grades for :count classes are late (due {$due})", $late->count(), ['subject' => $late->first()->subject->code])
+                        : trans_choice("{1}1 class has not submitted its grades (due {$due})|[2,*]:count classes have not submitted their grades (due {$due})", $late->count()),
+                    'url' => route('grades.index', ['status' => 'late']),
+                    'tone' => 'danger',
+                ];
+            }
+            if ($isTeacher && $soon->isNotEmpty()) {
+                $due = GradeDeadline::day($soon->min(fn ($c) => $c->term->grades_due_on));
+                $items[] = [
+                    'count' => $soon->count(),
+                    'label' => trans_choice("{1}Grades for :subject are due {$due}|[2,*]Grades for :count classes are due {$due}", $soon->count(), ['subject' => $soon->first()->subject->code]),
+                    'url' => route('grades.index'),
+                    'tone' => 'warning',
+                ];
+            }
+        }
+
         // A teacher's grade sheets the registrar returned, to correct and submit again.
         if ($isTeacher) {
             $returned = \App\Models\GradeSheet::where('status', \App\Models\GradeSheet::RETURNED)

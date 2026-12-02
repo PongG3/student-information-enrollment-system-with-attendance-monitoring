@@ -23,12 +23,19 @@ class Report
     ) {
     }
 
+    /** Columns of codes and IDs, never treated as numbers. */
+    public const CODE_COLUMNS = ['Class', 'Schedule code', 'Class code', 'Student ID', 'Subject', 'Section', 'Contact number'];
+
     /** Columns whose values are all numbers or percentages (aligned to the right). */
     public function numericColumns(): array
     {
         $numeric = [];
 
         foreach ($this->headings as $index => $heading) {
+            // Codes and IDs look like numbers (e.g. schedule code 202610001) but are labels: kept on the left.
+            if (in_array($heading, self::CODE_COLUMNS, true)) {
+                continue;
+            }
             $values = array_filter(array_column($this->rows, $index), fn ($value) => $value !== null && $value !== '' && $value !== '—');
 
             if ($values !== [] && count(array_filter($values, fn ($v) => is_numeric($v) || preg_match('/^-?\d+(\.\d+)?%$/', (string) $v))) === count($values)) {

@@ -83,7 +83,7 @@
                         <a href="{{ route('teacher.classes') }}" class="small fw-semibold text-decoration-none">My classes →</a>
                     </div>
                     <div class="row g-0 text-center border-bottom">
-                        @foreach ([['Classes', $teaching['classes']->count()], ['Students', $teaching['students']], ['Hours a week', rtrim(rtrim(number_format($teaching['hours'], 1), '0'), '.')]] as [$label, $value])
+                        @foreach ([['Classes', $teaching['classes']->count()], ['Students', $teaching['students']], ['Hours a week', \App\Support\Num::number($teaching['hours'])]] as [$label, $value])
                             <div class="col-4 py-3">
                                 <div class="fs-4 fw-bold text-navy">{{ $value }}</div>
                                 <div class="small text-secondary">{{ $label }}</div>

@@ -15,6 +15,8 @@
             <x-field name="name" label="Term name" :value="$term->name" required placeholder="e.g. 1st Semester" />
             <x-field name="start_date" type="date" label="Start date" :value="$term->start_date?->toDateString()" required />
             <x-field name="end_date" type="date" label="End date" :value="$term->end_date?->toDateString()" required />
+            <x-field name="grades_due_on" type="date" label="Grades due (optional)" :value="$term->grades_due_on?->toDateString()"
+                help="Teachers are reminded a week before; after it, unsubmitted grade sheets are marked late." />
 
             <div class="d-flex gap-2">
                 <button type="submit" class="btn btn-navy px-4">{{ $editing ? 'Save changes' : 'Add term' }}</button>

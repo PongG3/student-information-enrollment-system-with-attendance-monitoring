@@ -1,6 +1,5 @@
 @php
-    $num = fn ($v) => rtrim(rtrim(number_format((float) $v, 1), '0'), '.');
-    $yearNames = [1 => 'First Year', 2 => 'Second Year', 3 => 'Third Year', 4 => 'Fourth Year', 5 => 'Fifth Year', 6 => 'Sixth Year'];
+    $num = fn ($v) => \App\Support\Num::number($v);
 @endphp
 <x-app-layout :title="'Curriculum · ' . $program->code" :subtitle="$program->name . ' · ' . $count . ' ' . \Illuminate\Support\Str::plural('subject', $count) . ' · ' . $num($summary['total']) . ' units in all'"
     :back="route('subjects.index')" back-label="Back to subjects">
@@ -79,7 +78,7 @@
 
     @foreach ($years as $year => $semesters)
         <section class="curriculum-year-block" data-curriculum-year="{{ $year }}">
-        <h2 class="curriculum-year">{{ $year ? strtoupper($yearNames[$year] ?? \App\Models\Subject::ordinal($year) . ' Year') : 'Not placed in a year yet' }}</h2>
+        <h2 class="curriculum-year">{{ $year ? \App\Models\Subject::yearHeading($year) : 'Not placed in a year yet' }}</h2>
         {{-- Wide screens: the semesters side by side; narrower ones stack them. --}}
         <div class="row g-3 curriculum-semesters">
         @foreach ($semesters as $semester => $subjects)

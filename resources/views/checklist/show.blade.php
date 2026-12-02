@@ -1,8 +1,7 @@
 @php
     use App\Models\Subject;
     use App\Services\CurriculumChecklist;
-    $num = fn ($v) => rtrim(rtrim(number_format((float) $v, 1), '0'), '.');
-    $yearNames = [1 => 'First Year', 2 => 'Second Year', 3 => 'Third Year', 4 => 'Fourth Year', 5 => 'Fifth Year', 6 => 'Sixth Year'];
+    $num = fn ($v) => \App\Support\Num::number($v);
 @endphp
 <x-app-layout :title="$isStaff ? 'Curriculum checklist · ' . $student->full_name : 'My Checklist'"
     :back="$isStaff ? route('students.show', ['student' => $student, 'tab' => 'enrollments']) : null" back-label="Back to student">
@@ -51,7 +50,7 @@
 
         @foreach ($years as $year => $semesters)
             <section class="curriculum-year-block" data-curriculum-year="{{ $year }}">
-                <h2 class="curriculum-year">{{ $year ? strtoupper($yearNames[$year] ?? Subject::ordinal($year) . ' Year') : 'Not placed in a year yet' }}</h2>
+                <h2 class="curriculum-year">{{ $year ? Subject::yearHeading($year) : 'Not placed in a year yet' }}</h2>
                 <div class="row g-3">
                     @foreach ($semesters as $semester => $rows)
                         <div class="col-xxl-6">

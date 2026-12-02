@@ -68,8 +68,7 @@ final class Navigation
         // Grades the registrar approved this week that the student has not looked at yet (opening My Grades clears it).
         $since = collect([now()->subDays(7), $student->grades_seen_at])->filter()->max();
         $posted = Enrollment::where('student_id', $student->id)->where('status', Enrollment::STATUS_ENROLLED)
-            ->whereHas('grade')
-            ->whereHas('classOffering.gradeSheet', fn ($q) => $q->where('status', \App\Models\GradeSheet::APPROVED)->where('reviewed_at', '>', $since))
+            ->withOfficialGrade($since)
             ->count();
         if ($posted > 0) {
             $items[] = ['count' => $posted, 'label' => trans_choice('{1}A new grade has been posted|[2,*]New grades have been posted', $posted), 'url' => route('student.grades'), 'tone' => 'info'];

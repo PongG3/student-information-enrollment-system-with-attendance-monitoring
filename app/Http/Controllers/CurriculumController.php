@@ -23,16 +23,11 @@ class CurriculumController extends Controller
 
         // Each subject as it stands in this curriculum: its units, hours, standing, group and prerequisites
         // (the curriculum's own where it has them, otherwise the subject's).
-        $own = \Illuminate\Support\Facades\DB::table('curriculum_prerequisites as cp')->join('subjects as s', 's.id', '=', 'cp.prerequisite_id')
-            ->where('cp.program_id', $program->id)->orderBy('s.code')->get(['cp.subject_id', 's.id', 's.code'])->groupBy('subject_id');
-        $subjects->each(function (Subject $s) use ($own) {
+        $prerequisites = $program->prerequisitesBySubject($subjects);
+        $subjects->each(function (Subject $s) use ($prerequisites) {
             $s->entry = $s->curriculumValues();
-            $s->entryPrerequisites = $s->pivot->own_prerequisites
-                ? ($own->get($s->id) ?? collect())->pluck('code')
-                : $s->prerequisites->pluck('code');
-            $s->entryPrerequisiteIds = $s->pivot->own_prerequisites
-                ? ($own->get($s->id) ?? collect())->pluck('id')
-                : $s->prerequisites->pluck('id');
+            $s->entryPrerequisites = $prerequisites[$s->id]->pluck('code');
+            $s->entryPrerequisiteIds = $prerequisites[$s->id]->pluck('id');
         });
 
         // Year → semester → subjects, in the sheet's order. Subjects without a year or semester come last.

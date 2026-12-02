@@ -43,12 +43,15 @@ class EnrollmentRules
             ->where('status', Enrollment::STATUS_ENROLLED)
             ->whereHas('classOffering.term', fn ($q) => $q->where('start_date', '<', $termStart))
             ->with(['classOffering:id,subject_id', 'classOffering.gradeSheet:id,class_offering_id,status', 'grade'])->get();
-        $official = fn ($row) => $row->classOffering->gradeSheet?->status === \App\Models\GradeSheet::APPROVED && $row->grade;
+        $official = fn ($row) => $row->hasOfficialGrade();
         $completed = $earlier->toBase()
             ->filter(fn ($row) => ! $official($row) || $row->grade->passed())
             ->map(fn ($row) => (int) $row->classOffering->subject_id)->unique()->values()->all();
         $failed = $earlier->toBase()->filter(fn ($row) => $official($row) && ! $row->grade->passed())
             ->map(fn ($row) => (int) $row->classOffering->subject_id)->unique()->diff($completed)->values()->all();
+        // Subjects already passed with an official grade: not taken again (subject id => grade).
+        $passed = $earlier->toBase()->filter(fn ($row) => $official($row) && $row->grade->passed())
+            ->mapWithKeys(fn ($row) => [(int) $row->classOffering->subject_id => $row->grade->mark()])->all();
 
         // Subjects credited from another school (transferees) also count as completed.
         $credited = \App\Models\CreditedSubject::where('student_id', $student->id)->pluck('school', 'subject_id')->all();
@@ -65,6 +68,7 @@ class EnrollmentRules
             'maxUnits' => (float) Setting::get('max_units_per_term', '24'),
             'completed' => $completed,
             'failed' => $failed,      // subjects not passed (official 5.00, INC or DRP)
+            'passed' => $passed,      // subject id => official passing grade
             'credited' => $credited,   // subject id => school
             'unverified' => Requirement::where('is_active', true)->where('is_required', true)
                 ->whereNotIn('id', $verified ?: [0])->orderBy('name')->pluck('name')->all(),
@@ -99,6 +103,11 @@ class EnrollmentRules
         // Already credited from another school: no need to take it again.
         if (isset($context['credited'][$class->subject_id])) {
             $problems[] = "{$class->subject->code} is already credited (taken at {$context['credited'][$class->subject_id]}).";
+        }
+
+        // Already passed here with an official grade: it is not taken again.
+        if (isset($context['passed'][$class->subject_id])) {
+            $problems[] = "{$class->subject->code} is already passed (grade {$context['passed'][$class->subject_id]}).";
         }
 
         // Prerequisites and year standing of the student's own program (its curriculum may differ from another's).
@@ -162,8 +171,8 @@ class EnrollmentRules
         if ($total > $context['maxUnits']) {
             $problems[] = sprintf(
                 'Unit limit exceeded: %s units would be more than the %s allowed per term.',
-                rtrim(rtrim(number_format($total, 1), '0'), '.'),
-                rtrim(rtrim(number_format($context['maxUnits'], 1), '0'), '.'),
+                \App\Support\Num::number($total),
+                \App\Support\Num::number($context['maxUnits']),
             );
         }
 

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Term extends Model
 {
     protected $fillable = [
-        'academic_year_id', 'name', 'start_date', 'end_date',
+        'academic_year_id', 'name', 'start_date', 'end_date', 'grades_due_on',
         'is_current', 'enrollment_open', 'closed_at',
     ];
 
@@ -18,6 +18,7 @@ class Term extends Model
         return [
             'start_date' => 'date',
             'end_date' => 'date',
+            'grades_due_on' => 'date',
             'is_current' => 'boolean',
             'enrollment_open' => 'boolean',
             'closed_at' => 'datetime',

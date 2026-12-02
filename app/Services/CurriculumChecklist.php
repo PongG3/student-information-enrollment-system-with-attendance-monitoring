@@ -45,8 +45,7 @@ class CurriculumChecklist
         $subjects = $program->subjects()->with('prerequisites:id,code')->get();
 
         // Prerequisites as this curriculum has them (its own where set, otherwise the subject's).
-        $own = DB::table('curriculum_prerequisites as cp')->join('subjects as s', 's.id', '=', 'cp.prerequisite_id')
-            ->where('cp.program_id', $program->id)->get(['cp.subject_id', 's.id', 's.code'])->groupBy('subject_id');
+        $prerequisitesBySubject = $program->prerequisitesBySubject($subjects);
 
         // Every class the student took or asked for, by subject, oldest term first.
         $attempts = Enrollment::with(['classOffering.term.academicYear', 'classOffering.gradeSheet', 'grade'])
@@ -58,11 +57,9 @@ class CurriculumChecklist
 
         $credited = CreditedSubject::where('student_id', $student->id)->get()->keyBy('subject_id');
 
-        $rows = $subjects->map(function (Subject $subject) use ($attempts, $credited, $own) {
+        $rows = $subjects->map(function (Subject $subject) use ($attempts, $credited, $prerequisitesBySubject) {
             $values = $subject->curriculumValues();
-            $prerequisites = $subject->pivot->own_prerequisites
-                ? ($own->get($subject->id) ?? collect())->map(fn ($p) => ['id' => (int) $p->id, 'code' => $p->code])
-                : $subject->prerequisites->map(fn ($p) => ['id' => (int) $p->id, 'code' => $p->code]);
+            $prerequisites = $prerequisitesBySubject[$subject->id];
 
             return [
                 'subject' => $subject,
@@ -75,10 +72,13 @@ class CurriculumChecklist
             ] + self::standing($attempts->get($subject->id) ?? collect(), $credited->get($subject->id));
         });
 
-        // What counts as done for prerequisites: passed, credited, or finished in an earlier term while the grade
-        // is not yet approved (as in EnrollmentRules).
-        $done = $rows->filter(fn ($r) => in_array($r['status'], ['passed', 'credited'], true) || ($r['status'] === 'taking' && $r['ended']))
-            ->map(fn ($r) => $r['subject']->id)->all();
+        // What counts as done for prerequisites: exactly what enrollment checks, for the term being enrolled (the
+        // open one, else the current one). Without such a term: passed, credited, or taken in a term that ended.
+        $target = \App\Models\Term::whereNull('closed_at')->where('enrollment_open', true)->orderByDesc('start_date')->first() ?? \App\Models\Term::current();
+        $done = $target
+            ? EnrollmentRules::context($student, $target->id)['completed']
+            : $rows->filter(fn ($r) => in_array($r['status'], ['passed', 'credited'], true) || ($r['status'] === 'taking' && $r['ended']))
+                ->map(fn ($r) => $r['subject']->id)->all();
 
         $rows = $rows->map(function (array $row) use ($done, $student) {
             $missing = $row['prerequisites']->reject(fn ($p) => in_array($p['id'], $done, true))->pluck('code');
@@ -106,8 +106,7 @@ class CurriculumChecklist
     private static function standing(Collection $attempts, ?CreditedSubject $credit): array
     {
         $termName = fn ($e) => $e->classOffering->term->name . ' · ' . $e->classOffering->term->academicYear->name;
-        $official = fn ($e) => $e->status === Enrollment::STATUS_ENROLLED && $e->grade
-            && $e->classOffering->gradeSheet?->status === GradeSheet::APPROVED;
+        $official = fn ($e) => $e->status === Enrollment::STATUS_ENROLLED && $e->hasOfficialGrade();
 
         // Earlier official grades, shown under the subject ("5.00 · 1st Semester 2026-2027").
         $history = $attempts->filter($official)->map(fn ($e) => ['grade' => $e->grade->mark(), 'when' => $termName($e), 'passed' => $e->grade->passed()])->values()->all();

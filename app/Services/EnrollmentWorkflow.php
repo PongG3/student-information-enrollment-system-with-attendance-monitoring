@@ -79,6 +79,35 @@ class EnrollmentWorkflow
         });
     }
 
+    /**
+     * Request, approve and enroll several classes in one step (e.g. a regular student's whole block). All or
+     * nothing: if any class breaks a rule, nothing is saved. The student gets one email listing every class.
+     *
+     * @param  int[]  $classIds
+     * @return Collection<int, Enrollment>
+     */
+    public static function enrollNow(Student $student, array $classIds, User $by): Collection
+    {
+        $created = DB::transaction(function () use ($student, $classIds, $by) {
+            $created = self::request($student, $classIds, $by);
+            foreach ($created as $enrollment) {
+                self::approve($enrollment, $by);
+                self::enroll($enrollment->fresh(), $by, false);
+            }
+
+            return $created;
+        });
+
+        $classes = ClassOffering::with(['subject', 'meetings'])->whereIn('id', $created->pluck('class_offering_id'))->orderBy('class_code')->get();
+        Notify::student($student, new Notice(
+            'You are enrolled in ' . trans_choice('{1}a class|[2,*]:count classes', $classes->count()),
+            array_merge(['You are now enrolled in:'], $classes->map(fn ($c) => "- {$c->subject->code} · {$c->subject->title} ({$c->class_code}): " . ($c->scheduleSummary() ?: 'schedule to be announced'))->all()),
+            'View my schedule', route('student.schedule'),
+        ));
+
+        return $created;
+    }
+
     public static function approve(Enrollment $enrollment, User $by): void
     {
         DB::transaction(function () use ($enrollment, $by) {
@@ -128,7 +157,7 @@ class EnrollmentWorkflow
     }
 
     /** Final confirmation: the student joins the class roster and attendance sheet. */
-    public static function enroll(Enrollment $enrollment, User $by): void
+    public static function enroll(Enrollment $enrollment, User $by, bool $notify = true): void
     {
         [$student, $class] = DB::transaction(function () use ($enrollment, $by) {
             [$fresh, $class, $student] = self::lock($enrollment);
@@ -149,8 +178,21 @@ class EnrollmentWorkflow
 
             self::log('enrollment.enrolled', $fresh, $student, $class, Enrollment::STATUS_APPROVED);
 
+            // Grades already sent to the registrar but not yet approved: they go back to the teacher, who adds the
+            // new student's grade. (Approved grades stay official; the grade sheet shows the missing student.)
+            $sheet = \App\Models\GradeSheet::where('class_offering_id', $class->id)->first();
+            if ($sheet?->status === \App\Models\GradeSheet::SUBMITTED) {
+                $sheet->update(['status' => \App\Models\GradeSheet::RETURNED, 'reviewed_at' => now(),
+                    'return_note' => "{$student->full_name} was enrolled after the grades were submitted. Add their grade and submit again."]);
+                AuditLogger::log('grades.returned', $sheet, "Grades of {$class->class_code} returned to the teacher: {$student->student_number} was enrolled after they were submitted");
+            }
+
             return [$student, $class];
         });
+
+        if (! $notify) {
+            return;
+        }
 
         $class->loadMissing(['subject', 'meetings']);
         Notify::student($student, new Notice(

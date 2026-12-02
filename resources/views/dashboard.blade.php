@@ -1,7 +1,7 @@
 {{-- Dashboard for the registrar and teachers. The administrator's is dashboard/admin.blade.php.
      Overview = today's work (fits one screen); Trends = the charts, one click away. --}}
 @php
-    $percent = fn ($value) => $value === null ? '—' : rtrim(rtrim(number_format($value, 1), '0'), '.') . '%';
+    $percent = fn ($value) => \App\Support\Num::percent($value);
     $role = auth()->user()->role;
 @endphp
 <x-app-layout tab-title="Dashboard">

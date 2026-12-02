@@ -1,7 +1,7 @@
 {{-- The four summary cards. Needs: $term, $isTeacher and the role's card data.
      Today's sheets are not a card: "Needs attention" and the Today panel already say it. --}}
 @php
-    $percent = fn ($value) => $value === null ? '—' : rtrim(rtrim(number_format($value, 1), '0'), '.') . '%';
+    $percent = fn ($value) => \App\Support\Num::percent($value);
     // The attendance rule behind the percentage, said on the card itself.
     $lateRule = 'late counts as ' . (\App\Services\AttendanceStats::rules()['late'] ? 'attended' : 'absent');
     $role = auth()->user()->role;

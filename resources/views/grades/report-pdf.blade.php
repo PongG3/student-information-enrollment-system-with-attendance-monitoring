@@ -4,7 +4,7 @@
 @php
     use App\Services\StudentGrades;
     use App\Support\GradeScale;
-    $n = fn ($v) => rtrim(rtrim(number_format((float) $v, 1), '0'), '.');
+    $n = fn ($v) => \App\Support\Num::number($v);
     $fullName = trim($student->last_name . ', ' . $student->first_name . ($student->middle_name ? ' ' . $student->middle_name : '') . ($student->suffix ? ' ' . $student->suffix : ''));
 @endphp
 <html lang="en">

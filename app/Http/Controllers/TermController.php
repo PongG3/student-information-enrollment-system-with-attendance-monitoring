@@ -52,6 +52,7 @@ class TermController extends Controller
             'name' => $term->name,
             'start_date' => $term->start_date->toDateString(),
             'end_date' => $term->end_date->toDateString(),
+            'grades_due_on' => $term->grades_due_on?->toDateString(),
         ];
         $term->update($data);
 
@@ -138,7 +139,8 @@ class TermController extends Controller
             'name' => ['required', 'string', 'max:50'],
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after:start_date'],
-        ]);
+            'grades_due_on' => ['nullable', 'date', 'after_or_equal:start_date'],
+        ], ['grades_due_on.after_or_equal' => 'The grade deadline cannot be before the term starts.']);
 
         $year = AcademicYear::findOrFail($data['academic_year_id']);
 
