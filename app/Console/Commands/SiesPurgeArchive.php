@@ -9,7 +9,7 @@ class SiesPurgeArchive extends Command
 {
     protected $signature = 'sies:purge-archive';
 
-    protected $description = 'Delete for good the records archived over ' . ArchivePurge::DAYS . ' days ago, with their enrollments, grades and attendance';
+    protected $description = 'Delete for good the records archived over ' . ArchivePurge::DAYS . ' days ago (students with enrollment or attendance history are kept)';
 
     public function handle(): int
     {

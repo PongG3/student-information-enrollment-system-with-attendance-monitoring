@@ -140,23 +140,23 @@ class ArchiveModuleTest extends TestCase
             ->assertSee('Deleted forever in')->assertSee('deleted forever 30 days after they are archived')
             ->assertSee('5 days')->assertSee('on Dec 7, 2026')     // Ana: archived Nov 7
             ->assertSee('30 days')->assertSee('on Jan 1, 2027')    // Bea: archived today
-            ->assertDontSee('Kept');
+            ->assertSee('Kept')->assertSee('Has academic records'); // Cara: grades are permanent records
 
-        // The day before: nothing goes. On the 30th day: Ana and Cara (with her enrollment and grade) are deleted, Bea waits.
+        // The day before: nothing goes. On the 30th day: Ana is deleted, Cara (enrollment and grade) is kept, Bea waits.
         $this->travelTo(now()->setDate(2026, 12, 6)->setTime(0, 30));
         $this->artisan('sies:purge-archive')->expectsOutput('Nothing to delete.')->assertSuccessful();
         $this->travelTo(now()->setDate(2026, 12, 7)->setTime(0, 30));
-        $this->artisan('sies:purge-archive')->expectsOutput('Deleted 2 archived record(s) older than 30 days.')->assertSuccessful();
+        $this->artisan('sies:purge-archive')->expectsOutput('Deleted 1 archived record(s) older than 30 days.')->assertSuccessful();
 
         $this->assertDatabaseMissing('students', ['id' => $old->id]);
-        $this->assertDatabaseMissing('students', ['id' => $withRecords->id]);
-        $this->assertDatabaseMissing('enrollments', ['id' => $enrollment->id]);
-        $this->assertDatabaseMissing('grades', ['enrollment_id' => $enrollment->id]);
+        $this->assertTrue(Student::withTrashed()->find($withRecords->id)->trashed());
+        $this->assertDatabaseHas('enrollments', ['id' => $enrollment->id]);
+        $this->assertDatabaseHas('grades', ['enrollment_id' => $enrollment->id]);
         $this->assertTrue(Student::withTrashed()->find($recent->id)->trashed());
         $this->assertDatabaseHas('audit_logs', ['action' => 'student.deleted', 'description' => 'Automatically deleted (archived over 30 days) archived student 2026-0001 (Ana Cruz)']);
     }
 
-    public function test_only_admins_delete_permanently_including_academic_records(): void
+    public function test_only_admins_delete_permanently_and_never_a_student_with_academic_records(): void
     {
         $student = $this->archivedBy($this->registrar, '2026-0001', 'Ana');
         Guardian::create(['student_id' => $student->id, 'full_name' => 'Maria Cruz', 'relationship' => 'Mother', 'contact_number' => '0917']);
@@ -169,7 +169,7 @@ class ArchiveModuleTest extends TestCase
         $this->assertDatabaseMissing('guardians', ['student_id' => $student->id]);
         $this->assertDatabaseHas('audit_logs', ['action' => 'student.deleted']);
 
-        // With enrollment history: deleted with it.
+        // With enrollment history: kept, grades are permanent school records.
         $withHistory = $this->archivedBy($this->registrar, '2026-0002', 'Bea');
         $year = AcademicYear::create(['name' => '2026-2027', 'start_date' => '2026-08-01', 'end_date' => '2027-05-31']);
         $term = Term::create(['academic_year_id' => $year->id, 'name' => '1st Semester', 'start_date' => '2026-08-03', 'end_date' => '2026-12-18', 'closed_at' => now()]);
@@ -177,9 +177,12 @@ class ArchiveModuleTest extends TestCase
             'section' => 'A', 'class_code' => 'C1', 'teacher_id' => $this->makeUser('teacher')->id, 'capacity' => 40]);
         Enrollment::create(['student_id' => $withHistory->id, 'class_offering_id' => $class->id, 'status' => 'enrolled', 'requested_at' => now(), 'enrolled_at' => now()]);
 
-        $this->actingAs($this->admin)->delete(route('archive.destroy', ['student', $withHistory->id]))->assertSessionHas('success');
-        $this->assertDatabaseMissing('students', ['id' => $withHistory->id]);
-        $this->assertDatabaseMissing('enrollments', ['student_id' => $withHistory->id]);
+        $this->actingAs($this->admin)->delete(route('archive.destroy', ['student', $withHistory->id]))->assertSessionHas('error');
+        $this->assertTrue(Student::withTrashed()->find($withHistory->id)->trashed());
+        $this->assertDatabaseHas('enrollments', ['student_id' => $withHistory->id]);
+
+        // The student page says the record is kept for good.
+        $this->actingAs($this->admin)->get(route('students.show', $withHistory))->assertSee('It is kept for good because it has grades and enrollments');
     }
 
     public function test_the_page_filters_live_and_asks_before_restoring(): void
