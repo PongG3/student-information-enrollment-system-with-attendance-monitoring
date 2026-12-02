@@ -57,10 +57,5 @@
                 </div>
             </div>
         @endforeach
-
-        <p class="small text-secondary">
-            1.00 is the highest grade, 3.00 the lowest passing grade, 5.00 failed. INC: incomplete · DRP: dropped.
-            Only grades approved by the registrar's office are shown. The GWA is weighted by units and leaves out INC and DRP.
-        </p>
     @endif
 </x-app-layout>

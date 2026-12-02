@@ -65,13 +65,14 @@ final class Navigation
             $items[] = ['count' => $returned, 'label' => trans_choice('{1} document was returned by the registrar|[2,*] documents were returned by the registrar', $returned), 'url' => route('student.profile'), 'tone' => 'danger'];
         }
 
-        // Grades the registrar approved this week.
+        // Grades the registrar approved this week that the student has not looked at yet (opening My Grades clears it).
+        $since = collect([now()->subDays(7), $student->grades_seen_at])->filter()->max();
         $posted = Enrollment::where('student_id', $student->id)->where('status', Enrollment::STATUS_ENROLLED)
             ->whereHas('grade')
-            ->whereHas('classOffering.gradeSheet', fn ($q) => $q->where('status', \App\Models\GradeSheet::APPROVED)->where('reviewed_at', '>=', now()->subDays(7)))
+            ->whereHas('classOffering.gradeSheet', fn ($q) => $q->where('status', \App\Models\GradeSheet::APPROVED)->where('reviewed_at', '>', $since))
             ->count();
         if ($posted > 0) {
-            $items[] = ['count' => $posted, 'label' => trans_choice('{1} new grade was posted this week|[2,*] new grades were posted this week', $posted), 'url' => route('student.grades'), 'tone' => 'info'];
+            $items[] = ['count' => $posted, 'label' => trans_choice('{1}A new grade has been posted|[2,*]New grades have been posted', $posted), 'url' => route('student.grades'), 'tone' => 'info'];
         }
 
         $term = Term::where('is_current', true)->first();

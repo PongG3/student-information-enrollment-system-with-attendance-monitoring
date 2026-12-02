@@ -29,6 +29,9 @@ Route::middleware(['auth', 'role:student', StudentPortal::class])
         Route::post('profile/photo', [StudentSelfServiceController::class, 'uploadPhoto'])->middleware('throttle:10,1')->name('profile.photo');
         Route::delete('profile/photo', [StudentSelfServiceController::class, 'cancelPhoto'])->name('profile.photo.cancel');
         Route::get('photo', [StudentSelfServiceController::class, 'photo'])->name('photo');
+        // My curriculum checklist (page and PDF).
+        Route::get('checklist', [\App\Http\Controllers\CurriculumChecklistController::class, 'mine'])->name('checklist');
+        Route::get('checklist/pdf', [\App\Http\Controllers\CurriculumChecklistController::class, 'minePdf'])->middleware('throttle:10,1')->name('checklist.pdf');
         // Official grades (approved by the registrar), and the report of grades as a PDF.
         Route::get('grades', [\App\Http\Controllers\GradeReportController::class, 'page'])->name('grades');
         Route::get('grades/report', [\App\Http\Controllers\GradeReportController::class, 'mine'])->middleware('throttle:10,1')->name('grades.report');
