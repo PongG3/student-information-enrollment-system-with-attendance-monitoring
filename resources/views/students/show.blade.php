@@ -140,12 +140,14 @@
                     'requirements' => ['Requirements', 'file', $verified . '/' . $requirements->count()],
                     'enrollments' => ['Enrollment history', 'clipboard', $enrollments->count()],
                     'guardians' => ['Guardians', 'students', $student->guardians->count()],
+                    'fees' => ['Fees', 'wallet', ! $account ? '—' : ($account['balance'] > 0 ? \App\Support\Num::peso($account['balance']) : 'paid')],
                 ];
                 if (! $student->trashed()) {
                     $tabs['account'] = ['Portal account', 'key', $student->user ? ($student->user->is_active ? 'active' : 'off') : 'none'];
                 }
                 // After a change on another tab (e.g. crediting a subject), open that tab again.
-                $openTab = session('tab') ?? request('tab') ?? ($errors->hasAny(['subject_id', 'school', 'note']) ? 'enrollments' : 'requirements');
+                $openTab = session('tab') ?? request('tab') ?? ($errors->hasAny(['subject_id', 'school', 'note']) ? 'enrollments'
+                    : ($errors->hasAny(['receipt_number', 'amount', 'paid_on', 'method', 'reference', 'label', 'adjust_amount']) ? 'fees' : 'requirements'));
                 $openTab = isset($tabs[$openTab]) ? $openTab : 'requirements';
             @endphp
             <ul class="form-tabs" role="tablist" aria-label="Student record">
@@ -442,6 +444,9 @@
                         </div>
                     @endif
                 </div>
+            </div>
+            <div @class(['tab-pane fade', 'show active' => $openTab === 'fees']) id="pane-fees" role="tabpanel" aria-labelledby="tab-fees" tabindex="0">
+                @include('students._fees')
             </div>
             @unless ($student->trashed())
             <div class="tab-pane fade" id="pane-account" role="tabpanel" aria-labelledby="tab-account" tabindex="0">

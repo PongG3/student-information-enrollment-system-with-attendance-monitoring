@@ -115,8 +115,14 @@ class StudentController extends Controller
             }
         }
 
+        // Fees: one term at a time (the newest with fees or payments, or the one picked on the Fees tab).
+        $feeTerms = \App\Services\Assessment::termsFor($student);
+        $feeTerm = $feeTerms->firstWhere('id', request()->integer('fee_term')) ?? $feeTerms->first();
+
         return view('students.show', [
             'student' => $student,
+            'feeTerms' => $feeTerms,
+            'account' => $feeTerm ? \App\Services\Assessment::for($student, $feeTerm) : null,
             'requirements' => StudentRequirement::with(['requirement', 'verifier'])
                 ->where('student_id', $student->id)->get()
                 ->sortBy(fn ($row) => $row->requirement->name),

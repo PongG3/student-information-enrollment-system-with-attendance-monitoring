@@ -47,6 +47,9 @@ final class ArchivePurge
 
         return Enrollment::whereIn('student_id', $studentIds)->distinct()->pluck('student_id')
             ->merge(AttendanceRecord::whereIn('student_id', $studentIds)->distinct()->pluck('student_id'))
+            // Payments and fee adjustments are financial records: kept like grades.
+            ->merge(\App\Models\Payment::whereIn('student_id', $studentIds)->distinct()->pluck('student_id'))
+            ->merge(\App\Models\FeeAdjustment::whereIn('student_id', $studentIds)->distinct()->pluck('student_id'))
             ->map(fn ($id) => (int) $id)->unique()->values()->all();
     }
 

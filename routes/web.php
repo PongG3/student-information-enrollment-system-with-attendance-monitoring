@@ -199,6 +199,20 @@ Route::middleware(['auth', 'role:admin,registrar'])->group(function () {
     Route::get('students/{student}/checklist', [\App\Http\Controllers\CurriculumChecklistController::class, 'staff'])->whereNumber('student')->withTrashed()->name('students.checklist');
     Route::get('students/{student}/checklist/pdf', [\App\Http\Controllers\CurriculumChecklistController::class, 'staffPdf'])->whereNumber('student')->withTrashed()->name('students.checklist.pdf');
     Route::get('students/{student}/grades-report', [\App\Http\Controllers\GradeReportController::class, 'staff'])->whereNumber('student')->withTrashed()->name('students.grades-report');
+
+    // Fees: the fee setup of each term, payments with official receipt numbers, discounts, and the statement of account.
+    Route::get('fees', [\App\Http\Controllers\FeeController::class, 'index'])->name('fees.index');
+    Route::post('fees', [\App\Http\Controllers\FeeController::class, 'store'])->name('fees.store');
+    Route::post('fees/copy', [\App\Http\Controllers\FeeController::class, 'copy'])->name('fees.copy');
+    Route::put('fees/{fee}', [\App\Http\Controllers\FeeController::class, 'update'])->whereNumber('fee')->name('fees.update');
+    Route::delete('fees/{fee}', [\App\Http\Controllers\FeeController::class, 'destroy'])->whereNumber('fee')->name('fees.destroy');
+    Route::put('terms/{term}/payment-due-dates', [\App\Http\Controllers\FeeController::class, 'dueDates'])->whereNumber('term')->name('fees.due-dates');
+    Route::get('payments', [\App\Http\Controllers\PaymentController::class, 'index'])->name('payments.index');
+    Route::post('payments', [\App\Http\Controllers\PaymentController::class, 'store'])->middleware('throttle:60,1')->name('payments.store');
+    Route::post('payments/{payment}/void', [\App\Http\Controllers\PaymentController::class, 'void'])->whereNumber('payment')->name('payments.void');
+    Route::post('students/{student}/fee-adjustments', [\App\Http\Controllers\PaymentController::class, 'adjust'])->whereNumber('student')->name('students.fee-adjustments.store');
+    Route::delete('fee-adjustments/{adjustment}', [\App\Http\Controllers\PaymentController::class, 'removeAdjustment'])->whereNumber('adjustment')->name('fee-adjustments.destroy');
+    Route::get('students/{student}/statement', [\App\Http\Controllers\StatementController::class, 'staff'])->whereNumber('student')->withTrashed()->name('students.statement');
 });
 
 // A meeting that did not happen (sudden suspension, teacher absent...): marked, or undone, on its sheet.

@@ -39,7 +39,7 @@ class ReportController extends Controller
 
         return view('reports.show', [
             'slug' => $slug,
-            'meta' => ReportService::CATALOG[$slug],
+            'meta' => ReportService::catalog()[$slug],
             'fields' => ReportService::fields($slug, $request->user(), $filters),
             'filters' => $filters,
             'report' => $report,
@@ -104,8 +104,8 @@ class ReportController extends Controller
 
     private function authorizeReport(Request $request, string $slug): void
     {
-        abort_unless(isset(ReportService::CATALOG[$slug]), 404);
-        abort_unless(in_array($request->user()->role, ReportService::CATALOG[$slug]['roles'], true), 403);
+        abort_unless(isset(ReportService::catalog()[$slug]), 404);
+        abort_unless(in_array($request->user()->role, ReportService::catalog()[$slug]['roles'], true), 403);
     }
 
     private function filters(Request $request, string $slug): array

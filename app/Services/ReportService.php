@@ -110,9 +110,15 @@ class ReportService
     ];
 
     /** Reports this user may open. */
+    /** Every report: the academic and attendance ones here, plus the fee reports (App\Reports\FinanceReports). */
+    public static function catalog(): array
+    {
+        return self::CATALOG + \App\Reports\FinanceReports::CATALOG;
+    }
+
     public static function available(User $user): array
     {
-        return array_filter(self::CATALOG, fn ($meta) => in_array($user->role, $meta['roles'], true));
+        return array_filter(self::catalog(), fn ($meta) => in_array($user->role, $meta['roles'], true));
     }
 
     public static function schoolName(): string
@@ -151,6 +157,8 @@ class ReportService
             'view' => ['nullable', Rule::in(['program', 'subject', 'class'])],   // Enrollment / grade summary: count by
             'gwa' => ['nullable', Rule::in(['1.25', '1.50', '1.75', '2.00'])],    // Dean's List: highest GWA allowed
             'remark' => ['nullable', Rule::in(['failed', 'inc', 'drp'])],        // Failing and incomplete grades
+            'method' => ['nullable', Rule::in(array_keys(\App\Models\Payment::METHODS))],   // Collections
+            'balance' => ['nullable', Rule::in(['overdue', 'all'])],             // Student balances
         ];
     }
 
@@ -168,6 +176,10 @@ class ReportService
         $class = ['name' => 'class_offering', 'label' => 'Class', 'type' => 'select', 'options' => ['' => 'All classes'] + self::classOptions($user, $f, $defaultAll)];
         $from = ['name' => 'from', 'label' => 'From', 'type' => 'date'];
         $to = ['name' => 'to', 'label' => 'To', 'type' => 'date'];
+
+        if (isset(\App\Reports\FinanceReports::CATALOG[$slug])) {
+            return \App\Reports\FinanceReports::fields($slug, self::termOptions(false));
+        }
 
         return match ($slug) {
             'student-master-list' => [
@@ -234,6 +246,7 @@ class ReportService
             'late' => self::exceptions($slug, $user, $f),
             'class-summary' => self::classSummary($user, $f),
             'missing-sheets' => self::missingSheets($user, $f),
+            'collections', 'balances' => \App\Reports\FinanceReports::build($slug, $f),
         };
     }
 
