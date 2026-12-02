@@ -34,14 +34,21 @@ class EnrollmentRules
         $holding = $rows->whereIn('status', [Enrollment::STATUS_APPROVED, Enrollment::STATUS_ENROLLED])
             ->map(fn ($row) => $row->classOffering)->values();
 
-        // Subjects the student has completed: officially enrolled in a class of a term that began before this one.
-        // (The system keeps no grades, so finishing an earlier term enrolled counts as completing the subject.)
+        // Subjects the student has completed: officially enrolled in a class of a term that began before this one,
+        // and not failed. Once the registrar approves a class's grades, only a passing grade (1.00–3.00) counts;
+        // 5.00, INC and DRP do not. Before the grades are approved the subject still counts, so enrollment for the
+        // next term can start while grades are being finished.
         $termStart = \App\Models\Term::whereKey($termId)->value('start_date');
-        $completed = Enrollment::where('student_id', $student->id)
+        $earlier = Enrollment::where('student_id', $student->id)
             ->where('status', Enrollment::STATUS_ENROLLED)
             ->whereHas('classOffering.term', fn ($q) => $q->where('start_date', '<', $termStart))
-            ->with('classOffering:id,subject_id')->get()
+            ->with(['classOffering:id,subject_id', 'classOffering.gradeSheet:id,class_offering_id,status', 'grade'])->get();
+        $official = fn ($row) => $row->classOffering->gradeSheet?->status === \App\Models\GradeSheet::APPROVED && $row->grade;
+        $completed = $earlier->toBase()
+            ->filter(fn ($row) => ! $official($row) || $row->grade->passed())
             ->map(fn ($row) => (int) $row->classOffering->subject_id)->unique()->values()->all();
+        $failed = $earlier->toBase()->filter(fn ($row) => $official($row) && ! $row->grade->passed())
+            ->map(fn ($row) => (int) $row->classOffering->subject_id)->unique()->diff($completed)->values()->all();
 
         // Subjects credited from another school (transferees) also count as completed.
         $credited = \App\Models\CreditedSubject::where('student_id', $student->id)->pluck('school', 'subject_id')->all();
@@ -57,6 +64,7 @@ class EnrollmentRules
             'units' => (float) $holding->sum(fn ($class) => (float) $class->subject->units),
             'maxUnits' => (float) Setting::get('max_units_per_term', '24'),
             'completed' => $completed,
+            'failed' => $failed,      // subjects not passed (official 5.00, INC or DRP)
             'credited' => $credited,   // subject id => school
             'unverified' => Requirement::where('is_active', true)->where('is_required', true)
                 ->whereNotIn('id', $verified ?: [0])->orderBy('name')->pluck('name')->all(),
@@ -99,7 +107,10 @@ class EnrollmentRules
         // Prerequisites: every one must be completed in an earlier term (taking both in the same term is not enough).
         $missing = $needs['prerequisites']->reject(fn ($pre) => in_array((int) $pre->id, $context['completed'] ?? [], true));
         if ($missing->isNotEmpty()) {
-            $problems[] = "{$class->subject->code} needs " . $missing->pluck('code')->implode(' and ') . ' completed first.';
+            $failed = $missing->filter(fn ($pre) => in_array((int) $pre->id, $context['failed'] ?? [], true));
+            $problems[] = $failed->isNotEmpty()
+                ? "{$class->subject->code} needs " . $missing->pluck('code')->implode(' and ') . ' passed first (' . $failed->pluck('code')->implode(' and ') . ' was not passed).'
+                : "{$class->subject->code} needs " . $missing->pluck('code')->implode(' and ') . ' completed first.';
         }
 
         // Year standing, e.g. Methods of Research needs a 3rd year student.

@@ -68,6 +68,11 @@ class ClassOffering extends Model
         return $this->hasMany(Enrollment::class);
     }
 
+    public function gradeSheet(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(GradeSheet::class);
+    }
+
     public function attendanceSessions(): HasMany
     {
         return $this->hasMany(AttendanceSession::class);

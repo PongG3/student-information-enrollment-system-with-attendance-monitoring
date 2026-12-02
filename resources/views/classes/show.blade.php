@@ -36,6 +36,7 @@
                     @endif
                     <a href="{{ route('attendance.sheet', ['class_offering' => $class->id]) }}" class="btn btn-outline-secondary btn-sm-sies">Attendance sheet</a>
                     <a href="{{ route('attendance.summary', $class) }}" class="btn btn-outline-secondary btn-sm-sies">Attendance summary</a>
+                    <a href="{{ route('grades.show', $class) }}" class="btn btn-outline-secondary btn-sm-sies">Grade sheet</a>
                 </div>
             </div>
         </div>

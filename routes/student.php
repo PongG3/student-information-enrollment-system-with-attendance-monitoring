@@ -29,6 +29,9 @@ Route::middleware(['auth', 'role:student', StudentPortal::class])
         Route::post('profile/photo', [StudentSelfServiceController::class, 'uploadPhoto'])->middleware('throttle:10,1')->name('profile.photo');
         Route::delete('profile/photo', [StudentSelfServiceController::class, 'cancelPhoto'])->name('profile.photo.cancel');
         Route::get('photo', [StudentSelfServiceController::class, 'photo'])->name('photo');
+        // Official grades (approved by the registrar), and the report of grades as a PDF.
+        Route::get('grades', [\App\Http\Controllers\GradeReportController::class, 'page'])->name('grades');
+        Route::get('grades/report', [\App\Http\Controllers\GradeReportController::class, 'mine'])->middleware('throttle:10,1')->name('grades.report');
         Route::get('registration-form', [\App\Http\Controllers\RegistrationFormController::class, 'mine'])->middleware('throttle:10,1')->name('registration-form');
         Route::get('personal-data', [\App\Http\Controllers\PersonalDataController::class, 'mine'])->middleware('throttle:5,1')->name('personal-data');
         Route::post('requirements/{requirement}', [RequirementUploadController::class, 'store'])
