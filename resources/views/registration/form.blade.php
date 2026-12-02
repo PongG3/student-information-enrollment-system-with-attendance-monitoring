@@ -127,8 +127,7 @@
                                     <td class="r">{{ $peso($due['amount']) }}</td>
                                 </tr>
                             @endforeach
-                            <tr><td>Paid so far</td><td class="r">{{ $peso($account['paid']) }}</td></tr>
-                            <tr class="totals"><td>{{ $account['balance'] < 0 ? 'Paid in advance' : 'Balance' }}</td><td class="r">{{ $peso(abs($account['balance'])) }}</td></tr>
+                            <tr class="totals"><td>Total</td><td class="r">{{ $peso($account['assessed']) }}</td></tr>
                         </tbody>
                     </table>
                 </td>
