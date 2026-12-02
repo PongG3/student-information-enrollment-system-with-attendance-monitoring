@@ -224,12 +224,15 @@ class FeesTest extends TestCase
             ->assertOk()->assertHeader('content-type', 'application/pdf');
         $html = view('registration.form', $data)->render();
         $this->assertStringContainsString('ASSESSMENT OF FEES', $html);
-        foreach (['6 units × ₱1,000.00', '₱11,000.00', '₱5,500.00', 'Paid so far', '₱6,000.00', '₱5,000.00'] as $text) {
+        foreach (['6 units × ₱1,000.00', '₱11,000.00', '₱5,500.00'] as $text) {
             $this->assertStringContainsString($text, $html);
         }
         // The dues show only their amounts: no dates, no overdue marks.
         $this->assertStringNotContainsString('Oct 1, 2026', $html);
         $this->assertStringNotContainsString('overdue', $html);
+        // The dues end with the total: payments and the balance are on the Statement of Account, not here.
+        $this->assertStringNotContainsString('Balance', $html);
+        $this->assertStringNotContainsString('Paid so far', $html);
 
         // A term without fees set up: no fee section.
         \App\Models\Fee::query()->delete();
