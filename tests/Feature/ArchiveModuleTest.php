@@ -95,6 +95,37 @@ class ArchiveModuleTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'student.restored']);
     }
 
+    public function test_archived_records_are_deleted_after_30_days_and_the_page_counts_down(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 2)->setTime(9, 0));
+        $old = $this->archivedBy($this->registrar, '2026-0001', 'Ana');
+        $recent = $this->archivedBy($this->registrar, '2026-0002', 'Bea');
+        $kept = $this->archivedBy($this->registrar, '2026-0003', 'Cara');
+        Student::withTrashed()->whereKey([$old->id, $kept->id])->update(['deleted_at' => now()->subDays(25)]);   // Nov 7
+        $year = AcademicYear::create(['name' => '2026-2027', 'start_date' => '2026-08-01', 'end_date' => '2027-05-31']);
+        $term = Term::create(['academic_year_id' => $year->id, 'name' => '1st Semester', 'start_date' => '2026-08-03', 'end_date' => '2026-12-18']);
+        $class = ClassOffering::create(['term_id' => $term->id, 'subject_id' => Subject::create(['code' => 'CS1', 'title' => 'CS', 'units' => 3])->id,
+            'section' => 'A', 'class_code' => 'C1', 'teacher_id' => $this->makeUser('teacher')->id, 'capacity' => 40]);
+        Enrollment::create(['student_id' => $kept->id, 'class_offering_id' => $class->id, 'status' => 'enrolled', 'requested_at' => now(), 'enrolled_at' => now()]);
+
+        $this->actingAs($this->admin)->get(route('archive.index'))->assertOk()
+            ->assertSee('Deleted forever in')->assertSee('deleted forever 30 days after they are archived')
+            ->assertSee('5 days')->assertSee('on Dec 7, 2026')     // Ana: archived Nov 7
+            ->assertSee('30 days')->assertSee('on Jan 1, 2027')    // Bea: archived today
+            ->assertSee('Kept')->assertSee('Has academic records'); // Cara
+
+        // The day before: nothing goes. On the 30th day: Ana is deleted, Cara is kept, Bea waits.
+        $this->travelTo(now()->setDate(2026, 12, 6)->setTime(0, 30));
+        $this->artisan('sies:purge-archive')->expectsOutput('Nothing to delete.')->assertSuccessful();
+        $this->travelTo(now()->setDate(2026, 12, 7)->setTime(0, 30));
+        $this->artisan('sies:purge-archive')->expectsOutput('Deleted 1 archived record(s) older than 30 days.')->assertSuccessful();
+
+        $this->assertDatabaseMissing('students', ['id' => $old->id]);
+        $this->assertTrue(Student::withTrashed()->find($kept->id)->trashed());
+        $this->assertTrue(Student::withTrashed()->find($recent->id)->trashed());
+        $this->assertDatabaseHas('audit_logs', ['action' => 'student.deleted', 'description' => 'Automatically deleted (archived over 30 days) archived student 2026-0001 (Ana Cruz)']);
+    }
+
     public function test_only_admins_delete_permanently_and_never_a_student_with_history(): void
     {
         $student = $this->archivedBy($this->registrar, '2026-0001', 'Ana');
