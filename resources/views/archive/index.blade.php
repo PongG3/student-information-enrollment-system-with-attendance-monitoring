@@ -38,7 +38,7 @@
 
         <div class="px-4 py-2 small text-secondary border-bottom">
             <x-icon name="alert" :size="14" />Archived records are deleted forever {{ \App\Services\ArchivePurge::DAYS }} days after they are archived.
-            Students with enrollment or attendance history are kept. Restore a record before then to keep it.
+            Their enrollments, grades and attendance are deleted with them. Restore a record before then to keep it.
         </div>
 
         <span class="visually-hidden" data-live-region="status" aria-live="polite">{{ number_format($items->total()) }} archived {{ \Illuminate\Support\Str::plural('item', $items->total()) }} found</span>
@@ -77,14 +77,9 @@
                                         <div class="small text-secondary">{{ $item['archived_at']->diffForHumans() }}</div>
                                     </td>
                                     <td data-label="Deleted forever in">
-                                        @if ($item['kept'])
-                                            <x-status-badge value="approved" label="Kept" />
-                                            <div class="small text-secondary">Has academic records</div>
-                                        @else
-                                            <x-status-badge :value="$item['days_left'] <= 7 ? 'rejected' : 'pending'"
+                                        <x-status-badge :value="$item['days_left'] <= 7 ? 'rejected' : 'pending'"
                                                 :label="$item['days_left'] === 0 ? 'Tonight' : $item['days_left'] . ' ' . \Illuminate\Support\Str::plural('day', $item['days_left'])" />
-                                            <div class="small text-secondary">on {{ $item['deletes_on']->format('M j, Y') }}</div>
-                                        @endif
+                                        <div class="small text-secondary">on {{ $item['deletes_on']->format('M j, Y') }}</div>
                                     </td>
                                     @if ($isAdmin)
                                         <td data-label="Archived by">{!! $item['archived_by'] ? e($item['archived_by']) : '<span class="text-secondary">Unknown</span>' !!}</td>
@@ -98,7 +93,7 @@
                                         @if ($isAdmin)
                                             <button type="button" class="btn btn-quiet-danger btn-sm-sies" data-bs-toggle="modal" data-bs-target="#confirmModal"
                                                 data-confirm-title="Delete {{ $item['name'] }} permanently?"
-                                                data-confirm-message="This cannot be undone. The record, its documents and its portal account are erased. Records with enrollment or attendance history are kept and cannot be deleted."
+                                                data-confirm-message="This cannot be undone. The record, its enrollments, grades, attendance, documents and portal account are erased."
                                                 data-confirm-action="{{ route('archive.destroy', [$item['type'], $item['id']]) }}"
                                                 data-confirm-method="DELETE" data-confirm-variant="danger"
                                                 data-confirm-button="Delete permanently">Delete</button>
