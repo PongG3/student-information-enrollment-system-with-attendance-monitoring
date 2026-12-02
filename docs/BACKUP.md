@@ -19,8 +19,8 @@ or the school's cloud storage. A backup on the same disk does not survive a dead
 ## Back up every day automatically
 
 A backup runs every evening at 6:00 PM, but only while Laravel's scheduler is running. The same scheduler also deletes archived
-records 30 days after they were archived, every night at 12:30 AM (`php artisan sies:purge-archive`; students with
-enrollment or attendance history are kept).
+records 30 days after they were archived, every night at 12:30 AM (`php artisan sies:purge-archive`), together with
+their enrollments, grades and attendance.
 
 **Windows (Task Scheduler):** create a task that runs every minute:
 

@@ -65,10 +65,7 @@ class ArchiveController extends Controller
             })
             ->orderByDesc('deleted_at')->orderByDesc('id');
 
-        $page = $query->paginate(15)->withQueryString();
-        $kept = ArchivePurge::withHistory($page->getCollection()->pluck('id')->all());
-
-        return $page->through(fn (Student $s) => [
+        return $query->paginate(15)->withQueryString()->through(fn (Student $s) => [
             'type' => 'student',
             'id' => $s->id,
             'name' => $s->full_name,
@@ -76,8 +73,7 @@ class ArchiveController extends Controller
             'url' => route('students.show', $s),
             'archived_at' => $s->deleted_at,
             'archived_by' => $s->archiver?->name,
-            // Kept for good (academic history), or the day it is deleted.
-            'kept' => in_array((int) $s->id, $kept, true),
+            // The day it is deleted for good (see ArchivePurge).
             'deletes_on' => ArchivePurge::deletesOn($s->deleted_at),
             'days_left' => ArchivePurge::daysLeft($s->deleted_at),
         ]);
@@ -95,18 +91,11 @@ class ArchiveController extends Controller
         return back()->with('success', "{$student->first_name} {$student->last_name} was restored to Student Records.");
     }
 
-    /**
-     * Delete for good (administrators only). A student with enrollment or attendance history is never deleted:
-     * those are academic records the school must keep, so they stay archived.
-     */
+    /** Delete for good now (administrators only), with its enrollments, grades, attendance and documents. */
     public function destroy(Request $request, string $type, int $id)
     {
         abort_unless($request->user()->role === 'admin', 403);
         $student = $this->find($request, $type, $id);
-
-        if (ArchivePurge::hasHistory($student)) {
-            return back()->with('error', "{$student->full_name} has enrollment or attendance history. Academic records are kept, so this student stays archived and cannot be deleted.");
-        }
 
         $name = trim($student->first_name . ' ' . $student->last_name);
         ArchivePurge::delete($student, 'Permanently deleted');
