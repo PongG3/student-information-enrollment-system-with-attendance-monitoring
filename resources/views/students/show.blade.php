@@ -54,7 +54,7 @@
                 <button type="button" class="btn btn-outline-danger"
                     data-bs-toggle="modal" data-bs-target="#confirmModal"
                     data-confirm-title="Archive student?"
-                    data-confirm-message="{{ $student->full_name }} is hidden from lists but all history is kept. You can restore them later."
+                    data-confirm-message="{{ $student->full_name }} is hidden from lists. After {{ \App\Services\ArchivePurge::DAYS }} days the record is deleted for good, with their enrollments, grades and attendance. Restore it before then to keep it."
                     data-confirm-action="{{ route('students.archive', $student) }}"
                     data-confirm-method="DELETE" data-confirm-variant="danger"
                     data-confirm-button="Archive">Archive</button>
@@ -75,7 +75,7 @@
 
     @if ($student->trashed())
         <div class="alert alert-secondary d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <span>This student is archived. The record is read-only and kept for academic history.</span>
+            <span>This student is archived. The record is read-only and is deleted for good on <strong>{{ \App\Services\ArchivePurge::deletesOn($student->deleted_at)->format('M j, Y') }}</strong> ({{ \App\Services\ArchivePurge::daysLeft($student->deleted_at) }} days left), with their enrollments, grades and attendance. Restore it to keep it.</span>
             <button type="button" class="btn btn-outline-success btn-sm-sies"
                 data-bs-toggle="modal" data-bs-target="#confirmModal"
                 data-confirm-title="Restore student?"
@@ -572,6 +572,7 @@
                         @endforeach
                     </ul>
                     <p class="small text-secondary">Enrolled classes become <strong>dropped</strong> (attendance until today is kept); pending and approved requests are <strong>cancelled</strong>. Seats are freed and {{ $student->first_name }} gets one email listing them.</p>
+                    <p class="small text-danger d-none" data-archive-note>The record is then archived. After {{ \App\Services\ArchivePurge::DAYS }} days it is deleted for good, with their enrollments, grades and attendance, unless it is restored.</p>
                     <x-field name="cancel_reason" type="textarea" label="Reason (for all of them)" required maxlength="255" placeholder="e.g. Transferred to another school" />
                 </div>
                 <div class="modal-footer">
@@ -610,6 +611,7 @@
                     const submit = cancelModal.querySelector('[data-cancel-submit]');
                     submit.textContent = archive ? submit.dataset.labelArchive : submit.dataset.labelOnly;
                     cancelModal.querySelector('.modal-title').textContent = archive ? 'Archive this student?' : 'Cancel all open classes?';
+                    cancelModal.querySelector('[data-archive-note]').classList.toggle('d-none', ! archive);
                 };
                 cancelModal?.addEventListener('show.bs.modal', (event) => {
                     if (event.relatedTarget) setArchive(event.relatedTarget.dataset.archive === '1');

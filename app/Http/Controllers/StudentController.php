@@ -214,15 +214,12 @@ class StudentController extends Controller
 
         AuditLogger::log('student.archived', $student, "Archived student {$student->student_number} ({$student->full_name})");
 
-        return redirect()->route('students.index')->with('success', $before . 'Student archived. Their history is kept and they can be restored.');
+        return redirect()->route('students.index')->with('success', $before . 'Student archived. It is deleted for good after ' . \App\Services\ArchivePurge::DAYS . ' days unless you restore it from the Archive.');
     }
 
     public function restore(Student $student)
     {
-        $student->restore();
-        $student->forceFill(['archived_by' => null])->save();
-
-        AuditLogger::log('student.restored', $student, "Restored student {$student->student_number} ({$student->full_name})");
+        $student->restoreFromArchive();
 
         return redirect()->route('students.show', $student)->with('success', 'Student restored.');
     }

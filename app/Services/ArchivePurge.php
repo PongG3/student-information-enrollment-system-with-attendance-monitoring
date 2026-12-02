@@ -10,13 +10,14 @@ use App\Models\StudentRequirement;
 use App\Models\User;
 use App\Support\AuditLogger;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
  * Archived records are deleted for good DAYS days after they were archived (sies:purge-archive, every night), with
  * everything that belongs to them: enrollments, grades, attendance, documents, uploads and the portal account.
- * Restoring a record before then keeps it.
+ * Restoring a record before then keeps it. Without the scheduler, runIfDue() does the same once a day.
  */
 final class ArchivePurge
 {
@@ -60,6 +61,17 @@ final class ArchivePurge
         Storage::disk('local')->delete($files);
 
         AuditLogger::log('student.deleted', null, "{$why} archived student {$number} ({$name})", ['student_number' => $number, 'name' => $name] + $history, null);
+    }
+
+    /**
+     * The same as the nightly command, at most once a day, for computers where Laravel's scheduler is not running.
+     * Called when the Archive or a staff dashboard opens, so overdue records still go on time.
+     */
+    public static function runIfDue(): void
+    {
+        if (Cache::add('archive-purge:' . today()->toDateString(), true, today()->addDay())) {
+            self::run();
+        }
     }
 
     /** Delete every archived student past the DAYS limit. Returns how many. */

@@ -85,7 +85,7 @@ class DropAndCancelTest extends TestCase
 
         $this->actingAs($this->registrar)->post(route('students.cancel-open-classes', $this->student), ['cancel_reason' => 'Transferred to another school', 'archive' => 1])
             ->assertRedirect(route('students.index'))
-            ->assertSessionHas('success', '2 classes cancelled. Student archived. Their history is kept and they can be restored.');
+            ->assertSessionHas('success', '2 classes cancelled. Student archived. It is deleted for good after 30 days unless you restore it from the Archive.');
 
         $enrolled = $this->enrolled->fresh();
         $this->assertSame('cancelled', $enrolled->status);

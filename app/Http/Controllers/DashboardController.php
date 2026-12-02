@@ -22,6 +22,9 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         $first = Str::before($user->name, ' ');
+        if (in_array($user->role, ['admin', 'registrar'], true)) {
+            \App\Services\ArchivePurge::runIfDue();   // archived records past 30 days, if the scheduler did not run
+        }
 
         $hour = (int) now()->format('G');
         $when = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening');
