@@ -10,6 +10,7 @@ use App\Services\AttendanceStats;
 use App\Services\DashboardAttention;
 use App\Services\DashboardStats;
 use App\Services\DashboardWeek;
+use App\Support\Navigation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -51,6 +52,7 @@ class DashboardController extends Controller
             $data['overview'] = DashboardStats::overview($term);
             $data['week'] = DashboardWeek::changes($term);
             $data['attention'] = DashboardAttention::items($user, $term, $data['today'], $data['overview']);
+            Navigation::remember($user, $data['attention']);   // the bell shows the same list
             $data['accounts'] = DashboardStats::accounts();
             $data['recent'] = AuditLog::with('user')
                 ->whereNotIn('action', self::ROUTINE_ACTIONS)
@@ -82,6 +84,7 @@ class DashboardController extends Controller
             $data['nextClass'] = DashboardStats::nextClass($term, $user->id);
             $data['byClass'] = DashboardStats::attendanceByClass($term, $user->id);
             $data['attention'] = DashboardAttention::items($user, $term, $data['today'], null);
+            Navigation::remember($user, $data['attention']);
 
             return view('dashboard', $data);
         }
@@ -89,6 +92,7 @@ class DashboardController extends Controller
         $data['overview'] = DashboardStats::overview($term);
         $data['week'] = DashboardWeek::changes($term);
         $data['attention'] = DashboardAttention::items($user, $term, $data['today'], $data['overview']);
+            Navigation::remember($user, $data['attention']);   // the bell shows the same list
         $data['enrollmentTrend'] = DashboardStats::enrollmentTrend($term);
         // Students over the absence limit, across all classes: the list to follow up.
         $data['flagged'] = $term ? AttendanceStats::flagged($term, null, null, 6) : collect();

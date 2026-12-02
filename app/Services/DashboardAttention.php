@@ -100,7 +100,7 @@ class DashboardAttention
 
         // Teachers' reports of students dropping a class, waiting for the registrar (or an administrator).
         if (in_array($user->role, ['admin', 'registrar'], true)) {
-            $drops = \App\Models\DropReport::waiting()->count();
+            $drops = MenuBadges::for($user)['pending_drop_reports'];
             if ($drops > 0) {
                 $items[] = [
                     'count' => $drops,
@@ -113,7 +113,7 @@ class DashboardAttention
 
         // Grade sheets teachers submitted, waiting for approval.
         if (in_array($user->role, ['admin', 'registrar'], true)) {
-            $sheets = \App\Models\GradeSheet::where('status', \App\Models\GradeSheet::SUBMITTED)->count();
+            $sheets = MenuBadges::for($user)['submitted_grade_sheets'];
             if ($sheets > 0) {
                 $items[] = [
                     'count' => $sheets,
