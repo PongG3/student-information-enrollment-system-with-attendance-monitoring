@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Student;
 use App\Models\User;
 use App\Services\ArchivePurge;
-use App\Support\AuditLogger;
 use App\Support\Like;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -33,6 +32,7 @@ class ArchiveController extends Controller
             'by' => ['nullable', 'integer'],
         ]);
 
+        ArchivePurge::runIfDue();
         $items = $this->students($filters, $user, $isAdmin);
 
         return view('archive.index', [
@@ -83,10 +83,7 @@ class ArchiveController extends Controller
     public function restore(Request $request, string $type, int $id)
     {
         $student = $this->find($request, $type, $id);
-        $student->restore();
-        $student->forceFill(['archived_by' => null])->save();
-
-        AuditLogger::log('student.restored', $student, "Restored student {$student->student_number} ({$student->full_name}) from the archive");
+        $student->restoreFromArchive();
 
         return back()->with('success', "{$student->first_name} {$student->last_name} was restored to Student Records.");
     }

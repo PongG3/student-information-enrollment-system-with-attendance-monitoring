@@ -93,6 +93,33 @@ class ArchiveModuleTest extends TestCase
         $this->assertNull($student->fresh()->archived_by);
         $this->actingAs($this->registrar)->get(route('students.index'))->assertSee('2026-0001');
         $this->assertDatabaseHas('audit_logs', ['action' => 'student.restored']);
+
+        // From Student Records it is the same restore.
+        $this->archivedBy($this->registrar, '2026-0002', 'Bea');
+        $bea = Student::withTrashed()->where('student_number', '2026-0002')->first();
+        $this->actingAs($this->registrar)->post(route('students.restore', $bea))->assertRedirect(route('students.show', $bea));
+        $this->assertFalse($bea->fresh()->trashed());
+        $this->assertNull($bea->fresh()->archived_by);
+        $this->assertSame(2, \App\Models\AuditLog::where('action', 'student.restored')->where('description', 'like', '%from the archive')->count());
+    }
+
+    public function test_overdue_records_are_deleted_when_staff_open_the_archive_without_the_scheduler(): void
+    {
+        $old = $this->archivedBy($this->registrar, '2026-0001', 'Ana');
+        Student::withTrashed()->whereKey($old->id)->update(['deleted_at' => now()->subDays(31)]);
+
+        $this->actingAs($this->registrar)->get(route('registrar.dashboard'))->assertOk();
+        $this->assertDatabaseMissing('students', ['id' => $old->id]);
+
+        // Once a day: a record that becomes overdue later the same day waits for tomorrow (or the nightly command).
+        $next = $this->archivedBy($this->registrar, '2026-0002', 'Bea');
+        Student::withTrashed()->whereKey($next->id)->update(['deleted_at' => now()->subDays(31)]);
+        $this->actingAs($this->admin)->get(route('archive.index'))->assertOk()->assertSee('Tonight');
+        $this->assertTrue(Student::withTrashed()->find($next->id)->trashed());
+
+        $this->travel(1)->days();
+        $this->actingAs($this->admin)->get(route('archive.index'))->assertOk()->assertDontSee('Cruz, Bea');
+        $this->assertDatabaseMissing('students', ['id' => $next->id]);
     }
 
     public function test_archived_records_are_deleted_after_30_days_and_the_page_counts_down(): void

@@ -69,6 +69,15 @@ class Student extends Model
         return $this->belongsTo(User::class, 'archived_by');
     }
 
+    /** Take the student out of the Archive (from Student Records or the Archive page): back in the lists, not deleted. */
+    public function restoreFromArchive(): void
+    {
+        $this->restore();
+        $this->forceFill(['archived_by' => null])->save();
+
+        \App\Support\AuditLogger::log('student.restored', $this, "Restored student {$this->student_number} ({$this->full_name}) from the archive");
+    }
+
     public function guardians(): HasMany
     {
         return $this->hasMany(Guardian::class);
