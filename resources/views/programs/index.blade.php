@@ -40,6 +40,20 @@
                                         data-id="{{ $program->id }}"
                                         data-action="{{ route('programs.update', $program) }}"
                                         data-values="{{ json_encode(['code' => $program->code, 'name' => $program->name, 'is_active' => $program->is_active]) }}">Edit</button>
+                                    @if ($program->all_students_count || $program->class_offerings_count)
+                                        {{-- In use: kept for the students' records. The wrapper says why on hover, since a disabled button shows no hover text. --}}
+                                        <span class="d-inline-block" tabindex="0"
+                                            title="Has students or classes, so it can't be deleted. Set it to Inactive in Edit instead.">
+                                            <button type="button" class="btn btn-outline-danger btn-sm-sies" disabled aria-label="Delete {{ $program->code }} (not possible: in use)">Delete</button>
+                                        </span>
+                                    @else
+                                        <button type="button" class="btn btn-outline-danger btn-sm-sies"
+                                            data-bs-toggle="modal" data-bs-target="#confirmModal"
+                                            data-confirm-title="Delete {{ $program->code }}?"
+                                            data-confirm-message="{{ $program->name }} will be deleted for good, with its curriculum and fees. This cannot be undone."
+                                            data-confirm-action="{{ route('programs.destroy', $program) }}"
+                                            data-confirm-method="DELETE" data-confirm-variant="danger" data-confirm-button="Delete">Delete</button>
+                                    @endif
                                 </td>
                             </tr>
                         @endforeach

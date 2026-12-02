@@ -260,7 +260,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::post('users/bulk-status', [UserController::class, 'bulkStatus'])->name('users.bulk-status');
     Route::post('users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');
 
-    Route::resource('programs', ProgramController::class)->only(['index', 'store', 'update']);
+    Route::resource('programs', ProgramController::class)->only(['index', 'store', 'update', 'destroy']);
 
     Route::resource('academic-years', AcademicYearController::class)->except(['show', 'destroy']);
     Route::post('academic-years/{academic_year}/current', [AcademicYearController::class, 'makeCurrent'])->name('academic-years.current');
