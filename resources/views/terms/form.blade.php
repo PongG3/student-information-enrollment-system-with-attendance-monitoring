@@ -18,10 +18,7 @@
             <x-field name="grades_due_on" type="date" label="Grades due (optional)" :value="$term->grades_due_on?->toDateString()"
                 help="Teachers are reminded a week before; after it, unsubmitted grade sheets are marked late." />
 
-            <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-navy px-4">{{ $editing ? 'Save changes' : 'Add term' }}</button>
-                <a href="{{ route('academic-years.index') }}" class="btn btn-outline-secondary px-4" data-dialog-close>Cancel</a>
-            </div>
+            <x-form-actions class="mt-3" :submit="$editing ? 'Save changes' : 'Add term'" :cancel="route('academic-years.index')" />
         </form>
     </div>
 </x-app-layout>

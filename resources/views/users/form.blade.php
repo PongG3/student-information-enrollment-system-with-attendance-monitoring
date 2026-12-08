@@ -18,10 +18,7 @@
                 <x-select name="role" label="Role" :options="$roleOptions" :value="$user->role" placeholder="Choose a role" required />
             @endif
 
-            <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-navy px-4">{{ $editing ? 'Save changes' : 'Create user' }}</button>
-                <a href="{{ route('users.index') }}" class="btn btn-outline-secondary px-4" data-dialog-close>Cancel</a>
-            </div>
+            <x-form-actions class="mt-3" :submit="$editing ? 'Save changes' : 'Create user'" :cancel="route('users.index')" />
         </form>
     </div>
 </x-app-layout>

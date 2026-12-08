@@ -291,6 +291,14 @@ a.is-busy:not(.btn)::before { margin-right: 0.45em; }   // buttons space it with
 .is-embedded body { background: $surface; }
 .embed-content { padding: 1rem 1.25rem 1.1rem; }
 .is-embedded .form-actionbar.is-sticky { bottom: 0; box-shadow: 0 -6px 16px rgba($navy, 0.06); }
+// In a dialog, Save / Cancel look like every other dialog's footer: a divider, then compact buttons on the right
+// (Cancel, then the main action), even when the dialog is narrow.
+.is-embedded .form-actionbar:not(.is-sticky) {
+    background: transparent; border: 0; border-top: 1px solid $border-soft; border-radius: 0; box-shadow: none;
+    padding: 0.9rem 0 0; margin-top: 1.25rem;
+}
+.is-embedded .form-actionbar .form-actions { width: auto; margin-left: auto; }
+.is-embedded .form-actionbar .form-actions .btn { flex: 0 0 auto; }
 .is-embedded .card-form, .is-embedded .card-form-sm, .is-embedded .card-narrow { max-width: none; }
 .is-embedded .card-sies.card-form, .is-embedded .card-sies.card-narrow { border: 0; box-shadow: none; padding: 0 !important; }
 

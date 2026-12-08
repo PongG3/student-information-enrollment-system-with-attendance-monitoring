@@ -9,10 +9,7 @@
             <x-field name="start_date" type="date" label="Start date" :value="$year->start_date?->toDateString()" required />
             <x-field name="end_date" type="date" label="End date" :value="$year->end_date?->toDateString()" required />
 
-            <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-navy px-4">{{ $editing ? 'Save changes' : 'Add academic year' }}</button>
-                <a href="{{ route('academic-years.index') }}" class="btn btn-outline-secondary px-4" data-dialog-close>Cancel</a>
-            </div>
+            <x-form-actions class="mt-3" :submit="$editing ? 'Save changes' : 'Add academic year'" :cancel="route('academic-years.index')" />
         </form>
     </div>
 </x-app-layout>
