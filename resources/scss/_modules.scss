@@ -435,6 +435,7 @@
 .curriculum-table > :not(caption) > * > * { padding: 0.3rem 0.6rem; }
 .curriculum-table thead th { font-size: 0.62rem; padding-top: 0.35rem; padding-bottom: 0.35rem; }
 .curriculum-table td:first-child { white-space: nowrap; }
+.curriculum-table .curriculum-title { min-width: 15rem; }   // no one-word lines in narrow windows
 .curriculum-year-block { margin-bottom: 1.25rem; }
 .curriculum-block { height: 100%; }
 .curriculum-block .card-header-sies { padding: 0.45rem 1rem; }

@@ -79,13 +79,13 @@
     @foreach ($years as $year => $semesters)
         <section class="curriculum-year-block" data-curriculum-year="{{ $year }}">
         <h2 class="curriculum-year">{{ $year ? \App\Models\Subject::yearHeading($year) : 'Not placed in a year yet' }}</h2>
-        {{-- Wide screens: the semesters side by side; narrower ones stack them. --}}
+        {{-- One semester per row: side by side, the tables were too narrow and hid Edit and Remove behind a scrollbar. --}}
         <div class="row g-3 curriculum-semesters">
         @foreach ($semesters as $semester => $subjects)
             @php
                 $sum = \App\Http\Controllers\CurriculumController::totals($subjects);
             @endphp
-            <div class="col-xxl-6">
+            <div class="col-12">
             <div class="card-sies mb-0 curriculum-block">
                 <div class="card-header-sies">
                     <h3 class="h6 fw-bold fst-italic mb-0">{{ $semester ? \App\Models\Subject::SEMESTERS[$semester] : 'No semester yet' }}</h3>
@@ -96,7 +96,7 @@
                         <thead>
                             <tr>
                                 <th scope="col" rowspan="2">Course code</th>
-                                <th scope="col" rowspan="2">Course title</th>
+                                <th scope="col" rowspan="2" class="curriculum-title">Course title</th>
                                 <th scope="colgroup" colspan="2" class="text-center">Credit unit</th>
                                 <th scope="colgroup" colspan="2" class="text-center">Contact hrs</th>
                                 <th scope="col" rowspan="2">Prerequisite</th>
@@ -115,7 +115,7 @@
                                 @endphp
                                 <tr>
                                     <td class="fw-semibold text-nowrap">{{ $subject->code }}</td>
-                                    <td>
+                                    <td class="curriculum-title">
                                         {{ $subject->title }}
                                         @unless ($subject->is_credit)<span class="small text-secondary">(non-credit)</span>@endunless
                                     </td>
@@ -154,7 +154,8 @@
                                 </tr>
                             @endforeach
                             <tr class="curriculum-total">
-                                <td class="fst-italic fw-bold">Total</td><td></td>
+                                <td class="fst-italic fw-bold">Total</td>
+                                <td><span class="fw-bold">{{ $num($sum['units']) }} units</span> <span class="small text-secondary">(lec + lab)</span></td>
                                 <td class="text-center fw-bold">{{ $num($sum['lec_units']) }}</td>
                                 <td class="text-center fw-bold">{{ $num($sum['lab_units']) }}</td>
                                 <td class="text-center fw-bold">{{ $sum['lec_hours'] }}</td>
