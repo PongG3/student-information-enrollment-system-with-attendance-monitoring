@@ -189,8 +189,19 @@ class ClassOfferingController extends Controller
             ->orderBy('class_code')
             ->get();
 
+        // Classes that meet today, so the teacher spots them at a glance: only inside the term's dates, and not on a
+        // day the calendar has no classes (a holiday or school event).
+        $today = today();
+        $noClassToday = \App\Models\SchoolActivity::noClassOn($today);
+        $meetsToday = $noClassToday ? collect() : $classes
+            ->filter(fn (ClassOffering $c) => $c->term && $today->between($c->term->start_date, $c->term->end_date))
+            ->mapWithKeys(fn (ClassOffering $c) => [$c->id => $c->meetings->where('day_of_week', $today->dayOfWeekIso)->sortBy('start_time')->first()])
+            ->filter();
+
         return view('classes.mine', [
             'classes' => $classes,
+            'meetsToday' => $meetsToday,
+            'noClassToday' => $noClassToday,
             'terms' => Term::with('academicYear')->orderByDesc('start_date')->get(),
             'termId' => $termId,
         ]);

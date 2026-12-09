@@ -15,6 +15,9 @@
         </div>
 
         <div class="live-results" data-live-region="results">
+        @if ($noClassToday && $classes->isNotEmpty())
+            <div class="today-note"><x-icon name="calendar" /> No classes today: {{ $noClassToday->title }}.</div>
+        @endif
         @if ($classes->isEmpty())
             <x-empty-state icon="classes" message="You have no classes in this term." />
         @else
@@ -23,7 +26,8 @@
                     <thead><tr><th scope="col">Class</th><th scope="col">Program &amp; year</th><th scope="col">Subject</th><th scope="col">Schedule</th><th scope="col">Enrolled</th><th scope="col">Status</th><th scope="col" class="text-end">Actions</th></tr></thead>
                     <tbody>
                         @foreach ($classes as $class)
-                            <tr>
+                            @php $todayMeeting = $meetsToday[$class->id] ?? null; @endphp
+                            <tr @class(['is-today' => $todayMeeting])>
                                 <td class="fw-semibold">{{ $class->class_code }}</td>
                                 {{-- The block taking the class: program, then year level and section. --}}
                                 <td>
@@ -36,7 +40,12 @@
                                     @endif
                                 </td>
                                 <td>{{ $class->subject->code }}<div class="text-secondary small">{{ $class->subject->title }}</div></td>
-                                <td class="small">{{ $class->scheduleSummary() }}</td>
+                                <td class="small">
+                                    @if ($todayMeeting)
+                                        <span class="today-tag">Today · {{ \App\Services\ScheduleChecker::time($todayMeeting->start_time) }}</span>
+                                    @endif
+                                    {{ $class->scheduleSummary() }}
+                                </td>
                                 <td>{{ $class->enrolled_count }} / {{ $class->capacity }}</td>
                                 <td><x-status-badge :value="$class->status" /></td>
                                 <td class="text-end text-nowrap">

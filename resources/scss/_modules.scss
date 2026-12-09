@@ -139,6 +139,17 @@
 .tally-info    { background: #e3eef8; color: $navy-light; }
 .card-sies.is-today { border-color: $teal-strong; box-shadow: 0 0 0 1px $teal-strong, $shadow-sm; }
 
+// ---- My Classes: the classes that meet today ----
+.table-sies > tbody > tr.is-today > td { background: rgba($teal, 0.1); }
+.table-sies > tbody > tr.is-today > td:first-child { box-shadow: inset 3px 0 0 $teal-strong; }
+.today-tag {
+    display: flex; align-items: center; gap: 0.35em; width: fit-content; white-space: nowrap;
+    margin-bottom: 0.35rem; padding: 0.2rem 0.6rem; border-radius: 999px; line-height: 1.2;
+    background: #d5f5ef; color: #0b6b5f; border: 1px solid #a9e5db; font-size: 0.72rem; font-weight: 600;
+}
+.today-tag::before { content: ""; width: 0.45em; height: 0.45em; border-radius: 50%; background: $teal-strong; }
+.today-note { display: flex; align-items: center; gap: 0.4rem; padding: 0.6rem 1.25rem; background: $surface-muted; border-bottom: 1px solid $border-soft; font-size: 0.85rem; color: $navy-light; }
+
 // ---- Class form: block (program + year + section) ----
 .block-picker { border: 1px solid $border; border-radius: $radius; background: $surface-muted; padding: 0.9rem 1rem 0.75rem; }
 .block-picker-title { font-size: 0.82rem; font-weight: 700; color: $navy; margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.5rem; }
