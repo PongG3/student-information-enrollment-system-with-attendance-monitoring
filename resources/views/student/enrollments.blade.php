@@ -38,9 +38,6 @@
                     </tbody>
                 </table>
             </div>
-            <div class="p-3 small text-secondary">
-                Pending: waiting for review · Approved: seat held, enrollment to be confirmed · Enrolled: you are officially in the class.
-            </div>
         @endif
     </div>
 </x-app-layout>
