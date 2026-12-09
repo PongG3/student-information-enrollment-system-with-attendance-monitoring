@@ -76,7 +76,8 @@ class ProgramCurriculumTest extends TestCase
             ->assertSeeInOrder(['FIRST YEAR', 'First Semester', 'GNED 02', 'Ethics', 'Second Semester', 'SECOND YEAR', 'THIRD YEAR', 'Mid-Year', 'COSC 199', 'FOURTH YEAR', 'COSC 200B'])
             ->assertSee('(1)')                                   // CvSU 101 is non-credit
             ->assertSee('3rd year standing')                     // Methods of Research
-            ->assertSee('COSC 55, DCIT 50, MATH 4')              // Intelligent Systems
+            ->assertSeeText('COSC 55, DCIT 50, MATH 4')          // Intelligent Systems
+            ->assertSee('<span class="prereq">MATH 4</span>', false)   // a code never splits across lines
             ->assertSee('1st sem / 1st year')->assertSee('Mid-year / 3rd year');
 
         $this->actingAs($this->makeUser('teacher'))->get(route('curriculum.show', $this->bscs))->assertForbidden();

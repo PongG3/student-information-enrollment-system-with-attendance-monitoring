@@ -344,7 +344,7 @@ a.is-busy:not(.btn)::before { margin-right: 0.45em; }   // buttons space it with
 // Printing a page (attendance sheet, class summary, a student record): content only, no menus or buttons.
 @media print {
     .sidebar, .topbar, .skip-link, .toast-container, .page-actions, .breadcrumb-bar, .status-tabs,
-    .form-actionbar, .bulk-bar, .filter-bar, .pagination-bar nav, .btn, .btn-close, .modal, .dropdown { display: none !important; }
+    .form-actionbar, .bulk-bar, .filter-bar, .pagination-bar nav, .btn, .btn-close, .modal, .dropdown, .page-crumbs { display: none !important; }
     .app-shell, .app-main, .app-content { display: block !important; margin: 0 !important; padding: 0 !important; width: 100% !important; }
     body { background: #fff !important; }
     .card-sies, .stat-card { box-shadow: none !important; border-color: #bbb !important; break-inside: avoid; }

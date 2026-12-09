@@ -435,9 +435,9 @@
 .curriculum-table > :not(caption) > * > * { padding: 0.3rem 0.6rem; }
 .curriculum-table thead th { font-size: 0.62rem; padding-top: 0.35rem; padding-bottom: 0.35rem; }
 .curriculum-table td:first-child { white-space: nowrap; }
-.curriculum-table .curriculum-title { min-width: 15rem; }   // no one-word lines in narrow windows
+.curriculum-table .curriculum-title { min-width: 15rem; }
+.curriculum-table .prereq { white-space: nowrap; }   // "MATH 3" never splits across lines   // no one-word lines in narrow windows
 .curriculum-year-block { margin-bottom: 1.25rem; }
-.curriculum-block { height: 100%; }
 .curriculum-block .card-header-sies { padding: 0.45rem 1rem; }
 .curriculum-year { margin: 0.25rem 0 0.5rem; }
 .btn-xs-sies { --bs-btn-padding-y: 0.1rem; --bs-btn-padding-x: 0.45rem; --bs-btn-font-size: 0.7rem; --bs-btn-border-radius: #{$radius-sm}; }
@@ -459,6 +459,12 @@
     .print-only { display: block; }
     .no-print { display: none !important; }
     .curriculum-print-head { text-align: center; margin-bottom: 0.75rem; }
+    .curriculum-print-head .school { font-size: 1rem; font-weight: 800; color: $navy; }
+    .app-content:has(.curriculum-print-head) .page-header { display: none; }   // the print head names the program
+    .curriculum-year-block + .curriculum-year-block { break-before: page; }   // one year per page
+    .curriculum-year { break-after: avoid; }
+    .curriculum-summary { margin-top: 1rem; }
+    .curriculum-summary .curriculum-summary-table td { padding: 0.3rem 1rem; font-size: 0.8rem; }   // fits under the last year
     .curriculum-block { break-inside: avoid; box-shadow: none; }
     .curriculum-table { font-size: 0.75rem; }
     .print-only-cell { display: table-cell; }

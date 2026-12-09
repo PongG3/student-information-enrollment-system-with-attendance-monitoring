@@ -20,6 +20,9 @@
     </x-slot:actions>
 
     <div class="print-only curriculum-print-head">
+        @if (\App\Support\SchoolBranding::hasRealName())
+            <div class="school">{{ \App\Support\SchoolBranding::name() }}</div>
+        @endif
         <div class="fw-bold">{{ $program->name }} ({{ $program->code }})</div>
         <div class="small">Curriculum</div>
     </div>
@@ -110,7 +113,7 @@
                                 @php
                                     $v = $subject->entry;
                                     $standing = $v['standing_year'] ? \App\Models\Subject::ordinal((int) $v['standing_year']) . ' year standing' : null;
-                                    $needs = $subject->entryPrerequisites->push($standing)->filter()->implode(', ');
+                                    $needs = $subject->entryPrerequisites->push($standing)->filter()->map(fn ($p) => '<span class="prereq">' . e($p) . '</span>')->implode(', ');
                                     $wrap = fn ($x) => $subject->is_credit ? $x : '(' . $x . ')';
                                 @endphp
                                 <tr>
@@ -123,7 +126,7 @@
                                     <td class="text-center">{{ $v['lab_units'] ? $num($v['lab_units']) : '' }}</td>
                                     <td class="text-center">{{ $v['lec_hours'] ? $wrap($v['lec_hours']) : '' }}</td>
                                     <td class="text-center">{{ $v['lab_hours'] ?: '' }}</td>
-                                    <td class="small">{{ $needs ?: 'None' }}</td>
+                                    <td class="small">{!! $needs ?: 'None' !!}</td>
                                     {{-- The sheet's "Sem/Yr taken" column: on paper only (the page already groups by semester). --}}
                                     <td class="small text-nowrap print-only-cell">
                                         @if ($semester === 3)
