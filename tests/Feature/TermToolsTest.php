@@ -192,7 +192,7 @@ class TermToolsTest extends TestCase
         $class = $this->makeClass($this->second, Subject::create(['code' => 'CS101', 'title' => 'Programming 1', 'units' => 3]), $this->teacher, '202620001');
         Enrollment::create(['student_id' => $this->ana->id, 'class_offering_id' => $class->id, 'status' => 'enrolled', 'requested_at' => now(), 'enrolled_at' => now()]);
 
-        $this->actingAs($this->teacher)->get(route('classes.show', $class))->assertSee('Print class list (PDF)');
+        $this->actingAs($this->teacher)->get(route('classes.show', $class))->assertSee('Class list')->assertSee(route('classes.roster', $class), false);
         $this->actingAs($this->teacher)->get(route('classes.roster', $class))->assertOk()->assertHeader('content-type', 'application/pdf');
         $this->actingAs($this->registrar)->get(route('classes.roster', $class))->assertOk();
         $this->actingAs($this->otherTeacher)->get(route('classes.roster', $class))->assertForbidden();

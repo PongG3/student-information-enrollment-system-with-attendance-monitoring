@@ -8,7 +8,7 @@ use App\Models\Enrollment;
 use App\Services\ScheduleChecker;
 use App\Support\AuditLogger;
 use App\Support\SchoolBranding;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\PdfDocument;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
@@ -32,7 +32,7 @@ class ClassRosterController extends Controller
 
         AuditLogger::log('class.roster_printed', $classOffering, "Printed the class list of {$classOffering->class_code} ({$students->count()} students)");
 
-        return Pdf::loadView('classes.roster-pdf', [
+        return PdfDocument::respond(request(), 'classes.roster-pdf', [
             'class' => $classOffering,
             'students' => $students,
             'schedule' => $meetings->map(fn (ClassMeeting $m) => ClassMeeting::DAYS[$m->day_of_week] . ' ' . ScheduleChecker::time($m->start_time) . '–' . ScheduleChecker::time($m->end_time) . ($m->room ? ' · ' . $m->room : ''))->all(),
@@ -41,6 +41,6 @@ class ClassRosterController extends Controller
             'logo' => SchoolBranding::logoDataUri(),
             'generatedAt' => now(),
             'generatedBy' => $request->user()->name,
-        ])->setPaper('a4')->download('class-list-' . $classOffering->class_code . '.pdf');
+        ], 'class-list-' . $classOffering->class_code . '.pdf');
     }
 }

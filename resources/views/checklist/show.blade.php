@@ -7,9 +7,7 @@
     :back="$isStaff ? route('students.show', ['student' => $student, 'tab' => 'enrollments']) : null" back-label="Back to student">
     @if ($years->isNotEmpty())
         <x-slot:actions>
-            <a href="{{ $isStaff ? route('students.checklist.pdf', $student) : route('student.checklist.pdf') }}" data-download class="btn btn-outline-secondary">
-                <x-icon name="download" :size="16" /> Checklist (PDF)
-            </a>
+            <x-export-menu title="Curriculum checklist" :pdf="$isStaff ? route('students.checklist.pdf', $student) : route('student.checklist.pdf')" />
         </x-slot:actions>
     @endif
 

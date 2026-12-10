@@ -9,7 +9,7 @@ use App\Models\Student;
 use App\Models\StudentRequirement;
 use App\Support\AuditLogger;
 use App\Support\SchoolBranding;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\PdfDocument;
 use Illuminate\Http\Request;
 
 /**
@@ -53,7 +53,6 @@ class PersonalDataController extends Controller
 
         AuditLogger::log('student.data_exported', $student, "Personal data of {$student->full_name} ({$student->student_number}) exported by {$request->user()->name}");
 
-        return Pdf::loadView('privacy.personal-data', $data)->setPaper('a4')
-            ->download('personal-data-' . $student->student_number . '.pdf');
+        return PdfDocument::respond(request(), 'privacy.personal-data', $data, 'personal-data-' . $student->student_number . '.pdf');
     }
 }

@@ -1,8 +1,6 @@
 <x-app-layout title="My Profile" subtitle="Your record at the registrar's office. You can update your contact details and send a new photo; ask the registrar to correct anything else.">
     <x-slot:actions>
-        <a href="{{ route('student.personal-data') }}" data-download class="btn btn-outline-secondary" title="Everything the school holds about you, as a PDF">
-            <x-icon name="file" :size="16" /> Download my data
-        </a>
+        <x-export-menu title="My data · everything the school holds" :pdf="route('student.personal-data')" />
     </x-slot:actions>
     @php
         // Groups: [heading, locked by the registrar?, [[label, value, full width], ...]]

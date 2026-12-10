@@ -13,9 +13,7 @@
                         @endforeach
                     </select>
                 </form>
-                <a href="{{ route('student.fees.statement', ['term' => $account['term']->id]) }}" data-download class="btn btn-outline-secondary btn-sm-sies">
-                    <x-icon name="download" :size="14" /> Statement of account (PDF)
-                </a>
+                <x-export-menu small title="Statement of account" :pdf="route('student.fees.statement', ['term' => $account['term']->id])" />
             </div>
         </div>
 

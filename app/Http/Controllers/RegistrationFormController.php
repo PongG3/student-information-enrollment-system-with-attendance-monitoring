@@ -9,7 +9,7 @@ use App\Models\Term;
 use App\Services\ScheduleChecker;
 use App\Support\AuditLogger;
 use App\Support\SchoolBranding;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\PdfDocument;
 use Illuminate\Http\Request;
 
 /**
@@ -111,8 +111,7 @@ class RegistrationFormController extends Controller
         AuditLogger::log('student.registration_form', $student,
             "Registration form of {$student->full_name} ({$student->student_number}) for {$term->name} · {$term->academicYear->name} printed by {$request->user()->name}");
 
-        return Pdf::loadView('registration.form', $data)->setPaper('a4')
-            ->download('registration-form-' . $student->student_number . '-' . str($term->academicYear->name . ' ' . $term->name)->slug() . '.pdf');
+        return PdfDocument::respond(request(), 'registration.form', $data, 'registration-form-' . $student->student_number . '-' . str($term->academicYear->name . ' ' . $term->name)->slug() . '.pdf');
     }
 
     /** "1st Semester" → FIRST, "2nd Semester" → SECOND, "Mid-Year" / "Summer" → MID-YEAR; otherwise the name. */

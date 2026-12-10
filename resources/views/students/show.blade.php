@@ -21,30 +21,15 @@
             <a href="{{ route('students.checklist', $student) }}" class="btn btn-outline-secondary" title="Progress through the program's curriculum">
                 <x-icon name="layers" :size="16" /> Checklist
             </a>
-            <a href="{{ route('students.personal-data', $student) }}" data-download class="btn btn-outline-secondary" title="Everything held about this student, for a data privacy request">
-                <x-icon name="file" :size="16" /> Personal data (PDF)
-            </a>
-            {{-- Registration form (PDF) of a term with officially enrolled classes: one button, or a list when there are several terms. --}}
+            {{-- Documents: personal data, and the registration form of each term with officially enrolled classes. --}}
             @php
                 $formTerms = $enrollments->where('status', 'enrolled')->map(fn ($e) => $e->classOffering->term)->unique('id')->sortByDesc('start_date')->values();
+                $documentSections = [['title' => 'Personal data', 'pdf' => route('students.personal-data', $student)]];
+                foreach ($formTerms as $formTerm) {
+                    $documentSections[] = ['title' => 'Registration form · ' . $formTerm->name . ' · ' . $formTerm->academicYear->name, 'pdf' => route('students.registration-form', [$student, 'term' => $formTerm->id])];
+                }
             @endphp
-            @if ($formTerms->count() === 1)
-                <a href="{{ route('students.registration-form', [$student, 'term' => $formTerms->first()->id]) }}" data-download class="btn btn-outline-secondary"
-                   title="{{ $formTerms->first()->name }} · {{ $formTerms->first()->academicYear->name }}">
-                    <x-icon name="download" :size="16" /> Registration form
-                </a>
-            @elseif ($formTerms->count() > 1)
-                <div class="dropdown">
-                    <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                        <x-icon name="download" :size="16" /> Registration form
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                        @foreach ($formTerms as $formTerm)
-                            <li><a class="dropdown-item" data-download href="{{ route('students.registration-form', [$student, 'term' => $formTerm->id]) }}">{{ $formTerm->name }} · {{ $formTerm->academicYear->name }}</a></li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
+            <x-export-menu :sections="$documentSections" />
             <a href="{{ route('students.edit', $student) }}" data-dialog data-dialog-size="xl" class="btn btn-outline-secondary">Edit</a>
             @if ($student->status === 'active')
                 <a href="{{ route('enrollments.create', ['student' => $student->id]) }}" data-dialog data-dialog-size="xl" class="btn btn-navy"><x-icon name="plus" :size="16" /> Add enrollment</a>
@@ -273,24 +258,16 @@
                                 Cancel all open classes ({{ $openClasses->count() }})
                             </button>
                         @endif
-                        @if ($enrollments->contains(fn ($e) => $e->status === 'enrolled' && $e->hasOfficialGrade()))
-                            <a href="{{ route('students.grades-report', $student) }}" data-download class="btn btn-outline-secondary btn-sm-sies {{ $openClasses->isEmpty() ? 'ms-auto' : '' }}">
-                                <x-icon name="file" :size="14" /> Report of grades
-                            </a>
-                        @endif
-                        @if ($corTerms->isNotEmpty())
-                            <div class="dropdown">
-                                <button type="button" class="btn btn-outline-secondary btn-sm-sies dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                                    <x-icon name="file" :size="14" /> Registration form
-                                </button>
-                                <ul class="dropdown-menu dropdown-menu-end">
-                                    <li><h3 class="dropdown-header">Certificate of Registration (PDF)</h3></li>
-                                    @foreach ($corTerms as $corTerm)
-                                        <li><a class="dropdown-item" data-download href="{{ route('students.registration-form', [$student, 'term' => $corTerm->id]) }}">{{ $corTerm->name }} · {{ $corTerm->academicYear->name }}</a></li>
-                                    @endforeach
-                                </ul>
-                            </div>
-                        @endif
+                        @php
+                            $enrollmentDocs = [];
+                            if ($enrollments->contains(fn ($e) => $e->status === 'enrolled' && $e->hasOfficialGrade())) {
+                                $enrollmentDocs[] = ['title' => 'Report of grades', 'pdf' => route('students.grades-report', $student)];
+                            }
+                            foreach ($corTerms as $corTerm) {
+                                $enrollmentDocs[] = ['title' => 'Registration form · ' . $corTerm->name . ' · ' . $corTerm->academicYear->name, 'pdf' => route('students.registration-form', [$student, 'term' => $corTerm->id])];
+                            }
+                        @endphp
+                        <x-export-menu small :class="$openClasses->isEmpty() ? 'ms-auto' : ''" :sections="$enrollmentDocs" />
                     </div>
                     @if ($enrollments->isEmpty())
                         <x-empty-state icon="clipboard" message="This student has not requested any class yet.">

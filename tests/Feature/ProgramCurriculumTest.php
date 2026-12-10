@@ -71,7 +71,7 @@ class ProgramCurriculumTest extends TestCase
     public function test_the_curriculum_downloads_as_a_pdf(): void
     {
         // No subjects yet: nothing to download, so no button.
-        $this->actingAs($this->registrar)->get(route('curriculum.show', $this->bscs))->assertOk()->assertDontSee('Curriculum (PDF)');
+        $this->actingAs($this->registrar)->get(route('curriculum.show', $this->bscs))->assertOk()->assertDontSee(route('curriculum.pdf', $this->bscs));
 
         // A small curriculum keeps the PDF quick to render in the test run.
         foreach ([['CS 1', 'Intro to Computing', 1], ['CS 2', 'Programming', 2]] as [$code, $title, $semester]) {
@@ -79,7 +79,7 @@ class ProgramCurriculumTest extends TestCase
             $this->bscs->subjects()->attach($subject->id, ['year_level' => 1, 'semester' => $semester]);
         }
         $this->actingAs($this->registrar)->get(route('curriculum.show', $this->bscs))->assertOk()
-            ->assertSee(route('curriculum.pdf', $this->bscs))->assertSee('Curriculum (PDF)');
+            ->assertSee(route('curriculum.pdf', $this->bscs))->assertSee('Export');
 
         $pdf = $this->actingAs($this->registrar)->get(route('curriculum.pdf', $this->bscs))->assertOk();
         $this->assertSame('application/pdf', $pdf->headers->get('content-type'));
@@ -87,12 +87,12 @@ class ProgramCurriculumTest extends TestCase
         $this->assertStringStartsWith('%PDF', $pdf->getContent());
 
         // Print opens the same document in the browser, so the paper matches the PDF.
-        $this->actingAs($this->registrar)->get(route('curriculum.show', $this->bscs))->assertSee(route('curriculum.print', $this->bscs));
-        $this->actingAs($this->registrar)->get(route('curriculum.print', $this->bscs))->assertOk()
+        $this->actingAs($this->registrar)->get(route('curriculum.show', $this->bscs))->assertSee(route('curriculum.pdf', $this->bscs) . '?print=1', false);
+        $this->actingAs($this->registrar)->get(route('curriculum.pdf', [$this->bscs, 'print' => 1]))->assertOk()
             ->assertSee('CAMPUS PORTAL')->assertSee('CS 1')->assertSee('window.print', false);
 
         $this->actingAs($this->makeUser('teacher'))->get(route('curriculum.pdf', $this->bscs))->assertForbidden();
-        $this->actingAs($this->makeUser('teacher'))->get(route('curriculum.print', $this->bscs))->assertForbidden();
+        $this->actingAs($this->makeUser('teacher'))->get(route('curriculum.pdf', [$this->bscs, 'print' => 1]))->assertForbidden();
     }
 
     public function test_the_curriculum_page_is_laid_out_year_by_year(): void

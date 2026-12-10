@@ -6,7 +6,7 @@ use App\Models\Student;
 use App\Models\Term;
 use App\Services\Assessment;
 use App\Support\AuditLogger;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\PdfDocument;
 use Illuminate\Http\Request;
 
 /**
@@ -52,12 +52,12 @@ class StatementController extends Controller
 
         AuditLogger::log('student.statement', $student, "Statement of account of {$student->full_name} ({$student->student_number}) for {$term->name} · {$term->academicYear->name} printed by {$request->user()->name}");
 
-        return Pdf::loadView('fees.statement-pdf', [
+        return PdfDocument::respond(request(), 'fees.statement-pdf', [
             'student' => $student,
             'account' => Assessment::for($student, $term),
             'copy' => $request->user()->role === 'student' ? 'Student copy' : 'Registrar copy',
             'generatedAt' => now(),
             'generatedBy' => $request->user()->name,
-        ])->setPaper('a4')->download('statement-of-account-' . $student->student_number . '-' . str($term->academicYear->name . ' ' . $term->name)->slug() . '.pdf');
+        ], 'statement-of-account-' . $student->student_number . '-' . str($term->academicYear->name . ' ' . $term->name)->slug() . '.pdf');
     }
 }

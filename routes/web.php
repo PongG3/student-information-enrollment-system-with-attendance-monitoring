@@ -170,7 +170,6 @@ Route::post('attendance/sheet', [AttendanceController::class, 'save'])
 Route::middleware(['auth', 'role:admin,registrar'])->group(function () {
     Route::get('programs/{program}/curriculum', [\App\Http\Controllers\CurriculumController::class, 'show'])->name('curriculum.show');
     Route::get('programs/{program}/curriculum/pdf', [\App\Http\Controllers\CurriculumController::class, 'pdf'])->name('curriculum.pdf');
-    Route::get('programs/{program}/curriculum/print', [\App\Http\Controllers\CurriculumController::class, 'print'])->name('curriculum.print');
     Route::post('programs/{program}/curriculum', [\App\Http\Controllers\CurriculumController::class, 'store'])->name('curriculum.store');
     Route::put('programs/{program}/curriculum/{subject}', [\App\Http\Controllers\CurriculumController::class, 'update'])->name('curriculum.update');
     Route::delete('programs/{program}/curriculum/{subject}', [\App\Http\Controllers\CurriculumController::class, 'destroy'])->name('curriculum.destroy');

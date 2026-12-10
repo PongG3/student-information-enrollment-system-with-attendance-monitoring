@@ -6,7 +6,7 @@ use App\Models\Student;
 use App\Services\CurriculumChecklist;
 use App\Services\StudentGrades;
 use App\Support\AuditLogger;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\PdfDocument;
 use Illuminate\Http\Request;
 
 /**
@@ -60,12 +60,12 @@ class CurriculumChecklistController extends Controller
 
         AuditLogger::log('student.checklist', $student, "Curriculum checklist of {$student->full_name} ({$student->student_number}) printed by {$request->user()->name}");
 
-        return Pdf::loadView('checklist.pdf', $data + [
+        return PdfDocument::respond(request(), 'checklist.pdf', $data + [
             'student' => $student,
             'gwa' => StudentGrades::totals(StudentGrades::terms($student)->flatMap(fn ($t) => $t['rows']))['gwa'],
             'copy' => $request->user()->role === 'student' ? 'Student copy' : 'Registrar copy',
             'generatedAt' => now(),
             'generatedBy' => $request->user()->name,
-        ])->setPaper('a4')->download('curriculum-checklist-' . $student->student_number . '.pdf');
+        ], 'curriculum-checklist-' . $student->student_number . '.pdf');
     }
 }

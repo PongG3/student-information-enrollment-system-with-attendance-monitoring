@@ -162,5 +162,7 @@
         pending or approved requests are not included. Fees are as of the printing date; half is due by the midterm due date and the rest by the finals due date. Validated in the system, so no signature from the Registrar is needed.
         Printed {{ $generatedAt->format('F j, Y g:i A') }} by {{ $generatedBy }}.
     </div>
+
+    @include('pdf._print')
 </body>
 </html>

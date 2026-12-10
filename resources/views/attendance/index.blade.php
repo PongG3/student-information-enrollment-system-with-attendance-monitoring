@@ -14,23 +14,23 @@
 
     <x-slot:actions>
         {{-- Refreshed by the live filter: the export links follow the chosen class and dates. --}}
-        <div class="dropdown" data-live-region="export">
-            <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                <x-icon name="file" :size="16" /> Export
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end">
-                <li><h3 class="dropdown-header">Class summary · {{ $oneDay ? $from->format('M j') : $from->format('M j') . '–' . $to->format('M j') }}</h3></li>
-                <li><a class="dropdown-item" data-download href="{{ route('reports.pdf', ['class-summary'] + $reportQuery) }}">PDF</a></li>
-                <li><a class="dropdown-item" data-download href="{{ route('reports.excel', ['class-summary'] + $reportQuery) }}">Excel</a></li>
-                <li><a class="dropdown-item" target="_blank" href="{{ route('reports.print', ['class-summary'] + $reportQuery) }}">Print</a></li>
-                @if ($oneDay)
-                    <li><hr class="dropdown-divider"></li>
-                    <li><h3 class="dropdown-header">Daily report · every student, {{ $from->format('M j') }}</h3></li>
-                    <li><a class="dropdown-item" data-download href="{{ route('reports.pdf', ['attendance-daily'] + $dailyQuery) }}">PDF</a></li>
-                    <li><a class="dropdown-item" data-download href="{{ route('reports.excel', ['attendance-daily'] + $dailyQuery) }}">Excel</a></li>
-                @endif
-            </ul>
-        </div>
+        @php
+            $exportSections = [[
+                'title' => 'Class summary · ' . ($oneDay ? $from->format('M j') : $from->format('M j') . '–' . $to->format('M j')),
+                'pdf' => route('reports.pdf', ['class-summary'] + $reportQuery),
+                'excel' => route('reports.excel', ['class-summary'] + $reportQuery),
+                'print' => route('reports.print', ['class-summary'] + $reportQuery),
+            ]];
+            if ($oneDay) {
+                $exportSections[] = [
+                    'title' => 'Daily report · every student, ' . $from->format('M j'),
+                    'pdf' => route('reports.pdf', ['attendance-daily'] + $dailyQuery),
+                    'excel' => route('reports.excel', ['attendance-daily'] + $dailyQuery),
+                    'print' => route('reports.print', ['attendance-daily'] + $dailyQuery),
+                ];
+            }
+        @endphp
+        <x-export-menu data-live-region="export" :sections="$exportSections" />
     </x-slot:actions>
 
     @if ($take)

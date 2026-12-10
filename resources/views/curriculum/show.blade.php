@@ -14,8 +14,7 @@
             </ul>
         </div>
         @if ($years->isNotEmpty())
-            <a href="{{ route('curriculum.print', $program) }}" target="_blank" class="btn btn-outline-secondary"><x-icon name="file" :size="16" /> Print</a>
-            <a href="{{ route('curriculum.pdf', $program) }}" data-download class="btn btn-outline-secondary"><x-icon name="download" :size="16" /> Curriculum (PDF)</a>
+            <x-export-menu :title="$program->code . ' curriculum'" :pdf="route('curriculum.pdf', $program)" />
         @endif
         @if ($canEdit)
             <button type="button" class="btn btn-navy" data-bs-toggle="modal" data-bs-target="#placeModal"><x-icon name="plus" :size="16" /> Add subject</button>

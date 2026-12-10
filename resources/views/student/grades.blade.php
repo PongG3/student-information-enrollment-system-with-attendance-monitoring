@@ -25,9 +25,7 @@
                         @endforeach
                     </select>
                 </form>
-                <a href="{{ route('student.grades.report', array_filter(['term' => $termId])) }}" data-download class="btn btn-outline-secondary btn-sm-sies">
-                    <x-icon name="download" :size="14" /> Report of grades (PDF)
-                </a>
+                <x-export-menu small title="Report of grades" :pdf="route('student.grades.report', array_filter(['term' => $termId]))" />
             </div>
         </div>
 

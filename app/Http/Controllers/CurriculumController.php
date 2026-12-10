@@ -35,26 +35,15 @@ class CurriculumController extends Controller
         ]);
     }
 
-    /** The curriculum as a PDF in the portal's look. */
+    /** The curriculum as a PDF in the portal's look (or, with ?print=1, opened for printing). */
     public function pdf(Request $request, Program $program)
     {
         $data = $this->document($request, $program);
         if (! $data) {
-            return back()->with('error', "The {$program->code} curriculum has no subjects yet, so there is nothing to download.");
+            return back()->with('error', "The {$program->code} curriculum has no subjects yet, so there is nothing to export.");
         }
 
-        return \Barryvdh\DomPDF\Facade\Pdf::loadView('curriculum.pdf', $data)->setPaper('a4')->download('curriculum-' . strtolower($program->code) . '.pdf');
-    }
-
-    /** The same document printed from the browser, so the paper matches the downloaded PDF. */
-    public function print(Request $request, Program $program)
-    {
-        $data = $this->document($request, $program);
-        if (! $data) {
-            return back()->with('error', "The {$program->code} curriculum has no subjects yet, so there is nothing to print.");
-        }
-
-        return view('curriculum.pdf', $data + ['forPrint' => true]);
+        return \App\Support\PdfDocument::respond($request, 'curriculum.pdf', $data, 'curriculum-' . strtolower($program->code) . '.pdf');
     }
 
     private function document(Request $request, Program $program): ?array

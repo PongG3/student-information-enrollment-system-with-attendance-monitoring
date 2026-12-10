@@ -132,7 +132,11 @@ class RegistrationAndPrerequisitesTest extends TestCase
         $response->assertOk()->assertHeader('content-type', 'application/pdf');
         $this->assertStringContainsString('registration-form-2026-0001', $response->headers->get('content-disposition'));
 
-        $this->actingAs($this->anaUser)->get(route('student.schedule'))->assertSee('Registration form (PDF)');
+        $this->actingAs($this->anaUser)->get(route('student.schedule'))->assertSee('Registration form')->assertSee(route('student.registration-form', ['term' => $this->second->id]) . '&amp;print=1', false);
+
+        // Print: the same form opened in the browser (the PDF's own template), not a download.
+        $this->actingAs($this->anaUser)->get(route('student.registration-form', ['term' => $this->second->id, 'print' => 1]))->assertOk()
+            ->assertHeader('content-type', 'text/html; charset=utf-8')->assertSee('window.print', false)->assertSee('2026-0001');
         $this->assertDatabaseHas('audit_logs', ['action' => 'student.registration_form']);
     }
 

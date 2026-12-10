@@ -16,9 +16,7 @@
             <button type="button" class="btn btn-navy btn-sm-sies" data-bs-toggle="modal" data-bs-target="#paymentModal"><x-icon name="plus" :size="14" /> Record payment</button>
             <button type="button" class="btn btn-outline-secondary btn-sm-sies" data-bs-toggle="modal" data-bs-target="#adjustModal">Discount or charge</button>
         @endunless
-        <a href="{{ route('students.statement', ['student' => $student, 'term' => $termId]) }}" data-download class="btn btn-outline-secondary btn-sm-sies">
-            <x-icon name="download" :size="14" /> Statement of account (PDF)
-        </a>
+        <x-export-menu small title="Statement of account" :pdf="route('students.statement', ['student' => $student, 'term' => $termId])" />
     </div>
 
     @include('fees._account', ['account' => $account, 'manage' => true])

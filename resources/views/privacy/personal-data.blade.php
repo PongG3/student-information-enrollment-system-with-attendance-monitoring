@@ -132,5 +132,7 @@
         office{{ \App\Support\PrivacyContact::line() ? ' or the Data Protection Officer: ' . \App\Support\PrivacyContact::line() : '' }}.<br>
         Prepared {{ $generatedAt->format('F j, Y g:i A') }} by {{ $generatedBy }}.
     </div>
+
+    @include('pdf._print')
 </body>
 </html>

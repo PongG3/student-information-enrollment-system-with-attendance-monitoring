@@ -6,7 +6,7 @@ use App\Models\Student;
 use App\Models\Term;
 use App\Services\StudentGrades;
 use App\Support\AuditLogger;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\PdfDocument;
 use Illuminate\Http\Request;
 
 /**
@@ -77,7 +77,6 @@ class GradeReportController extends Controller
         $scope = $term ? "{$term->name} · {$term->academicYear->name}" : 'all terms';
         AuditLogger::log('student.grade_report', $student, "Report of grades of {$student->full_name} ({$student->student_number}) for {$scope} printed by {$request->user()->name}");
 
-        return Pdf::loadView('grades.report-pdf', $data)->setPaper('a4')
-            ->download('report-of-grades-' . $student->student_number . '-' . str($term ? $term->academicYear->name . ' ' . $term->name : 'all-terms')->slug() . '.pdf');
+        return PdfDocument::respond(request(), 'grades.report-pdf', $data, 'report-of-grades-' . $student->student_number . '-' . str($term ? $term->academicYear->name . ' ' . $term->name : 'all-terms')->slug() . '.pdf');
     }
 }
