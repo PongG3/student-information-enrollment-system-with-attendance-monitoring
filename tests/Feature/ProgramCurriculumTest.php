@@ -68,6 +68,33 @@ class ProgramCurriculumTest extends TestCase
         $this->assertTrue(Subject::where('code', 'COSC 50')->first()->isMajor());
     }
 
+    public function test_the_curriculum_downloads_as_a_pdf(): void
+    {
+        // No subjects yet: nothing to download, so no button.
+        $this->actingAs($this->registrar)->get(route('curriculum.show', $this->bscs))->assertOk()->assertDontSee('Curriculum (PDF)');
+
+        // A small curriculum keeps the PDF quick to render in the test run.
+        foreach ([['CS 1', 'Intro to Computing', 1], ['CS 2', 'Programming', 2]] as [$code, $title, $semester]) {
+            $subject = Subject::create(['code' => $code, 'title' => $title, 'units' => 3, 'lec_units' => 3, 'lab_units' => 0]);
+            $this->bscs->subjects()->attach($subject->id, ['year_level' => 1, 'semester' => $semester]);
+        }
+        $this->actingAs($this->registrar)->get(route('curriculum.show', $this->bscs))->assertOk()
+            ->assertSee(route('curriculum.pdf', $this->bscs))->assertSee('Curriculum (PDF)');
+
+        $pdf = $this->actingAs($this->registrar)->get(route('curriculum.pdf', $this->bscs))->assertOk();
+        $this->assertSame('application/pdf', $pdf->headers->get('content-type'));
+        $this->assertStringContainsString('curriculum-bscs.pdf', $pdf->headers->get('content-disposition'));
+        $this->assertStringStartsWith('%PDF', $pdf->getContent());
+
+        // Print opens the same document in the browser, so the paper matches the PDF.
+        $this->actingAs($this->registrar)->get(route('curriculum.show', $this->bscs))->assertSee(route('curriculum.print', $this->bscs));
+        $this->actingAs($this->registrar)->get(route('curriculum.print', $this->bscs))->assertOk()
+            ->assertSee('CAMPUS PORTAL')->assertSee('CS 1')->assertSee('window.print', false);
+
+        $this->actingAs($this->makeUser('teacher'))->get(route('curriculum.pdf', $this->bscs))->assertForbidden();
+        $this->actingAs($this->makeUser('teacher'))->get(route('curriculum.print', $this->bscs))->assertForbidden();
+    }
+
     public function test_the_curriculum_page_is_laid_out_year_by_year(): void
     {
         $this->seed(BscsCurriculumSeeder::class);

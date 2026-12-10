@@ -19,6 +19,64 @@ class CurriculumController extends Controller
 {
     public function show(Program $program)
     {
+        ['subjects' => $subjects, 'years' => $years] = $this->laidOut($program);
+
+        return view('curriculum.show', [
+            'program' => $program,
+            'years' => $years,
+            'total' => self::totals($subjects),
+            // Only subjects placed in a year and semester count toward the summary.
+            'summary' => self::summary($subjects->filter(fn ($s) => $s->pivot->year_level && $s->pivot->semester)),
+            'count' => $subjects->count(),
+            'inCurriculum' => $subjects->sortBy('code')->values(),
+            'available' => Subject::where('is_active', true)->whereNotIn('id', $subjects->pluck('id'))->orderBy('code')->get(['id', 'code', 'title', 'category']),
+            'programs' => Program::orderBy('code')->get(['id', 'code', 'name']),
+            'canEdit' => in_array(auth()->user()->role, ['admin', 'registrar'], true),
+        ]);
+    }
+
+    /** The curriculum as a PDF in the portal's look. */
+    public function pdf(Request $request, Program $program)
+    {
+        $data = $this->document($request, $program);
+        if (! $data) {
+            return back()->with('error', "The {$program->code} curriculum has no subjects yet, so there is nothing to download.");
+        }
+
+        return \Barryvdh\DomPDF\Facade\Pdf::loadView('curriculum.pdf', $data)->setPaper('a4')->download('curriculum-' . strtolower($program->code) . '.pdf');
+    }
+
+    /** The same document printed from the browser, so the paper matches the downloaded PDF. */
+    public function print(Request $request, Program $program)
+    {
+        $data = $this->document($request, $program);
+        if (! $data) {
+            return back()->with('error', "The {$program->code} curriculum has no subjects yet, so there is nothing to print.");
+        }
+
+        return view('curriculum.pdf', $data + ['forPrint' => true]);
+    }
+
+    private function document(Request $request, Program $program): ?array
+    {
+        ['subjects' => $subjects, 'years' => $years] = $this->laidOut($program);
+        if ($subjects->isEmpty()) {
+            return null;
+        }
+
+        return [
+            'program' => $program,
+            'years' => $years,
+            'summary' => self::summary($subjects->filter(fn ($s) => $s->pivot->year_level && $s->pivot->semester)),
+            'count' => $subjects->count(),
+            'generatedAt' => now(),
+            'generatedBy' => $request->user()->name,
+        ];
+    }
+
+    /** The program's subjects as they stand in its curriculum, and grouped year → semester in the sheet's order. */
+    private function laidOut(Program $program): array
+    {
         $subjects = $program->subjects()->with('prerequisites:id,code')->get();
 
         // Each subject as it stands in this curriculum: its units, hours, standing, group and prerequisites
@@ -36,18 +94,7 @@ class CurriculumController extends Controller
             ->groupBy(fn ($s) => $s->pivot->year_level ?? 0)
             ->map(fn (Collection $inYear) => $inYear->groupBy(fn ($s) => $s->pivot->semester ?? 0));
 
-        return view('curriculum.show', [
-            'program' => $program,
-            'years' => $years,
-            'total' => self::totals($subjects),
-            // Only subjects placed in a year and semester count toward the summary.
-            'summary' => self::summary($subjects->filter(fn ($s) => $s->pivot->year_level && $s->pivot->semester)),
-            'count' => $subjects->count(),
-            'inCurriculum' => $subjects->sortBy('code')->values(),
-            'available' => Subject::where('is_active', true)->whereNotIn('id', $subjects->pluck('id'))->orderBy('code')->get(['id', 'code', 'title', 'category']),
-            'programs' => Program::orderBy('code')->get(['id', 'code', 'name']),
-            'canEdit' => in_array(auth()->user()->role, ['admin', 'registrar'], true),
-        ]);
+        return ['subjects' => $subjects, 'years' => $years];
     }
 
     /**

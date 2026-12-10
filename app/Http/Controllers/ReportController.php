@@ -52,7 +52,8 @@ class ReportController extends Controller
     {
         $report = $this->prepare($request, $slug, 'printed');
 
-        return view('reports.print', $this->documentData($request, $report));
+        // The PDF's own template, printed from the browser: the paper matches the downloaded PDF.
+        return view('reports.pdf', $this->documentData($request, $report) + ['forPrint' => true, 'printOrientation' => $report->orientation]);
     }
 
     public function pdf(Request $request, string $slug)

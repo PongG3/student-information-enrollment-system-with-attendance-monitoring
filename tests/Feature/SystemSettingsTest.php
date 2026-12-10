@@ -211,7 +211,7 @@ class SystemSettingsTest extends TestCase
 
         $this->actingAs($this->admin)->get('/reports/student-master-list/print')->assertOk()
             ->assertSee('Rizal College')->assertSee('123 Rizal Street, Quezon City')
-            ->assertSee(SchoolBranding::logoUrl(), false);
+            ->assertSee(SchoolBranding::logoDataUri(), false);   // printed like the PDF: the logo is embedded in the page
 
         $this->actingAs($this->admin)->get('/reports/student-master-list/pdf')->assertOk()
             ->assertHeader('Content-Type', 'application/pdf');

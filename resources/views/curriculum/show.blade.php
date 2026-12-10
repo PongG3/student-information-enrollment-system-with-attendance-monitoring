@@ -13,7 +13,10 @@
                 @endforeach
             </ul>
         </div>
-        <button type="button" class="btn btn-outline-secondary" onclick="window.print()"><x-icon name="file" :size="16" /> Print</button>
+        @if ($years->isNotEmpty())
+            <a href="{{ route('curriculum.print', $program) }}" target="_blank" class="btn btn-outline-secondary"><x-icon name="file" :size="16" /> Print</a>
+            <a href="{{ route('curriculum.pdf', $program) }}" data-download class="btn btn-outline-secondary"><x-icon name="download" :size="16" /> Curriculum (PDF)</a>
+        @endif
         @if ($canEdit)
             <button type="button" class="btn btn-navy" data-bs-toggle="modal" data-bs-target="#placeModal"><x-icon name="plus" :size="16" /> Add subject</button>
         @endif
