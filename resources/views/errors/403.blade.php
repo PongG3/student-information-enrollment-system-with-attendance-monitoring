@@ -1,0 +1,5 @@
+@extends('errors.layout')
+@section('code', '403')
+@section('title', "You don't have access to this page")
+@section('message', 'Your account is not allowed to open this page or do this action. Each role (administrator, registrar, teacher, student) sees only its own part of the portal.')
+@section('hint', 'Think you should have access? Ask an administrator to check your account’s role.')

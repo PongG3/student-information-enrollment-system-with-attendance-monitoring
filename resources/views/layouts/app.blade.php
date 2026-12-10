@@ -9,6 +9,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @php $tabTitle = $attributes->get('tab-title') ?? $attributes->get('title'); @endphp
+    <link rel="icon" href="{{ asset('brand/sies-mark.svg') }}" type="image/svg+xml">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="apple-touch-icon" href="{{ asset('brand/sies-mark-160.png') }}">
     <title>{{ $tabTitle ? $tabTitle . ' · ' : '' }}SIES Campus Portal</title>
     @if ($embedded)
         <meta name="dialog-title" content="{{ $attributes->get('title') }}">

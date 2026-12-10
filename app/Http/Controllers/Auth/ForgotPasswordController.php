@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\RateLimiter;
  *  - Student number: the link goes to that student's email (their one email: sign-in and messages, confirmed
  *    from its inbox when they change it).
  *  - Email: the link goes to the account that signs in with it (teachers and staff; students may use it too).
- * The link works once and expires in 60 minutes. Only the owner can open their inbox, so knowing someone's
+ * The link works once and expires in Notify::RESET_LINK_MINUTES (5) minutes. Only the owner can open their inbox, so knowing someone's
  * student number is not enough. The answer is always the same and never shows any part of an email.
  */
 class ForgotPasswordController extends Controller
@@ -49,7 +49,7 @@ class ForgotPasswordController extends Controller
         }
 
         return redirect()->route('password.request')->with('status',
-            'If that matches an account, we sent a reset link to its email. It works once and expires in 60 minutes. Check your spam folder too.');
+            'If that matches an account, we sent a reset link to its email. It works once and expires in ' . Notify::RESET_LINK_MINUTES . ' minutes. Check your spam folder too.');
     }
 
     /** The active account for a student number or an email, if any. */

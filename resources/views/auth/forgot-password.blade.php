@@ -28,7 +28,7 @@
             <a href="{{ route('login') }}" class="fw-semibold text-decoration-none">← Back to sign in</a>
         </p>
         <p class="text-center text-secondary small mb-0">
-            No access to your email? Ask the registrar or an administrator to reset your password.
+            No access to your email? Ask <a href="#" data-bs-toggle="modal" data-bs-target="#registrarModal">the registrar</a> or an administrator to reset your password.
         </p>
     </form>
 </x-guest-layout>

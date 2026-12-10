@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
 class SettingController extends Controller
 {
     private const KEYS = [
-        'school_name', 'school_address', 'registrar_contact', 'dpo_name', 'dpo_email', 'attendance_edit_window_days', 'absentee_threshold_percent',
+        'school_name', 'school_address', 'registrar_email', 'registrar_phone', 'registrar_office', 'registrar_hours', 'dpo_name', 'dpo_email', 'attendance_edit_window_days', 'absentee_threshold_percent',
         'max_units_per_term', 'late_counts_as_attended', 'excused_in_percentage',
     ];
 
@@ -24,6 +24,10 @@ class SettingController extends Controller
         'school_address' => 'School address',
         'school_logo_path' => 'School logo',
         'registrar_contact' => 'Registrar contact',
+        'registrar_email' => 'Registrar email',
+        'registrar_phone' => 'Registrar phone',
+        'registrar_office' => 'Registrar office',
+        'registrar_hours' => 'Registrar office hours',
         'dpo_name' => 'Data Protection Officer',
         'dpo_email' => 'Data Protection Officer email',
         'max_units_per_term' => 'Maximum units',
@@ -41,6 +45,10 @@ class SettingController extends Controller
             $values[$key] = Setting::get($key);
         }
         $values[SessionTimeout::SETTING] = (string) SessionTimeout::minutes();
+        // The registrar's contact details, including one still kept in the older single "Registrar contact" field.
+        foreach (\App\Support\RegistrarContact::details() as $key => $value) {
+            $values['registrar_' . $key] = $value;
+        }
 
         $lastChange = AuditLog::with('user')->where('action', 'settings.updated')->latest('created_at')->latest('id')->first();
 
@@ -59,7 +67,10 @@ class SettingController extends Controller
         $data = $request->validate([
             'school_name' => ['required', 'string', 'max:150'],
             'school_address' => ['nullable', 'string', 'max:255'],
-            'registrar_contact' => ['nullable', 'string', 'max:150'],
+            'registrar_email' => ['nullable', 'email', 'max:150'],
+            'registrar_phone' => ['nullable', 'string', 'max:60', 'regex:/^[0-9+()\-\s\/.,]+$/'],
+            'registrar_office' => ['nullable', 'string', 'max:150'],
+            'registrar_hours' => ['nullable', 'string', 'max:150'],
             'dpo_name' => ['nullable', 'string', 'max:120'],
             'dpo_email' => ['nullable', 'email', 'max:150'],
             'attendance_edit_window_days' => ['required', 'integer', 'min:0', 'max:60'],
@@ -72,6 +83,7 @@ class SettingController extends Controller
             'remove_logo' => ['nullable', 'boolean'],
         ], [
             'logo.mimes' => 'The logo must be a PNG or JPG image.',
+            'registrar_phone.regex' => 'The phone may contain only numbers, spaces, +, -, ( ), / and commas.',
             'logo.max' => 'The logo may not be larger than 1 MB.',
             'logo.dimensions' => 'The logo may be at most 2000 × 2000 pixels.',
             SessionTimeout::SETTING . '.min' => 'The session timeout must be at least ' . SessionTimeout::MIN . ' minutes.',
@@ -79,6 +91,10 @@ class SettingController extends Controller
         ]);
         unset($data['logo'], $data['remove_logo']);
         $data['late_counts_as_attended'] = $request->boolean('late_counts_as_attended') ? '1' : '0';
+        // The older single "Registrar contact" is replaced by the fields above once they are saved.
+        if ($request->hasAny(\App\Support\RegistrarContact::FIELDS)) {
+            $data[\App\Support\RegistrarContact::LEGACY] = '';
+        }
 
         // Logo: replace or remove; the old file is deleted only after the new value is saved.
         $oldLogo = Setting::get(SchoolBranding::LOGO_SETTING);

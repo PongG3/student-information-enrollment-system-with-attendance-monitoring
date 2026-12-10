@@ -1,0 +1,5 @@
+@extends('errors.layout')
+@section('code', '404')
+@section('title', 'Page not found')
+@section('message', 'The page or record you asked for does not exist. It may have been removed, archived, or the address may be mistyped.')
+@section('hint', 'Use the menu or the search bar on your dashboard to find what you need.')

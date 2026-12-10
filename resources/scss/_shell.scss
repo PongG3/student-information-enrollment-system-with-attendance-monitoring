@@ -5,8 +5,7 @@
 // ---- Brand ----
 .brand { display: flex; align-items: center; gap: 0.7rem; color: #fff; }
 .brand-mark {
-    width: 42px; height: 42px; border-radius: 0.8rem; background: $teal; color: $navy;
-    display: grid; place-items: center; flex: 0 0 42px;
+    width: 42px; height: 42px; display: grid; place-items: center; flex: 0 0 42px;
 }
 .brand-text { line-height: 1.1; }
 .brand-text strong { display: block; font-size: 1rem; letter-spacing: 0.04em; }

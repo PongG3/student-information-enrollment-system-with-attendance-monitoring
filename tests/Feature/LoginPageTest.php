@@ -86,16 +86,31 @@ class LoginPageTest extends TestCase
         $this->get('/login')->assertOk()->assertDontSee('<script>alert(1)</script>', false);
     }
 
-    public function test_the_help_line_follows_the_contact_setting(): void
+    public function test_ask_the_registrar_opens_a_window_with_the_contact_details(): void
     {
-        $this->get('/login')->assertOk()->assertSee("Ask the registrar's office", false);
-
-        Setting::updateOrCreate(['name' => 'registrar_contact'], ['value' => 'registrar@school.edu.ph']);
+        // Nothing set yet: the window still opens and says to visit the office.
         $this->get('/login')->assertOk()
-            ->assertSee('href="mailto:registrar@school.edu.ph"', false)->assertSee('Contact the registrar');
+            ->assertSee('data-bs-target="#registrarModal"', false)->assertSee("Ask the registrar's office.", false)
+            ->assertSee('id="registrarModal"', false)->assertSee('Please visit the registrar')->assertDontSee('mailto:', false);
+
+        foreach (['registrar_email' => 'registrar@school.edu.ph', 'registrar_phone' => '(046) 123-4567', 'registrar_office' => 'Admin Building, Room 101', 'registrar_hours' => 'Mon–Fri, 8:00 AM–5:00 PM'] as $name => $value) {
+            Setting::updateOrCreate(['name' => $name], ['value' => $value]);
+        }
+        $this->get('/login')->assertOk()
+            ->assertSee('href="mailto:registrar@school.edu.ph"', false)->assertSee('href="tel:0461234567"', false)
+            ->assertSee('Admin Building, Room 101')->assertSee('Mon–Fri, 8:00 AM–5:00 PM')->assertDontSee('Please visit the registrar');
+
+        // The window is on the forgot-password page too.
+        $this->get('/forgot-password')->assertOk()->assertSee('id="registrarModal"', false)->assertSee('registrar@school.edu.ph');
+    }
+
+    public function test_an_older_single_contact_still_shows(): void
+    {
+        Setting::updateOrCreate(['name' => 'registrar_contact'], ['value' => 'registrar@school.edu.ph']);
+        $this->get('/login')->assertOk()->assertSee('href="mailto:registrar@school.edu.ph"', false);
 
         Setting::updateOrCreate(['name' => 'registrar_contact'], ['value' => '(02) 8123 4567']);
-        $this->get('/login')->assertOk()->assertSee('(02) 8123 4567')->assertDontSee('mailto:', false);
+        $this->get('/login')->assertOk()->assertSee('(02) 8123 4567')->assertSee('href="tel:0281234567"', false)->assertDontSee('mailto:', false);
     }
 
     public function test_the_footer_is_a_real_notice(): void
@@ -127,15 +142,23 @@ class LoginPageTest extends TestCase
     {
         $admin = $this->makeUser('admin');
         $payload = [
-            'school_name' => 'Sample College of Arts', 'registrar_contact' => 'registrar@school.edu.ph',
+            'school_name' => 'Sample College of Arts', 'registrar_email' => 'registrar@school.edu.ph', 'registrar_phone' => '0917 123 4567',
+            'registrar_office' => 'Admin Building', 'registrar_hours' => 'Mon–Fri, 8–5',
             'attendance_edit_window_days' => 7, 'absentee_threshold_percent' => 20, 'max_units_per_term' => 24,
             'excused_in_percentage' => 'excluded', 'late_counts_as_attended' => 1,
         ];
 
         $this->actingAs($admin)->put('/settings', $payload)->assertRedirect(route('settings.edit'));
-        $this->assertSame('registrar@school.edu.ph', Setting::get('registrar_contact'));
+        $this->assertSame('registrar@school.edu.ph', Setting::get('registrar_email'));
+        $this->assertSame('0917 123 4567', Setting::get('registrar_phone'));
+        $this->assertSame('Admin Building', Setting::get('registrar_office'));
+        $this->assertSame('Mon–Fri, 8–5', Setting::get('registrar_hours'));
 
-        $this->actingAs($admin)->get('/settings')->assertOk()->assertSee('Registrar contact (optional)');
+        $this->actingAs($admin)->get('/settings')->assertOk()->assertSee("Registrar's office", false)->assertSee('Office hours');
+
+        // A wrong email or a phone with letters is refused.
+        $this->actingAs($admin)->put('/settings', ['registrar_email' => 'not-an-email', 'registrar_phone' => 'call me'] + $payload)
+            ->assertSessionHasErrors(['registrar_email', 'registrar_phone']);
     }
 
     public function test_saving_settings_without_a_contact_does_not_log_a_phantom_change(): void
@@ -150,7 +173,7 @@ class LoginPageTest extends TestCase
         $before = AuditLog::where('action', 'settings.updated')->count();
 
         // Same values again, with an empty contact box: nothing changed, so nothing new is logged.
-        $this->actingAs($admin)->put('/settings', $payload + ['registrar_contact' => ''])->assertRedirect();
+        $this->actingAs($admin)->put('/settings', $payload + ['registrar_email' => '', 'registrar_phone' => '', 'registrar_office' => '', 'registrar_hours' => ''])->assertRedirect();
 
         $this->assertSame($before, AuditLog::where('action', 'settings.updated')->count());
     }

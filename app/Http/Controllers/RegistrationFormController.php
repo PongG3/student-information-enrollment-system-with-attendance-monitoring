@@ -99,7 +99,7 @@ class RegistrationFormController extends Controller
             'validatedBy' => $last->reviewer?->name ?? 'Registrar',
             'validationNo' => str_pad((string) $enrollments->min('id'), 4, '0', STR_PAD_LEFT),
             'semester' => $this->semesterLabel($term->name),
-            'contact' => trim((string) \App\Models\Setting::get('registrar_contact', '')),
+            'contact' => \App\Support\RegistrarContact::line(),
             'copy' => $request->user()->role === 'student' ? 'STUDENT COPY' : 'REGISTRAR COPY',
             'school' => SchoolBranding::hasRealName() ? SchoolBranding::name() : 'SIES Campus Portal',
             'address' => SchoolBranding::address(),

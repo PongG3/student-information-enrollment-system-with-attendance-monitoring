@@ -104,8 +104,12 @@ class ForgotPasswordTest extends TestCase
 
     public function test_an_expired_link_offers_a_new_one(): void
     {
-        $url = \App\Support\Notify::setPasswordUrl($this->teacher, 60);
-        $this->travel(61)->minutes();
+        $url = \App\Support\Notify::setPasswordUrl($this->teacher, \App\Support\Notify::RESET_LINK_MINUTES);
+
+        // Still good after 4 minutes; gone after 5.
+        $this->travel(4)->minutes();
+        $this->get($url)->assertOk();
+        $this->travel(2)->minutes();
 
         $this->get($url)->assertRedirect(route('password.request'))->assertSessionHasErrors('email');
     }

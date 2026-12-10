@@ -54,16 +54,19 @@ class Notify
     }
 
     /** "Forgot password": a link good for one hour and one use. */
+    /** How long a "Forgot password" link works. Short, because it is a way into the account. */
+    public const RESET_LINK_MINUTES = 5;
+
     public static function passwordResetLink(User $user): void
     {
         self::user($user, new Notice(
             'Reset your password',
             [
                 'Someone asked to reset the password of your SIES Campus Portal account. If it was you, use the button below.',
-                'The link works once and expires in 60 minutes.',
+                'The link works once and expires in ' . self::RESET_LINK_MINUTES . ' minutes. If it expires, ask for a new one on the sign-in page.',
                 'If you did not ask for this, ignore this email: your password stays the same. Tell the registrar\'s office if it keeps happening.',
             ],
-            'Choose a new password', self::setPasswordUrl($user, 60),
+            'Choose a new password', self::setPasswordUrl($user, self::RESET_LINK_MINUTES),
         ));
     }
 

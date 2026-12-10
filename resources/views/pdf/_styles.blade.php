@@ -7,10 +7,10 @@ td, th { vertical-align: top; }
 
 /* Header: brand on the left, document title and kind on the right, a teal line under it. */
 .brand td { border: 0; padding: 0; vertical-align: middle; }
-.mark { width: 40px; height: 40px; background: #42d6c2; border-radius: 9px; text-align: center; }
-.mark img { width: 22px; height: 22px; margin-top: 9px; }
+.mark { width: 40px; height: 40px; display: block; }
 .logo img { height: 42px; }
 .portal { font-size: 14px; font-weight: bold; color: #102f55; letter-spacing: .3px; }
+.portal-school { font-size: 12.5px; letter-spacing: 0; line-height: 1.15; }
 .portal-sub { font-size: 7.4px; font-weight: bold; color: #5f6c80; letter-spacing: 1.2px; }
 .school-line { font-size: 7.6px; color: #5f6c80; margin-top: 2px; }
 .doc { text-align: right; }

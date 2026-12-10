@@ -1,22 +1,23 @@
-{{-- The header of every SIES Campus Portal PDF: the school's logo (or the portal's book mark), "SIES / CAMPUS
-     PORTAL" with the school's name and address (System Settings), and on the right the kind of document as a navy
-     pill, its title and a line under it. Needs: $kind, $docTitle; optional: $docSub. --}}
+{{-- The header of every SIES Campus Portal PDF: the school's logo (or the SIES Campus Portal icon, public/brand), the
+     school's name over "CAMPUS PORTAL" ("SIES" until a real name is set in System Settings), its address and registrar
+     contact, and on the right the kind of document as a navy pill, its title and a line under it.
+     Needs: $kind, $docTitle; optional: $docSub. --}}
 @php
     $pdfLogo = \App\Support\SchoolBranding::logoDataUri();
     $pdfSchool = \App\Support\SchoolBranding::hasRealName() ? \App\Support\SchoolBranding::name() : null;
     $pdfAddress = \App\Support\SchoolBranding::address();
-    $pdfContact = trim((string) \App\Models\Setting::get('registrar_contact', ''));
-    $pdfLine = collect([$pdfSchool, $pdfAddress, $pdfContact])->filter()->implode(' · ');
-    $pdfMark = 'data:image/svg+xml;base64,' . base64_encode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#102f55" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5C4.5 4 8 4 12 6c4-2 7.5-2 10-.5V19c-2.5-1.5-6-1.5-10 .5-4-2-7.5-2-10-.5z"/><path d="M12 6v13.5"/></svg>');
+    $pdfContact = \App\Support\RegistrarContact::line();
+    $pdfLine = collect([$pdfAddress, $pdfContact])->filter()->implode(' · ');
+    $pdfMark = 'data:image/png;base64,' . base64_encode((string) @file_get_contents(public_path('brand/sies-mark-160.png')));
 @endphp
 <table class="brand"><tr>
     @if ($pdfLogo)
         <td class="logo" style="width: 52px"><img src="{{ $pdfLogo }}" alt=""></td>
     @else
-        <td style="width: 50px"><div class="mark"><img src="{{ $pdfMark }}" alt=""></div></td>
+        <td style="width: 50px"><img class="mark" src="{{ $pdfMark }}" alt=""></td>
     @endif
     <td>
-        <div class="portal">SIES</div>
+        <div @class(['portal', 'portal-school' => $pdfSchool])>{{ $pdfSchool ?? 'SIES' }}</div>
         <div class="portal-sub">CAMPUS PORTAL</div>
         @if ($pdfLine)<div class="school-line">{{ $pdfLine }}</div>@endif
     </td>

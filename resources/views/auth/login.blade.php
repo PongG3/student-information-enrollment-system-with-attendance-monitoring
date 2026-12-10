@@ -45,7 +45,7 @@
         <button type="submit" class="btn btn-navy w-100">Sign in to portal</button>
 
         <p class="text-center text-secondary small mt-4 mb-0">
-            No access to your email? Ask the registrar or an administrator to reset your password.
+            No access to your email? Ask <a href="#" data-bs-toggle="modal" data-bs-target="#registrarModal">the registrar</a> or an administrator to reset your password.
         </p>
     </form>
 

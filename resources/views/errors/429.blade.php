@@ -1,0 +1,5 @@
+@extends('errors.layout')
+@section('code', '429')
+@section('title', 'Too many tries')
+@section('message', 'You did this too many times in a short while. Please wait a minute, then try again.')
+@section('hint', 'This limit protects accounts and the server. It resets on its own.')

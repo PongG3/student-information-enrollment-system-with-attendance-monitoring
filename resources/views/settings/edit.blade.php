@@ -16,7 +16,7 @@
 
     // Tabs keep each part on one screen. Field lists decide the red error dot and which tab opens after a failed save.
     $tabs = [
-        'school' => ['School', 'book', ['school_name', 'school_address', 'registrar_contact', 'dpo_name', 'dpo_email', 'logo', 'remove_logo']],
+        'school' => ['School', 'book', ['school_name', 'school_address', 'registrar_email', 'registrar_phone', 'registrar_office', 'registrar_hours', 'dpo_name', 'dpo_email', 'logo', 'remove_logo']],
         'rules' => ['Enrollment & attendance', 'check', ['max_units_per_term', 'attendance_edit_window_days', 'absentee_threshold_percent', 'late_counts_as_attended', 'excused_in_percentage']],
         'security' => ['Sign-in security', 'key', [SessionTimeout::SETTING]],
     ];
@@ -71,10 +71,15 @@
                         <div class="col-lg-8">
                             <div class="row">
                                 <div class="col-md-6"><x-field name="school_name" label="School name" :value="$values['school_name']" required maxlength="150" /></div>
-                                <div class="col-md-6"><x-field name="registrar_contact" label="Registrar contact (optional)" :value="$values['registrar_contact']" maxlength="150"
-                                    placeholder="Email or phone" help="Shown on the sign-in page for people who need help." /></div>
-                                <div class="col-12"><x-field name="school_address" label="Address (optional)" :value="$values['school_address']" maxlength="255"
+                                <div class="col-md-6"><x-field name="school_address" label="Address (optional)" :value="$values['school_address']" maxlength="255"
                                     placeholder="e.g. 123 Rizal Street, Quezon City" help="Printed under the school name on reports." /></div>
+                                <div class="col-12"><h3 class="h6 fw-bold mt-2 mb-1">Registrar's office</h3>
+                                    <p class="small text-secondary mb-2">Shown when someone clicks "Ask the registrar's office" on the sign-in page. All optional.</p></div>
+                                <div class="col-md-6"><x-field name="registrar_email" label="Email" type="email" :value="$values['registrar_email']" maxlength="150" placeholder="registrar@school.edu.ph" /></div>
+                                <div class="col-md-6"><x-field name="registrar_phone" label="Phone" :value="$values['registrar_phone']" maxlength="60" placeholder="e.g. (046) 123 4567 / 0917 123 4567" /></div>
+                                <div class="col-md-6"><x-field name="registrar_office" label="Office location" :value="$values['registrar_office']" maxlength="150" placeholder="e.g. Admin Building, Room 101" /></div>
+                                <div class="col-md-6"><x-field name="registrar_hours" label="Office hours" :value="$values['registrar_hours']" maxlength="150" placeholder="e.g. Mon–Fri, 8:00 AM–5:00 PM" /></div>
+                                <div class="col-12"><h3 class="h6 fw-bold mt-2 mb-1">Data privacy</h3></div>
                                 <div class="col-md-6"><x-field name="dpo_name" label="Data Protection Officer" :value="$values['dpo_name']" maxlength="120"
                                     placeholder="Full name" help="Named in the privacy notice (Data Privacy Act)." /></div>
                                 <div class="col-md-6"><x-field name="dpo_email" label="DPO email" type="email" :value="$values['dpo_email']" maxlength="150"

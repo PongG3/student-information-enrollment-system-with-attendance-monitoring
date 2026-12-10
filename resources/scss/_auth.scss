@@ -36,3 +36,46 @@
 // Inside the window the dialog itself scrolls, so the notice does not need its own scroll box.
 .privacy-modal-body .privacy-notice { max-height: none; overflow: visible; padding-right: 0; }
 .privacy-modal-body .privacy-notice h2:first-child { margin-top: 0.25rem; }
+
+// Error pages (403, 404, 419, 429, 500, 503): the same card, with a small teal error number above the title.
+.error-panel h1 { color: $navy; letter-spacing: -0.01em; }
+.error-code {
+    display: inline-block; margin-bottom: 0.6rem; padding: 0.2rem 0.65rem; border-radius: 999px;
+    background: #d5f5ef; color: #0b6b5f; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+}
+
+// The registrar's contact window on the sign-in pages.
+.contact-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.contact-list li {
+    display: flex; align-items: center; gap: 0.85rem; padding: 0.7rem 0.85rem;
+    border: 1px solid $border; border-radius: 0.85rem; background: #f8fafd;
+}
+.contact-icon {
+    flex: 0 0 auto; width: 2.25rem; height: 2.25rem; border-radius: 0.65rem; display: grid; place-items: center;
+    background: #d5f5ef; color: #0b6b5f;
+}
+.contact-label { display: block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #5f6c80; }
+.contact-value { display: block; font-weight: 600; color: $navy; overflow-wrap: anywhere; }
+a.contact-value { text-decoration: none; }
+a.contact-value:hover { text-decoration: underline; }
+.contact-empty {
+    display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.85rem 1rem; border-radius: 0.85rem;
+    background: #f8fafd; border: 1px dashed $border; color: #3c4d66;
+}
+
+// Compact windows on the sign-in pages (registrar contact, privacy notice): no ruled header or footer,
+// the text starts right under the title and the button sits close to it.
+.compact-modal .modal-header { align-items: flex-start; border-bottom: 0; padding: 1.25rem 1.25rem 0.5rem; }
+.compact-modal .modal-header .btn-close { margin: 0 0 0 auto; }
+.compact-modal .modal-title { font-size: 1.1rem; }
+.compact-modal .modal-body { padding: 0 1.25rem; }
+.compact-modal .modal-footer { border-top: 0; padding: 1rem 1.25rem 1.25rem; }
+.contact-modal .modal-dialog { max-width: 440px; }
+.contact-modal .modal-header { padding-bottom: 0.75rem; }
+.contact-intro { margin: 0.3rem 0 0; font-size: 0.85rem; line-height: 1.45; color: #5f6c80; }
+// The privacy notice in its window: the intro line and each section a little closer together.
+.privacy-modal-body > p:first-child { margin-bottom: 0.5rem; }
+.privacy-modal-body .privacy-notice h2 { margin-top: 0.7rem; }
+.contact-modal .contact-list li { padding: 0.6rem 0.75rem; }
+.contact-modal .contact-icon { width: 2rem; height: 2rem; }
+.contact-modal .contact-value { font-size: 0.95rem; }

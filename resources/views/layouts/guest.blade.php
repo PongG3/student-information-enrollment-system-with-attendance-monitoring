@@ -1,10 +1,6 @@
 @php
     // The sign-in page must always load, even before the database is migrated.
-    try {
-        $contact = trim((string) \App\Models\Setting::get('registrar_contact', ''));
-    } catch (\Throwable $e) {
-        $contact = '';
-    }
+    $registrar = \App\Support\RegistrarContact::details();   // never throws: this page must load before the database is ready
     $school = \App\Support\SchoolBranding::name();
     $showSchool = \App\Support\SchoolBranding::hasRealName();
     try {
@@ -19,6 +15,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="icon" href="{{ asset('brand/sies-mark.svg') }}" type="image/svg+xml">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="apple-touch-icon" href="{{ asset('brand/sies-mark-160.png') }}">
     <title>{{ $attributes->get('title', 'Sign in') }} · SIES Campus Portal</title>
     @vite(['resources/scss/app.scss', 'resources/js/app.js'])
     <style>
@@ -38,12 +37,7 @@
                 @if ($logo)
                     <img src="{{ $logo }}" alt="" class="school-logo">
                 @else
-                    <div class="brand-mark" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M2 5.5C4.5 4 8 4 12 6c4-2 7.5-2 10-.5V19c-2.5-1.5-6-1.5-10 .5-4-2-7.5-2-10-.5z"/>
-                            <path d="M12 6v13.5"/>
-                        </svg>
-                    </div>
+                    <x-logo-mark :size="40" />
                 @endif
                 <div>
                     <div class="fw-bold">SIES Campus Portal</div>
@@ -56,20 +50,60 @@
             <div class="small text-secondary border-top pt-3">
                 <div class="mb-2">
                     Need help?
-                    @if ($contact === '')
-                        <span class="fw-semibold" style="color: #0d2a52">Ask the registrar's office.</span>
-                    @elseif (filter_var($contact, FILTER_VALIDATE_EMAIL))
-                        <a class="fw-semibold" href="mailto:{{ $contact }}">Contact the registrar</a>.
-                    @else
-                        <span class="fw-semibold" style="color: #0d2a52">Contact the registrar: {{ $contact }}</span>
-                    @endif
+                    <a href="#" class="fw-semibold" data-bs-toggle="modal" data-bs-target="#registrarModal">Ask the registrar's office.</a>
                 </div>
                 Authorized users only. Sign-ins and changes are recorded. Personal data is handled under the Data Privacy Act of 2012 (RA 10173): <a href="{{ route('privacy') }}" data-bs-toggle="modal" data-bs-target="#privacyModal">read the privacy notice</a>.</div>
         </section>
     </div>
 
+    {{-- How to reach the registrar's office (System Settings → School), opened from "Ask the registrar's office." --}}
+    <div class="modal fade compact-modal contact-modal" id="registrarModal" tabindex="-1" aria-labelledby="registrarTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <h2 class="modal-title h5 fw-bold" id="registrarTitle">Registrar's office</h2>
+                        <p class="contact-intro">For sign-in problems, password resets, and questions about your records or enrollment.</p>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    @php
+                        $registrarRows = array_filter([
+                            ['mail', 'Email', $registrar['email'], $registrar['email'] !== '' ? 'mailto:' . $registrar['email'] : null],
+                            ['phone', 'Phone', $registrar['phone'], $registrar['phone'] !== '' ? \App\Support\RegistrarContact::telHref($registrar['phone']) : null],
+                            ['map-pin', 'Office', $registrar['office'], null],
+                            ['clock', 'Office hours', $registrar['hours'], null],
+                        ], fn ($row) => $row[2] !== '');
+                    @endphp
+                    @if ($registrarRows)
+                        <ul class="contact-list">
+                            @foreach ($registrarRows as [$icon, $label, $value, $href])
+                                <li>
+                                    <span class="contact-icon"><x-icon :name="$icon" :size="18" /></span>
+                                    <span>
+                                        <span class="contact-label">{{ $label }}</span>
+                                        @if ($href)<a href="{{ $href }}" class="contact-value">{{ $value }}</a>@else<span class="contact-value">{{ $value }}</span>@endif
+                                    </span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @else
+                        <div class="contact-empty">
+                            <x-icon name="map-pin" :size="18" />
+                            <span>Please visit the registrar's office in person during school hours. The school has not listed an email or phone number here yet.</span>
+                        </div>
+                    @endif
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-navy px-4" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     {{-- The privacy notice in a window, so the sign-in form stays where it is. (The link still works as a page without JavaScript.) --}}
-    <div class="modal fade" id="privacyModal" tabindex="-1" aria-labelledby="privacyTitle" aria-hidden="true">
+    <div class="modal fade compact-modal" id="privacyModal" tabindex="-1" aria-labelledby="privacyTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
             <div class="modal-content">
                 <div class="modal-header">

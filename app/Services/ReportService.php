@@ -123,7 +123,8 @@ class ReportService
 
     public static function schoolName(): string
     {
-        return (string) Setting::get('school_name', 'School');
+        // The placeholder ("School Name"…) is never printed: the portal's own name stands in until a real one is set.
+        return \App\Support\SchoolBranding::hasRealName() ? \App\Support\SchoolBranding::name() : 'SIES Campus Portal';
     }
 
     // ------------------------------------------------------------------ filters
