@@ -84,7 +84,7 @@ class FeesTest extends TestCase
     {
         return $this->actingAs($this->registrar)->post(route('payments.store'), $extra + [
             'student_number' => '2026-0001', 'term_id' => $this->term->id, 'receipt_number' => $or, 'amount' => $amount,
-            'paid_on' => today()->toDateString(), 'method' => 'cash',
+            'purpose' => 'tuition', 'paid_on' => today()->toDateString(), 'method' => 'cash',
         ]);
     }
 
@@ -131,6 +131,20 @@ class FeesTest extends TestCase
 
         $this->actingAs($this->teacher)->get(route('fees.index'))->assertForbidden();
         $this->actingAs($this->teacher)->get(route('payments.index'))->assertForbidden();
+    }
+
+    public function test_each_payment_says_what_it_is_for(): void
+    {
+        $this->pay('OR-6001', 3000, ['purpose' => 'downpayment'])->assertSessionHasNoErrors();
+        $this->pay('OR-6002', 150, ['purpose' => 'other', 'purpose_note' => ''])->assertSessionHasErrors('purpose_note');
+        $this->pay('OR-6003', 150, ['purpose' => 'lunch'])->assertSessionHasErrors('purpose');
+        $this->pay('OR-6004', 150, ['purpose' => 'other', 'purpose_note' => ' ID replacement '])->assertSessionHasNoErrors();
+
+        $this->assertSame('Down payment', Payment::where('receipt_number', 'OR-6001')->first()->purposeLabel());
+        $this->assertSame('ID replacement', Payment::where('receipt_number', 'OR-6004')->first()->purposeLabel());
+
+        $this->actingAs($this->registrar)->get(route('payments.index'))->assertOk()
+            ->assertSee('Payment for')->assertSee('Down payment')->assertSee('ID replacement');
     }
 
     public function test_payments_are_recorded_by_official_receipt_and_voided_not_deleted(): void

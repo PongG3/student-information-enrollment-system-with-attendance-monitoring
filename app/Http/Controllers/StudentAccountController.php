@@ -32,7 +32,7 @@ class StudentAccountController extends Controller
         $user = DB::transaction(function () use ($student, $data, $password) {
             $user = new User();
             $user->forceFill([
-                'name' => trim($student->first_name . ' ' . $student->last_name),
+                'name' => $student->accountName(),
                 'email' => strtolower($data['email']),
                 'role' => 'student',
                 'password' => Hash::make($password),

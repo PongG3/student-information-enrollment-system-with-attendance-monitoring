@@ -14,7 +14,16 @@ class Payment extends Model
 {
     public const METHODS = ['cash' => 'Cash', 'bank' => 'Bank deposit', 'ewallet' => 'GCash / e-wallet', 'check' => 'Check'];
 
-    protected $fillable = ['student_id', 'term_id', 'receipt_number', 'amount', 'paid_on', 'method', 'reference', 'recorded_by'];
+    /** What the payment is for. "Other" comes with a short description (purpose_note). */
+    public const PURPOSES = [
+        'tuition' => 'Tuition and fees',
+        'downpayment' => 'Down payment',
+        'midterm' => 'Midterm installment',
+        'final' => 'Final installment',
+        'other' => 'Other',
+    ];
+
+    protected $fillable = ['student_id', 'term_id', 'receipt_number', 'amount', 'purpose', 'purpose_note', 'paid_on', 'method', 'reference', 'recorded_by'];
 
     protected function casts(): array
     {
@@ -50,6 +59,16 @@ class Payment extends Model
     public function isVoided(): bool
     {
         return $this->voided_at !== null;
+    }
+
+    /** e.g. "Down payment", or for Other its description: "ID replacement". */
+    public function purposeLabel(): string
+    {
+        if ($this->purpose === 'other' && filled($this->purpose_note)) {
+            return $this->purpose_note;
+        }
+
+        return self::PURPOSES[$this->purpose] ?? self::PURPOSES['tuition'];
     }
 
     public function methodLabel(): string

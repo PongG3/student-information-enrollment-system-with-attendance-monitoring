@@ -54,7 +54,7 @@
             <div class="table-responsive">
                 <table class="table table-sies table-hover align-middle mb-0 table-stack">
                     <thead>
-                        <tr><th scope="col">OR number</th><th scope="col">Date</th><th scope="col">Student</th><th scope="col">Term</th><th scope="col">Paid by</th><th scope="col" class="text-end">Amount</th><th scope="col">Recorded by</th><th scope="col" class="text-end">Actions</th></tr>
+                        <tr><th scope="col">OR number</th><th scope="col">Date</th><th scope="col">Student</th><th scope="col">For</th><th scope="col">Paid by</th><th scope="col" class="text-end">Amount</th><th scope="col">Recorded by</th><th scope="col" class="text-end">Actions</th></tr>
                     </thead>
                     <tbody>
                         @foreach ($payments as $payment)
@@ -66,7 +66,7 @@
                                     <a href="{{ route('students.show', ['student' => $payment->student, 'tab' => 'fees', 'fee_term' => $payment->term_id]) }}" class="fw-semibold text-navy">{{ $payment->student->full_name }}</a>
                                     <div class="small text-secondary">{{ $payment->student->student_number }}{{ $payment->student->program ? ' · ' . $payment->student->program->code . ' ' . $payment->student->year_level : '' }}</div>
                                 </td>
-                                <td data-label="Term" class="small">{{ $payment->term->name }} · {{ $payment->term->academicYear->name }}</td>
+                                <td data-label="For">{{ $payment->purposeLabel() }}<div class="small text-secondary">{{ $payment->term->name }} · {{ $payment->term->academicYear->name }}</div></td>
                                 <td data-label="Paid by">{{ $payment->methodLabel() }}@if ($payment->reference)<div class="small text-secondary">Ref. {{ $payment->reference }}</div>@endif</td>
                                 <td data-label="Amount" @class(['text-end fw-semibold', 'text-decoration-line-through' => $payment->isVoided()])>{{ Num::peso($payment->amount) }}</td>
                                 <td data-label="Recorded by" class="small">{{ $payment->recorder?->name ?? '—' }}

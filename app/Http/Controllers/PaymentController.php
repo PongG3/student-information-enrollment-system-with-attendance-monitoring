@@ -69,13 +69,16 @@ class PaymentController extends Controller
             'term_id' => ['required', 'integer', 'exists:terms,id'],
             'receipt_number' => ['required', 'string', 'max:30', 'unique:payments,receipt_number'],
             'amount' => ['required', 'numeric', 'min:0.01', 'max:999999.99'],
+            'purpose' => ['required', Rule::in(array_keys(Payment::PURPOSES))],
+            'purpose_note' => ['nullable', 'required_if:purpose,other', 'string', 'max:100'],
             'paid_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'method' => ['required', Rule::in(array_keys(Payment::METHODS))],
             'reference' => ['nullable', 'string', 'max:60'],
         ], [
             'receipt_number.unique' => 'Official receipt :input is already recorded. Each receipt number is used once.',
             'paid_on.before_or_equal' => 'The payment date cannot be in the future.',
-        ], ['receipt_number' => 'official receipt number', 'student_number' => 'student ID']);
+            'purpose_note.required_if' => 'Say what the payment is for, e.g. ID replacement.',
+        ], ['receipt_number' => 'official receipt number', 'student_number' => 'student ID', 'purpose' => 'payment for']);
 
         $student = Student::where('student_number', trim($data['student_number']))->first();
         if (! $student) {
@@ -85,13 +88,14 @@ class PaymentController extends Controller
 
         $payment = Payment::create([
             'student_id' => $student->id, 'term_id' => $term->id, 'receipt_number' => trim($data['receipt_number']),
-            'amount' => $data['amount'], 'paid_on' => $data['paid_on'], 'method' => $data['method'],
+            'amount' => $data['amount'], 'purpose' => $data['purpose'],
+            'purpose_note' => $data['purpose'] === 'other' ? trim($data['purpose_note']) : null, 'paid_on' => $data['paid_on'], 'method' => $data['method'],
             'reference' => $data['reference'] ?? null, 'recorded_by' => $request->user()->id,
         ]);
 
         $balance = Assessment::for($student, $term)['balance'];
         AuditLogger::log('payment.recorded', $payment, "Recorded payment OR {$payment->receipt_number} of " . Num::peso($payment->amount)
-            . " from {$student->full_name} ({$student->student_number}) for {$term->name} · {$term->academicYear->name}");
+            . " ({$payment->purposeLabel()}) from {$student->full_name} ({$student->student_number}) for {$term->name} · {$term->academicYear->name}");
 
         return back()->with('tab', 'fees')->with('success', 'Payment of ' . Num::peso($payment->amount) . " recorded (OR {$payment->receipt_number}). "
             . ($balance > 0 ? 'Balance left: ' . Num::peso($balance) . '.' : ($balance < 0 ? 'Paid in full, with ' . Num::peso(-$balance) . ' paid in advance.' : 'Paid in full.')));

@@ -132,7 +132,7 @@
                 }
                 // After a change on another tab (e.g. crediting a subject), open that tab again.
                 $openTab = session('tab') ?? request('tab') ?? ($errors->hasAny(['subject_id', 'school', 'note']) ? 'enrollments'
-                    : ($errors->hasAny(['receipt_number', 'amount', 'paid_on', 'method', 'reference', 'label', 'adjust_amount']) ? 'fees' : 'requirements'));
+                    : ($errors->hasAny(['receipt_number', 'amount', 'purpose', 'purpose_note', 'paid_on', 'method', 'reference', 'label', 'adjust_amount']) ? 'fees' : 'requirements'));
                 $openTab = isset($tabs[$openTab]) ? $openTab : 'requirements';
             @endphp
             <ul class="form-tabs" role="tablist" aria-label="Student record">

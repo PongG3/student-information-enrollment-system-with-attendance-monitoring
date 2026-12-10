@@ -256,7 +256,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::put('data-privacy/breaches/{breach}', [\App\Http\Controllers\DataBreachController::class, 'update'])->whereNumber('breach')->name('breaches.update');
     Route::put('privacy-policy', [PrivacyPolicyController::class, 'update'])->name('privacy-policy.update');
 
-    Route::resource('users', UserController::class)->except(['show', 'destroy']);
+    Route::resource('users', UserController::class)->except(['destroy']);
     Route::patch('users/{user}/status', [UserController::class, 'toggleStatus'])->name('users.status');
     Route::post('users/bulk-status', [UserController::class, 'bulkStatus'])->name('users.bulk-status');
     Route::post('users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');

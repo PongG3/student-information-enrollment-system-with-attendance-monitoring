@@ -71,7 +71,7 @@ final class FinanceReports
         $rows = $payments->map(fn (Payment $p) => [
             $p->paid_on->format('Y-m-d'), $p->receipt_number, $p->student->student_number, $p->student->full_name,
             $p->student->program?->code, $p->term->name . ' · ' . $p->term->academicYear->name,
-            $p->methodLabel() . ($p->reference ? ' · ' . $p->reference : ''), self::money($p->amount), $p->recorder?->name,
+            $p->purposeLabel(), $p->methodLabel() . ($p->reference ? ' · ' . $p->reference : ''), self::money($p->amount), $p->recorder?->name,
         ])->all();
 
         $summary = ['Payments' => $payments->count(), 'Total collected (₱)' => self::money($payments->sum('amount'))];
@@ -85,7 +85,7 @@ final class FinanceReports
                 'Term' => $term ? $term->name . ' · ' . $term->academicYear->name : null,
                 'Paid by' => ! empty($f['method']) ? Payment::METHODS[$f['method']] ?? null : null,
             ]),
-            ['Date', 'OR number', 'Student ID', 'Student', 'Program', 'Term', 'Paid by', 'Amount (₱)', 'Recorded by'],
+            ['Date', 'OR number', 'Student ID', 'Student', 'Program', 'Term', 'For', 'Paid by', 'Amount (₱)', 'Recorded by'],
             $rows, $summary, 'landscape',
             'Voided payments are left out. Each official receipt number appears once.');
     }

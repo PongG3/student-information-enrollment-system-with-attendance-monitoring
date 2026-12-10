@@ -72,7 +72,9 @@
                                                data-active="{{ $user->is_active ? 1 : 0 }}" aria-label="Select {{ $user->name }}">
                                     @endunless
                                 </td>
-                                <td class="fw-semibold">{{ $user->name }}
+                                <td class="fw-semibold">
+                                    @php($record = $studentOf->get($user->id))
+                                    <a href="{{ $record ? route('students.show', $record->id) : route('users.show', $user) }}" class="text-navy user-name-link">{{ $user->name }}</a>
                                     @if ($user->is(auth()->user())) <span class="text-secondary small">(you)</span> @endif
                                     @if ($user->admin_number)<div class="small text-secondary fw-normal font-monospace">{{ $user->admin_number }}</div>@endif
                                 </td>

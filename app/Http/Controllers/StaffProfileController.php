@@ -25,7 +25,22 @@ class StaffProfileController extends Controller
         $user = $request->user();
         $term = Term::with('academicYear')->where('is_current', true)->first();
 
-        // Teachers: this term's classes, students and weekly hours.
+        $teaching = self::teachingLoad($user, $term);
+
+        return view('profile.staff', [
+            'user' => $user,
+            'term' => $term,
+            'teaching' => $teaching,
+            // The sign-in before this one (the newest "login" entry is this very session).
+            'lastSignIn' => AuditLog::where('user_id', $user->id)->where('action', 'login')->latest('created_at')->latest('id')->skip(1)->first(),
+            'activity' => AuditLog::where('user_id', $user->id)->whereNotIn('action', ['login', 'logout'])
+                ->latest('created_at')->latest('id')->limit(5)->get(),
+        ]);
+    }
+
+    /** A teacher's classes, students and weekly hours this term; null for anyone else or with no current term. */
+    public static function teachingLoad(User $user, ?Term $term): ?array
+    {
         $teaching = null;
         if ($user->role === 'teacher' && $term) {
             $classes = ClassOffering::with(['subject', 'meetings'])
@@ -44,15 +59,7 @@ class StaffProfileController extends Controller
             ];
         }
 
-        return view('profile.staff', [
-            'user' => $user,
-            'term' => $term,
-            'teaching' => $teaching,
-            // The sign-in before this one (the newest "login" entry is this very session).
-            'lastSignIn' => AuditLog::where('user_id', $user->id)->where('action', 'login')->latest('created_at')->latest('id')->skip(1)->first(),
-            'activity' => AuditLog::where('user_id', $user->id)->whereNotIn('action', ['login', 'logout'])
-                ->latest('created_at')->latest('id')->limit(5)->get(),
-        ]);
+        return $teaching;
     }
 
     public function update(Request $request)

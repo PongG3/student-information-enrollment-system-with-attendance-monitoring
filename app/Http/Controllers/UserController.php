@@ -36,13 +36,36 @@ class UserController extends Controller
             ->withQueryString();
 
         // Each student account's program and year, shown under its role.
-        $studentOf = Student::with('program:id,code')->whereIn('user_id', $users->pluck('id'))->get(['user_id', 'program_id', 'year_level'])->keyBy('user_id');
+        $studentOf = Student::with('program:id,code')->whereIn('user_id', $users->pluck('id'))->get(['id', 'user_id', 'program_id', 'year_level'])->keyBy('user_id');
 
         return view('users.index', [
             'users' => $users,
             'roleLabels' => $this->roleLabels(),
             'programs' => Program::orderBy('code')->get(['id', 'code', 'name']),
             'studentOf' => $studentOf,
+        ]);
+    }
+
+    /**
+     * A user's profile, opened from their name in the list. A student account opens the student's full record;
+     * staff get a read-only profile (account, work details, this term's classes for teachers, recent activity).
+     */
+    public function show(Request $request, User $user)
+    {
+        if ($user->role === 'student' && ($student = Student::withTrashed()->where('user_id', $user->id)->first())) {
+            return redirect()->route('students.show', $student);
+        }
+
+        $term = \App\Models\Term::with('academicYear')->where('is_current', true)->first();
+
+        return view('users.show', [
+            'user' => $user,
+            'roleLabel' => $this->roleLabels()[$user->role] ?? ucfirst($user->role),
+            'term' => $term,
+            'teaching' => StaffProfileController::teachingLoad($user, $term),
+            'lastSignIn' => \App\Models\AuditLog::where('user_id', $user->id)->where('action', 'login')->latest('created_at')->latest('id')->first(),
+            'activity' => \App\Models\AuditLog::where('user_id', $user->id)->whereNotIn('action', ['login', 'logout'])
+                ->latest('created_at')->latest('id')->limit(10)->get(),
         ]);
     }
 

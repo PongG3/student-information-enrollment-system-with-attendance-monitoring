@@ -64,9 +64,5 @@
             </div>
         @endif
         </div>
-        <div class="p-3 small text-secondary border-top">
-            1.00 is the highest grade, 3.00 the lowest passing grade, 5.00 failed. INC: incomplete · DRP: dropped.
-            Grades become official, and visible to students, once the registrar's office approves them.
-        </div>
     </div>
 </x-app-layout>

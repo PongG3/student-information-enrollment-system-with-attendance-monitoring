@@ -2,7 +2,7 @@
      student's Fees tab ($student given). --}}
 @php
     $old = fn ($name, $default = null) => old($name, $default);
-    $recording = $errors->hasAny(['student_number', 'receipt_number', 'amount', 'paid_on', 'method', 'reference']);
+    $recording = $errors->hasAny(['student_number', 'receipt_number', 'amount', 'purpose', 'purpose_note', 'paid_on', 'method', 'reference']);
 @endphp
 @push('modals')
 <x-modal id="paymentModal" title="Record payment">
@@ -22,6 +22,18 @@
                         <option value="{{ $term->id }}" @selected((int) $old('term_id', $termId) === $term->id)>{{ $term->name }} · {{ $term->academicYear->name }}</option>
                     @endforeach
                 </select>
+            </div>
+            <div class="mb-3">
+                <label for="purpose" class="form-label fw-semibold small">Payment for <span class="text-danger">*</span></label>
+                <select id="purpose" name="purpose" @class(['form-select', 'is-invalid' => $errors->has('purpose')]) data-purpose-select>
+                    @foreach (\App\Models\Payment::PURPOSES as $value => $label)
+                        <option value="{{ $value }}" @selected($old('purpose', 'tuition') === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                @error('purpose')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            </div>
+            <div data-purpose-note @class(['d-none' => $old('purpose', 'tuition') !== 'other'])>
+                <x-field name="purpose_note" label="What is it for?" required maxlength="100" placeholder="e.g. ID replacement, transcript request" autocomplete="off" />
             </div>
             <div class="row g-3">
                 <div class="col-sm-6"><x-field name="receipt_number" label="Official receipt no." required maxlength="30" placeholder="e.g. 0012345" autocomplete="off" /></div>
@@ -65,6 +77,15 @@
 
 @push('scripts')
     <script>
+        document.querySelectorAll('[data-purpose-select]').forEach((select) => {
+            const note = select.closest('form').querySelector('[data-purpose-note]');
+            const sync = () => {
+                const other = select.value === 'other';
+                note.classList.toggle('d-none', ! other);
+                if (other) note.querySelector('input')?.focus();
+            };
+            select.addEventListener('change', sync);
+        });
         document.getElementById('voidModal').addEventListener('show.bs.modal', (event) => {
             const data = event.relatedTarget?.dataset ?? {};
             if (data.voidAction) event.target.querySelector('[data-void-form]').action = data.voidAction;

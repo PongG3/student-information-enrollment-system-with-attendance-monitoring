@@ -81,19 +81,20 @@
     <div class="card">
         <div class="card-title">Payments<span class="count">{{ $a['payments']->whereNull('voided_at')->count() }}</span></div>
         <table class="grid">
-            <thead><tr><th style="width: 18%">OR number</th><th style="width: 16%">Date</th><th>Paid by</th><th class="r" style="width: 22%">Amount</th></tr></thead>
+            <thead><tr><th style="width: 18%">OR number</th><th style="width: 16%">Date</th><th>For</th><th>Paid by</th><th class="r" style="width: 22%">Amount</th></tr></thead>
             <tbody>
                 @forelse ($a['payments'] as $payment)
                     <tr @class(['void' => $payment->isVoided()])>
                         <td class="code">{{ $payment->receipt_number }}</td>
                         <td>{{ $payment->paid_on->format('M j, Y') }}</td>
+                        <td>{{ $payment->purposeLabel() }}</td>
                         <td>{{ $payment->methodLabel() }}{{ $payment->reference ? ' · Ref. ' . $payment->reference : '' }}{{ $payment->isVoided() ? ' · VOIDED' : '' }}</td>
                         <td class="r amt">{{ Num::peso($payment->amount) }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="4" class="empty">No payments yet.</td></tr>
+                    <tr><td colspan="5" class="empty">No payments yet.</td></tr>
                 @endforelse
-                <tr class="totals"><td colspan="3">Total paid</td><td class="r">{{ Num::peso($a['paid']) }}</td></tr>
+                <tr class="totals"><td colspan="4">Total paid</td><td class="r">{{ Num::peso($a['paid']) }}</td></tr>
                 <tr class="totals"><td colspan="3">{{ $a['balance'] < 0 ? 'Paid in advance' : 'Balance' }}</td><td class="r">{{ Num::peso(abs($a['balance'])) }}</td></tr>
             </tbody>
         </table>

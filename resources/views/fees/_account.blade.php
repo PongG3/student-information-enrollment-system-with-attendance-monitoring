@@ -85,7 +85,7 @@
                         @foreach ($a['payments'] as $payment)
                             <tr @class(['text-secondary' => $payment->isVoided()])>
                                 <td>
-                                    <span class="fw-semibold">OR {{ $payment->receipt_number }}</span>
+                                    <span class="fw-semibold">{{ $payment->purposeLabel() }}</span> <span class="small text-secondary">· OR {{ $payment->receipt_number }}</span>
                                     @if ($payment->isVoided())<x-status-badge value="rejected" label="Voided" />@endif
                                     <div class="small text-secondary">{{ $payment->paid_on->format('M j, Y') }} · {{ $payment->methodLabel() }}{{ $payment->reference ? ' · Ref. ' . $payment->reference : '' }}</div>
                                     @if ($payment->isVoided() && $manage)<div class="small">Voided: {{ $payment->void_reason }}</div>@endif

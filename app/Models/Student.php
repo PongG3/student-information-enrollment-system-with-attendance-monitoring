@@ -34,6 +34,33 @@ class Student extends Model
         return ['birth_date' => 'date', 'privacy_consent_at' => 'datetime', 'pending_photo_at' => 'datetime', 'photo_rejected_at' => 'datetime', 'pending_email_at' => 'datetime', 'grades_seen_at' => 'datetime'];
     }
 
+    /**
+     * The student's login account shows "First Last" (top bar, emails, audit log). It is the record's name, so when
+     * the registrar corrects the name on the record, or links an account, the account follows.
+     */
+    protected static function booted(): void
+    {
+        static::saved(function (Student $student) {
+            if ($student->user_id && $student->wasChanged(['first_name', 'last_name', 'user_id'])) {
+                $student->syncAccountName();
+            }
+        });
+    }
+
+    /** "First Last", the name a student's account shows. */
+    public function accountName(): string
+    {
+        return trim($this->first_name . ' ' . $this->last_name);
+    }
+
+    public function syncAccountName(): void
+    {
+        $user = $this->user()->first();
+        if ($user && $user->role === 'student' && $user->name !== $this->accountName()) {
+            $user->forceFill(['name' => $this->accountName()])->save();
+        }
+    }
+
     /** "Last, First Middle Suffix" */
     protected function fullName(): Attribute
     {
