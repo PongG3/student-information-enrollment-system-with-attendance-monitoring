@@ -186,8 +186,11 @@ class GradingSystemTest extends TestCase
         $this->actingAs($this->studentUser)->get(route('student.grades'))->assertOk()->assertSee('No grades yet');
 
         $this->actingAs($this->registrar)->get(route('grades.index'))->assertOk()->assertSee('202610001')->assertSee('Review');
+        // Search by class code, subject or teacher.
+        $this->actingAs($this->registrar)->get(route('grades.index', ['search' => 'DCIT 22']))->assertOk()->assertSee('202610001');
+        $this->actingAs($this->registrar)->get(route('grades.index', ['search' => 'nothing like this']))->assertOk()->assertDontSee('202610001')->assertSee('No grade sheets match');
         Navigation::refreshNotifications();
-        $this->assertTrue(collect(Navigation::notifications($this->registrar))->contains(fn ($i) => str_contains($i['label'], 'grade sheet is waiting for approval')));
+        $this->assertTrue(collect(Navigation::notifications($this->registrar))->contains(fn ($i) => str_contains($i['label'], 'Grade sheet awaiting approval')));
 
         $this->actingAs($this->registrar)->post(route('grades.approve', $sheet))->assertSessionHas('success');
         $sheet->refresh();
@@ -196,7 +199,7 @@ class GradingSystemTest extends TestCase
 
         // The student is told, until they open My Grades.
         Navigation::refreshNotifications();
-        $this->assertTrue(collect(Navigation::notifications($this->studentUser))->contains(fn ($i) => $i['label'] === 'A new grade has been posted'));
+        $this->assertTrue(collect(Navigation::notifications($this->studentUser))->contains(fn ($i) => $i['label'] === 'A new grade has been posted.'));
         $this->actingAs($this->studentUser)->get(route('student.grades'))->assertOk()
             ->assertSee('DCIT 22')->assertSee('1.75')->assertSee('Passed')->assertSee('Report of grades')->assertSee('Export');
         $this->assertFalse(collect(Navigation::notifications($this->studentUser))->contains(fn ($i) => str_contains($i['label'], 'grade')));
@@ -220,7 +223,7 @@ class GradingSystemTest extends TestCase
 
         // The teacher is told, and can edit again.
         Navigation::refreshNotifications();
-        $this->assertTrue(collect(Navigation::notifications($this->teacher))->contains(fn ($i) => str_contains($i['label'], 'returned your grades of DCIT 22')));
+        $this->assertTrue(collect(Navigation::notifications($this->teacher))->contains(fn ($i) => str_contains($i['label'], 'returned your grades for DCIT 22')));
         $this->actingAs($this->teacher)->get(route('grades.show', $this->prog1))->assertSee('Check the final grade of Cruz, Ben')->assertSee('Submit to registrar');
         $this->actingAs($this->teacher)->put(route('grades.save', $this->prog1),
             $this->grades(['midterm' => '1.50', 'final' => '1.75'], ['midterm' => '3.00', 'final' => '3.00']) + ['action' => 'submit'])->assertSessionHas('success');

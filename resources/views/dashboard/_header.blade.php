@@ -5,10 +5,11 @@
     // [label, url, icon, primary, opens in a dialog (size) or false]
     $actions = match ($role) {
         'teacher' => [['Open attendance', route('attendance.index'), 'check', true, false]],
+        // Adding students is what the administrator does most, so it comes first.
         'admin' => [
-            ['Add user', route('users.create'), 'user', true, 'md'],
+            ['Add student', route('students.create'), 'plus', true, 'xl'],
             ['Terms & enrollment', route('academic-years.index'), 'calendar', false, false],
-            ['Add student', route('students.create'), 'plus', false, 'xl'],
+            ['Add user', route('users.create'), 'user', false, 'md'],
         ],
         default => [
             ['Add student', route('students.create'), 'plus', true, 'xl'],

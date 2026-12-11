@@ -37,9 +37,31 @@ $full: 260px;
 .sidebar-nav::-webkit-scrollbar { display: none; }
 .sidebar-group {
     position: relative; font-size: 0.62rem; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; white-space: nowrap;
-    color: transparent; margin: 0.8rem 0.5rem 0.25rem; height: 0.9rem; line-height: 0.9rem; transition: color 0.15s ease;
+    color: transparent; margin: 0.8rem 0.5rem 0.25rem; height: 1rem; line-height: 1rem; transition: color 0.15s ease;
 }
 .sidebar-group::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+// Categories as dropdowns: the header is a button with a chevron; its items slide open and closed.
+button.sidebar-group { display: flex; align-items: center; gap: 0.4rem; width: calc(100% - 1rem); background: none; border: 0; padding: 0; text-align: left; cursor: pointer; border-radius: 0.35rem; }
+div.sidebar-group { display: flex; align-items: center; gap: 0.4rem; }
+// The category icon lines up with the module icons, and stays visible in the slim strip (in place of the divider).
+.sidebar-group:has(.group-icon) { padding-left: 0.25rem; }
+.sidebar-group:has(.group-icon)::before { display: none; }
+.group-icon { display: inline-flex; justify-content: center; width: 20px; flex: none; margin-right: 0.15rem; color: #8ea6c6; }
+.group-icon .icon { opacity: 0.9; }
+// Slim strip: a closed category with work waiting shows its count on the icon, like the module badges.
+.sidebar-group[aria-expanded="false"] .group-badge {
+    display: inline-block; position: absolute; top: -7px; left: calc(0.25rem + 12px); min-width: 15px; padding: 0 3px; line-height: 15px; text-align: center;
+}
+.sidebar-group-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.group-chevron { display: inline-flex; opacity: 0; transform: rotate(-90deg); transition: transform 0.15s ease, opacity 0.15s ease; }
+.sidebar-group[aria-expanded="true"] .group-chevron { transform: none; }
+.group-badge { display: none; min-width: 16px; padding: 0.05rem 0.4rem; border-radius: 8px; background: $warning; color: $navy; font-size: 0.62rem; font-weight: 700; line-height: 1.3; letter-spacing: 0; }
+button.sidebar-group:hover .sidebar-group-name { color: #fff; }
+button.sidebar-group:focus-visible { outline: 2px solid $teal; outline-offset: 2px; }
+.sidebar-group-items { display: grid; grid-template-rows: 0fr; visibility: hidden; }
+.sidebar-group-items.is-open { grid-template-rows: 1fr; visibility: visible; }
+.sidebar-group-inner { overflow: hidden; min-height: 0; }
+.groups-ready .sidebar-group-items { transition: grid-template-rows 0.18s ease, visibility 0.18s; }
 .sidebar-foot { flex: 0 0 auto; border-top: 1px solid rgba(255, 255, 255, 0.12); margin-top: 0.5rem; padding-top: 0.5rem; }
 .sidebar .nav-link, .sidebar button.nav-link {
     position: relative; display: flex; align-items: center; gap: 0.85rem; width: 100%; color: #c9d6ea; text-align: left;
@@ -68,6 +90,8 @@ $full: 260px;
     .nav-text, .brand-text { opacity: 1; }
     .sidebar-group { color: #8ea6c6; }
     .sidebar-group::before { display: none; }
+    .group-chevron { opacity: 1; }
+    .sidebar-group[aria-expanded="false"] .group-badge { position: static; line-height: 1.3; padding: 0.05rem 0.4rem; }
     .sidebar-pin { opacity: 1; pointer-events: auto; }
     .nav-badge { position: static; margin-left: auto; height: auto; line-height: 1.3; padding: 0.1rem 0.5rem; font-size: 0.7rem; }
 }
@@ -169,6 +193,8 @@ $full: 260px;
     .sidebar-group { color: #8ea6c6; }
     .nav-badge { position: static; margin-left: auto; height: auto; line-height: 1.3; padding: 0.1rem 0.5rem; font-size: 0.7rem; }
     .sidebar-group::before { display: none; }
+    .group-chevron { opacity: 1; }
+    .sidebar-group[aria-expanded="false"] .group-badge { position: static; line-height: 1.3; padding: 0.05rem 0.4rem; }
     .sidebar-pin { display: none; }
     .sidebar-open .sidebar-backdrop { display: block; position: fixed; inset: 0; z-index: 1030; background: rgba($navy, 0.45); }
     .topbar-menu { display: inline-flex; align-items: center; background: none; border: 0; color: $navy; padding: 0.4rem; border-radius: 0.5rem; }
@@ -181,7 +207,7 @@ $full: 260px;
     .page-title { font-size: 1.2rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .sidebar, .sidebar-panel, .nav-text, .brand-text { transition: none; }
+    .sidebar, .sidebar-panel, .nav-text, .brand-text, .groups-ready .sidebar-group-items, .group-chevron { transition: none; }
 }
 
 // Title and the page's main actions on one line (actions wrap under the title on phones).

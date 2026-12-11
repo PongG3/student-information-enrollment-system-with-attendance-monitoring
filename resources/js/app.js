@@ -137,6 +137,31 @@ document.addEventListener('DOMContentLoaded', () => {
         document.addEventListener('focusin', (event) => { if (!panel.contains(event.target)) release(); }, { once: true });
     }
 
+    // Menu categories open and close like dropdowns. Your choices are remembered on this browser; the category
+    // holding the page you are on is always open.
+    const groupKey = 'sies.sidebar.groups';
+    let openGroups = {};
+    try { openGroups = JSON.parse(localStorage.getItem(groupKey) || '{}') || {}; } catch (e) { openGroups = {}; }
+    const setGroup = (toggle, open) => {
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        document.getElementById(toggle.getAttribute('aria-controls'))?.classList.toggle('is-open', open);
+    };
+    document.querySelectorAll('[data-group-toggle]').forEach((toggle) => {
+        const name = toggle.dataset.groupToggle;
+        if (toggle.dataset.holdsPage !== '1' && name in openGroups) setGroup(toggle, openGroups[name]);
+        toggle.addEventListener('click', (event) => {
+            // A mouse click lets go of focus, so the menu closes again once the pointer leaves it (focus inside
+            // keeps it open). From the keyboard (detail 0) focus stays, so keyboard users keep their place.
+            if (event.detail > 0) toggle.blur();
+            const open = toggle.getAttribute('aria-expanded') !== 'true';
+            setGroup(toggle, open);
+            openGroups[name] = open;
+            try { localStorage.setItem(groupKey, JSON.stringify(openGroups)); } catch (e) { /* private mode: fine */ }
+        });
+    });
+    // Animate only after the remembered state is in place, so nothing slides on page load.
+    requestAnimationFrame(() => document.querySelector('.sidebar-nav')?.classList.add('groups-ready'));
+
     const closeMenu = () => document.body.classList.remove('sidebar-open');
     document.getElementById('sidebarToggle')?.addEventListener('click', () => document.body.classList.toggle('sidebar-open'));
     document.getElementById('sidebarBackdrop')?.addEventListener('click', closeMenu);

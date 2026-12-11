@@ -11,7 +11,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 #[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'temp_password'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -27,7 +27,26 @@ class User extends Authenticatable
             if ($user->isDirty('admin_number') && filled($user->getOriginal('admin_number'))) {
                 $user->admin_number = $user->getOriginal('admin_number');   // an Admin ID is permanent
             }
+            // A temporary password is kept only until the password changes any other way (the user chose their own).
+            if ($user->isDirty('password') && ! $user->isDirty('temp_password')) {
+                $user->temp_password = null;
+                $user->temp_password_at = null;
+            }
         });
+    }
+
+    /** Give the account a new temporary password: it must be changed at the next sign-in. Returns the password. */
+    public function issueTemporaryPassword(): string
+    {
+        $password = \Illuminate\Support\Str::password(12, true, true, false, false);
+        $this->forceFill([
+            'password' => \Illuminate\Support\Facades\Hash::make($password),
+            'must_change_password' => true,
+            'temp_password' => $password,
+            'temp_password_at' => now(),
+        ]);
+
+        return $password;
     }
 
     /** Up to two initials, for the avatar when there is no photo. */
@@ -54,6 +73,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'privacy_policy_agreed_at' => 'datetime',
+            'temp_password' => 'encrypted',
+            'temp_password_at' => 'datetime',
         ];
     }
 }

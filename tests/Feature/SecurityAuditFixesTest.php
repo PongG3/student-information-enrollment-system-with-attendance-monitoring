@@ -71,7 +71,7 @@ class SecurityAuditFixesTest extends TestCase
     {
         $this->actingAs($this->admin)->post(route('users.store'), ['name' => 'New Teacher', 'email' => 'new@school.test', 'role' => 'teacher']);
 
-        $temporary = session('temp_password');
+        $temporary = User::where('email', 'new@school.test')->first()->temp_password;
         $this->assertNotEmpty($temporary);
 
         $url = null;

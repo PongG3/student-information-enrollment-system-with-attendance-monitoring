@@ -1,6 +1,6 @@
 {{-- "Needs attention": one row of chips. Needs: $attention.
      More than four: the first four show, the rest behind "+N more", so the bar stays one line. --}}
-@php $shown = 4; @endphp
+@php $shown = auth()->user()->role === 'admin' ? 3 : 4; @endphp
 @if (count($attention) > 0)
     <div class="attention-bar mb-3" role="region" aria-label="Needs attention">
         <h2 class="attention-title"><x-icon name="alert" :size="16" /> Needs attention</h2>

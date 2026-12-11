@@ -31,6 +31,7 @@ class UserController extends Controller
             // Program: student accounts whose student record is in that program (staff have no program).
             ->when($request->filled('program'), fn ($query) => $query->whereIn('id',
                 Student::where('program_id', (int) $request->input('program'))->whereNotNull('user_id')->select('user_id')))
+            ->orderByDesc('is_active')   // deactivated accounts go to the bottom
             ->orderBy('name')
             ->paginate(15)
             ->withQueryString();
@@ -43,6 +44,8 @@ class UserController extends Controller
             'roleLabels' => $this->roleLabels(),
             'programs' => Program::orderBy('code')->get(['id', 'code', 'name']),
             'studentOf' => $studentOf,
+            // Temporary passwords given out and not changed yet, newest first.
+            'temporary' => User::whereNotNull('temp_password')->orderByDesc('temp_password_at')->get(),
         ]);
     }
 
@@ -82,18 +85,16 @@ class UserController extends Controller
             'role' => ['required', Rule::in(self::ASSIGNABLE_ROLES)],
         ]);
 
-        $password = Str::password(12, true, true, false, false);
-
         $user = new User();
         $user->forceFill([
             'name' => $data['name'],
             'email' => strtolower($data['email']),
             'role' => $data['role'],
-            'password' => Hash::make($password),
             'is_active' => true,
-            'must_change_password' => true,
             'email_verified_at' => now(),
-        ])->save();
+        ]);
+        $password = $user->issueTemporaryPassword();
+        $user->save();
 
         AuditLogger::log('user.created', $user, "Created {$user->role} account for {$user->name}", null, [
             'name' => $user->name, 'email' => $user->email, 'role' => $user->role,
@@ -103,8 +104,7 @@ class UserController extends Controller
 
         return redirect()->route('users.index')
             ->with('success', 'User created. A link to choose a password was emailed; give them the temporary password below if they need to sign in now.')
-            ->with('temp_password', $password)
-            ->with('temp_for', $user->email);
+            ->with('temp_shown', $user->id);
     }
 
     public function edit(User $user)
@@ -237,12 +237,8 @@ class UserController extends Controller
             return back()->with('error', 'Use "Change Password" to change your own password.');
         }
 
-        $password = Str::password(12, true, true, false, false);
-
-        $user->forceFill([
-            'password' => Hash::make($password),
-            'must_change_password' => true,
-        ])->save();
+        $password = $user->issueTemporaryPassword();
+        $user->save();
 
         $this->endSessions($user);
 
@@ -252,8 +248,7 @@ class UserController extends Controller
 
         return redirect()->route('users.index')
             ->with('success', 'Password reset. A link to choose a new password was emailed; give them the temporary password below if they need to sign in now.')
-            ->with('temp_password', $password)
-            ->with('temp_for', $user->email);
+            ->with('temp_shown', $user->id);
     }
 
     private function isLastActiveAdmin(User $user): bool

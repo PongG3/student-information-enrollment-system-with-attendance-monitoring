@@ -184,7 +184,7 @@ class BlockEnrollmentAndGradeRulesTest extends TestCase
         $this->term->update(['grades_due_on' => today()->subDay()]);
         Navigation::refreshNotifications();
         $this->assertTrue(collect(Navigation::notifications($this->teacher))->pluck('label')->contains(fn ($l) => str_starts_with($l, 'Your grades for PROG1 are late')));
-        $this->assertTrue(collect(Navigation::notifications($this->registrar))->pluck('label')->contains(fn ($l) => str_starts_with($l, '1 class has not submitted its grades')));
+        $this->assertTrue(collect(Navigation::notifications($this->registrar))->pluck('label')->contains(fn ($l) => str_starts_with($l, 'Class with grades not yet submitted')));
         $this->actingAs($this->registrar)->get(route('grades.index', ['status' => 'late']))->assertOk()->assertSee('C-PROG1-' . $this->term->id)->assertSee('Late');
         $this->actingAs($this->teacher)->get(route('grades.show', $class))->assertSee('Late: was due');
 

@@ -241,7 +241,7 @@ class StageGTest extends TestCase
         $this->actingAs($this->admin)->get('/admin/dashboard')
             ->assertOk()
             ->assertSee('Registered students')->assertSee('Enrolled students')->assertSee('Active accounts')
-            ->assertSee("Today's attendance")->assertSee('Recent activity')
+            ->assertSee('Recent activity')
             ->assertDontSee('Enrollment by month')->assertDontSee('Weekly attendance')
             ->assertDontSee('Students by program')
             ->assertDontSee('data-chart', false);

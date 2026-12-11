@@ -1,7 +1,8 @@
 <x-app-layout :title="$isTeacher ? 'Grades' : 'Grade Approval'">
     <div class="card-sies">
         <div class="card-header-sies">
-            <form method="GET" action="{{ route('grades.index') }}" class="filter-bar" aria-label="Filter grade sheets" data-live-filter>
+            <form method="GET" action="{{ route('grades.index') }}" class="filter-bar" role="search" aria-label="Filter grade sheets" data-live-filter>
+                <input type="search" name="search" value="{{ $search }}" class="form-control" placeholder="Search class, subject{{ $isTeacher ? '' : ', teacher' }} or section" aria-label="Search grade sheets" maxlength="100">
                 <select name="term" class="form-select" aria-label="Term">
                     @foreach ($terms as $term)
                         <option value="{{ $term->id }}" @selected((string) $termId === (string) $term->id)>
@@ -25,7 +26,7 @@
 
         <div class="live-results" data-live-region="results">
         @if ($classes->isEmpty())
-            <x-empty-state icon="file" :message="$status === 'submitted' ? 'No grade sheets are waiting for approval.' : 'No classes with enrolled students for this selection.'" />
+            <x-empty-state icon="file" :message="$search !== '' ? 'No grade sheets match “' . $search . '”.' : ($status === 'submitted' ? 'No grade sheets are waiting for approval.' : 'No classes with enrolled students for this selection.')" />
         @else
             <div class="table-responsive" data-fit-viewport>
                 <table class="table table-sies table-hover align-middle">

@@ -45,7 +45,10 @@
                                 </td>
                                 <td>
                                     @if (isset($mine[$class->id])) <x-status-badge :value="$mine[$class->id]" />
-                                    @else <span class="text-secondary">—</span>
+                                    @elseif (empty($blocked[$class->id])) <x-status-badge value="approved" label="Can be taken" />
+                                    @else
+                                        <x-status-badge value="inactive" label="Not available" />
+                                        <div class="small text-secondary mt-1 course-reason">{{ $blocked[$class->id][0] }}</div>
                                     @endif
                                 </td>
                             </tr>

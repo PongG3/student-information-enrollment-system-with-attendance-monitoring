@@ -23,13 +23,13 @@ class DashboardAttention
         $isTeacher = $user->role === 'teacher';
 
         if (! $term && $user->role === 'admin') {
-            $items[] = ['count' => 1, 'label' => 'No current term is set. Choose one so classes and attendance work.', 'url' => route('academic-years.index'), 'tone' => 'danger'];
+            $items[] = ['count' => 1, 'label' => 'No current term has been set. Please choose one so that classes and attendance work.', 'url' => route('academic-years.index'), 'tone' => 'danger'];
         }
 
         if ($overview && $overview['pending'] > 0) {
             $items[] = [
                 'count' => $overview['pending'],
-                'label' => trans_choice('{1} enrollment is waiting for review|[2,*] enrollments are waiting for review', $overview['pending']),
+                'label' => trans_choice('{1} Enrollment awaiting review.|[2,*] Enrollments awaiting review.', $overview['pending']),
                 'url' => route('enrollments.index', array_filter(['status' => 'pending', 'term' => $term?->id])),
                 'tone' => 'warning',
             ];
@@ -40,8 +40,8 @@ class DashboardAttention
             $items[] = [
                 'count' => $missing,
                 'label' => $isTeacher
-                    ? trans_choice('{1} class has no attendance sheet today|[2,*] classes have no attendance sheet today', $missing)
-                    : trans_choice('{1} class sheet is not recorded yet today|[2,*] class sheets are not recorded yet today', $missing),
+                    ? trans_choice('{1} Class without an attendance sheet today.|[2,*] Classes without an attendance sheet today.', $missing)
+                    : trans_choice('{1} Class attendance sheet not yet recorded today.|[2,*] Class attendance sheets not yet recorded today.', $missing),
                 'url' => route('attendance.index'),
                 'tone' => 'warning',
             ];
@@ -54,7 +54,7 @@ class DashboardAttention
             if ($past > 0) {
                 $items[] = [
                     'count' => $past,
-                    'label' => trans_choice('{1} past class meeting has no attendance sheet (last 2 weeks)|[2,*] past class meetings have no attendance sheet (last 2 weeks)', $past),
+                    'label' => trans_choice('{1} Past class meeting without an attendance sheet (last two weeks).|[2,*] Past class meetings without an attendance sheet (last two weeks).', $past),
                     'url' => route('reports.show', ['missing-sheets', 'from' => today()->subDays(14)->toDateString()]),
                     'tone' => 'danger',
                 ];
@@ -79,7 +79,7 @@ class DashboardAttention
                 $when = $meetings === 1 ? $first->date->format('M j') : "{$meetings} meetings from " . $first->date->format('M j');
                 $items[] = [
                     'count' => $meetings,
-                    'label' => "{$first->student->first_name} {$first->student->last_name} sent an excuse letter for {$first->classOffering->subject->code} ({$when})",
+                    'label' => "{$first->student->first_name} {$first->student->last_name} submitted an excuse letter for {$first->classOffering->subject->code} ({$when}).",
                     'url' => route('attendance.sheet', ['class_offering' => $first->class_offering_id, 'date' => $first->date->toDateString()]),
                     'tone' => 'info',
                 ];
@@ -91,7 +91,7 @@ class DashboardAttention
                 $oldest = $rest->flatten()->sortBy('date')->first();
                 $items[] = [
                     'count' => $count,
-                    'label' => trans_choice('{1} more excuse letter is waiting for your decision|[2,*] more excuse letters are waiting for your decision', $count),
+                    'label' => trans_choice('{1} Additional excuse letter awaiting your decision.|[2,*] Additional excuse letters awaiting your decision.', $count),
                     'url' => route('attendance.sheet', ['class_offering' => $oldest->class_offering_id, 'date' => $oldest->date->toDateString()]),
                     'tone' => 'info',
                 ];
@@ -104,7 +104,7 @@ class DashboardAttention
             if ($drops > 0) {
                 $items[] = [
                     'count' => $drops,
-                    'label' => trans_choice('{1} drop report from a teacher is waiting|[2,*] drop reports from teachers are waiting', $drops),
+                    'label' => trans_choice('{1} Drop report from a teacher awaiting action.|[2,*] Drop reports from teachers awaiting action.', $drops),
                     'url' => route('drop-reports.index'),
                     'tone' => 'warning',
                 ];
@@ -117,7 +117,7 @@ class DashboardAttention
             if ($sheets > 0) {
                 $items[] = [
                     'count' => $sheets,
-                    'label' => trans_choice('{1} grade sheet is waiting for approval|[2,*] grade sheets are waiting for approval', $sheets),
+                    'label' => trans_choice('{1} Grade sheet awaiting approval.|[2,*] Grade sheets awaiting approval.', $sheets),
                     'url' => route('grades.index', ['status' => 'submitted']),
                     'tone' => 'warning',
                 ];
@@ -131,8 +131,8 @@ class DashboardAttention
                 $items[] = [
                     'count' => $missing->count(),
                     'label' => $missing->count() === 1
-                        ? "A student in {$missing->first()->classOffering->subject->code} has no grade (enrolled after the grades were approved)"
-                        : "{$missing->count()} classes have students with no grade (enrolled after the grades were approved)",
+                        ? "A student in {$missing->first()->classOffering->subject->code} has no grade (enrolled after the grades were approved)."
+                        : "Classes with students who have no grade (enrolled after the grades were approved).",
                     'url' => $missing->count() === 1 ? route('grades.show', $missing->first()->class_offering_id) : route('grades.index', ['status' => 'approved']),
                     'tone' => 'warning',
                 ];
@@ -150,8 +150,8 @@ class DashboardAttention
                 $items[] = [
                     'count' => $late->count(),
                     'label' => $isTeacher
-                        ? trans_choice("{1}Your grades for :subject are late (due {$due})|[2,*]Your grades for :count classes are late (due {$due})", $late->count(), ['subject' => $late->first()->subject->code])
-                        : trans_choice("{1}1 class has not submitted its grades (due {$due})|[2,*]:count classes have not submitted their grades (due {$due})", $late->count()),
+                        ? trans_choice("{1}Your grades for :subject are late (due {$due}).|[2,*]Your grades for :count classes are late (due {$due}).", $late->count(), ['subject' => $late->first()->subject->code])
+                        : trans_choice("{1}Class with grades not yet submitted (due {$due}).|[2,*]Classes with grades not yet submitted (due {$due}).", $late->count()),
                     'url' => route('grades.index', ['status' => 'late']),
                     'tone' => 'danger',
                 ];
@@ -160,7 +160,7 @@ class DashboardAttention
                 $due = GradeDeadline::day($soon->min(fn ($c) => $c->term->grades_due_on));
                 $items[] = [
                     'count' => $soon->count(),
-                    'label' => trans_choice("{1}Grades for :subject are due {$due}|[2,*]Grades for :count classes are due {$due}", $soon->count(), ['subject' => $soon->first()->subject->code]),
+                    'label' => trans_choice("{1}Grades for :subject are due on {$due}.|[2,*]Grades for :count classes are due on {$due}.", $soon->count(), ['subject' => $soon->first()->subject->code]),
                     'url' => route('grades.index'),
                     'tone' => 'warning',
                 ];
@@ -175,8 +175,8 @@ class DashboardAttention
                 $items[] = [
                     'count' => $returned->count(),
                     'label' => $returned->count() === 1
-                        ? "The registrar returned your grades of {$returned->first()->classOffering->subject->code}"
-                        : "The registrar returned {$returned->count()} of your grade sheets",
+                        ? "The registrar returned your grades for {$returned->first()->classOffering->subject->code}."
+                        : "The registrar returned {$returned->count()} of your grade sheets.",
                     'url' => $returned->count() === 1 ? route('grades.show', $returned->first()->class_offering_id) : route('grades.index', ['status' => 'returned']),
                     'tone' => 'danger',
                 ];
@@ -189,7 +189,7 @@ class DashboardAttention
             if ($photos->isNotEmpty()) {
                 $items[] = [
                     'count' => $photos->count(),
-                    'label' => trans_choice('{1} student photo is waiting for approval|[2,*] student photos are waiting for approval', $photos->count()),
+                    'label' => trans_choice('{1} Student photo awaiting approval.|[2,*] Student photos awaiting approval.', $photos->count()),
                     'url' => route('students.show', $photos->first()->id),
                     'tone' => 'info',
                 ];
@@ -202,7 +202,7 @@ class DashboardAttention
             if ($uploads->isNotEmpty()) {
                 $items[] = [
                     'count' => $uploads->count(),
-                    'label' => trans_choice('{1} uploaded document is waiting to be verified|[2,*] uploaded documents are waiting to be verified', $uploads->count()),
+                    'label' => trans_choice('{1} Uploaded document awaiting verification.|[2,*] Uploaded documents awaiting verification.', $uploads->count()),
                     'url' => route('students.show', $uploads->first()->student_id) . '#pane-requirements',
                     'tone' => 'info',
                 ];
@@ -213,7 +213,7 @@ class DashboardAttention
         if ($user->role === 'admin' && ! \App\Support\PrivacyPolicy::published()) {
             $items[] = [
                 'count' => 1,
-                'label' => 'The data privacy policy is not published yet. Review it and publish it so staff agree to it.',
+                'label' => 'The data privacy policy has not been published. Please review and publish it so that staff can agree to it.',
                 'url' => route('privacy-policy.edit'),
                 'tone' => 'info',
             ];
@@ -226,7 +226,7 @@ class DashboardAttention
             if ($flagged > 0) {
                 $items[] = [
                     'count' => $flagged,
-                    'label' => trans_choice('{1} student-class record is over the absence limit|[2,*] student-class records are over the absence limit', $flagged),
+                    'label' => trans_choice('{1} Attendance record over the absence limit.|[2,*] Attendance records over the absence limit.', $flagged),
                     'url' => $isTeacher ? route('attendance.index') : route('reports.index'),
                     'tone' => 'danger',
                 ];
@@ -239,7 +239,7 @@ class DashboardAttention
             if ($mustChange > 0) {
                 $items[] = [
                     'count' => $mustChange,
-                    'label' => trans_choice('{1} account has not changed its temporary password|[2,*] accounts have not changed their temporary password', $mustChange),
+                    'label' => trans_choice('{1} Account has not yet changed its temporary password.|[2,*] Accounts have not yet changed their temporary passwords.', $mustChange),
                     'url' => route('users.index'),
                     'tone' => 'info',
                 ];

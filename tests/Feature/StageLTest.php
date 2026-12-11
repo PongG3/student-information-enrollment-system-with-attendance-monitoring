@@ -149,7 +149,7 @@ class StageLTest extends TestCase
     public function test_each_role_still_sees_only_its_own_menu(): void
     {
         $this->actingAs($this->teacher)->get(route('teacher.dashboard'))->assertOk()
-            ->assertSee('My Classes')->assertDontSee('System Settings')->assertDontSee('Audit Logs');
+            ->assertSee('Classes')->assertDontSee('System Settings')->assertDontSee('Audit Logs');
 
         $this->actingAs($this->registrar)->get(route('registrar.dashboard'))->assertOk()
             ->assertSee('Enrollment Requests')->assertDontSee('System Settings');
@@ -274,8 +274,8 @@ class StageLTest extends TestCase
 
         $this->actingAs($this->registrar)->get(route('registrar.dashboard'))->assertOk()
             ->assertSee('Needs attention')
-            ->assertSee('enrollment is waiting for review')
-            ->assertSee('class sheets are not recorded yet today');
+            ->assertSee('Enrollment awaiting review.')
+            ->assertSee('Class attendance sheets not yet recorded today.');
     }
 
     public function test_frequent_absentees_and_temporary_passwords_are_flagged(): void
@@ -291,7 +291,7 @@ class StageLTest extends TestCase
 
         // The administrator is told about the account they must follow up; absence alerts are in Reports.
         $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk()
-            ->assertSee('has not changed its temporary password')
+            ->assertSee('has not yet changed its temporary password')
             ->assertDontSee('over the absence limit');
 
         // The registrar monitors absences but does not see the account warning.
@@ -305,7 +305,7 @@ class StageLTest extends TestCase
         $this->catchUpPastSheets();
         $this->actingAs($this->teacher)->get(route('teacher.dashboard'))->assertOk()
             ->assertSee('Needs attention')
-            ->assertSee('class has no attendance sheet today');
+            ->assertSee('Class without an attendance sheet today.');
 
         $this->sheet($this->mine, []);
 
@@ -319,7 +319,7 @@ class StageLTest extends TestCase
         Term::query()->update(['is_current' => false]);
 
         $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk()
-            ->assertSee('No current term is set');
+            ->assertSee('No current term has been set');
     }
 
     // ---------- Today's sheets: said once in "Needs attention", listed in the Today panel ----------
@@ -330,15 +330,15 @@ class StageLTest extends TestCase
         $this->enroll($student, $this->mine, 'enrolled');
         $this->sheet($this->mine, [$student->id => 'present']);
 
-        $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk()
+        $this->actingAs($this->registrar)->get(route('registrar.dashboard'))->assertOk()
             ->assertSeeInOrder(['Sheets recorded', '1 of 2'])
-            ->assertSee('class sheet is not recorded yet today');
+            ->assertSee('Class attendance sheet not yet recorded today.');
 
         $this->sheet($this->theirs, []);
 
-        $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk()
+        $this->actingAs($this->registrar)->get(route('registrar.dashboard'))->assertOk()
             ->assertSeeInOrder(['Sheets recorded', '2 of 2'])
-            ->assertDontSee('not recorded yet today');
+            ->assertDontSee('not yet recorded today');
     }
 
     public function test_todays_sheets_are_not_repeated_as_a_card(): void
@@ -426,7 +426,7 @@ class StageLTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk()
             ->assertDontSee('Pending enrollments')->assertDontSee('Attendance today')
             ->assertDontSee('One organized workspace')
-            ->assertSee('Registered students')->assertSee('Enrolled students')->assertSee('Active accounts')->assertSee('Inactive accounts');
+            ->assertSee('Registered students')->assertSee('Enrolled students')->assertSee('Active accounts');
     }
 
     public function test_cards_show_what_changed_this_week(): void
@@ -460,9 +460,9 @@ class StageLTest extends TestCase
         $this->sheet($this->mine, []);
 
         // CL-1001 is done, CL-2002 is not: the open job comes first.
-        $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk()
-            ->assertSeeInOrder(['CL-2002', 'Take attendance', 'CL-1001', 'Recorded'])
-            ->assertSee('Take attendance');
+        $this->actingAs($this->registrar)->get(route('registrar.dashboard'))->assertOk()
+            ->assertSeeInOrder(['CL-2002', 'CL-1001', 'Recorded'])
+            ->assertDontSee('Take attendance');   // the registrar follows up; teachers take attendance
     }
 
     public function test_the_registrar_can_monitor_but_not_take_attendance(): void
@@ -517,7 +517,7 @@ class StageLTest extends TestCase
         $this->actingAs($this->registrar)->get(route('students.index'))->assertOk()
             ->assertSee('Notifications: 1 waiting')
             ->assertSee('class="topbar-dot"', false)
-            ->assertSee('<span class="notify-text">enrollment is waiting for review</span>', false);
+            ->assertSee('<span class="notify-text">Enrollment awaiting review.</span>', false);
     }
 
     public function test_the_account_menu_shows_initials_and_email(): void

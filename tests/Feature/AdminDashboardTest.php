@@ -54,15 +54,16 @@ class AdminDashboardTest extends TestCase
             ->assertDontSee('Students by program')->assertDontSee('Requests by status')->assertDontSee('Attendance by status');
     }
 
-    public function test_it_keeps_the_header_cards_attendance_and_activity_in_that_order(): void
+    public function test_it_keeps_the_header_cards_and_activity_in_that_order(): void
     {
+        // Kept calm: Add student comes first (used most), three cards, no attendance panel.
         $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk()
             ->assertSeeInOrder([
-                'Good', 'Add user', 'Terms & enrollment', 'Add student', '1st Semester · 2026-2027',
-                'Registered students', 'Enrolled students', 'Active accounts', 'Inactive accounts',
-                "Today's attendance", 'Present', 'Late', 'Absent', 'Excused',
+                'Good', 'Add student', 'Terms & enrollment', 'Add user', '1st Semester · 2026-2027',
+                'Registered students', 'Enrolled students', 'Active accounts',
                 'Recent activity',
-            ]);
+            ])
+            ->assertDontSee('Inactive accounts')->assertDontSee("Today's attendance");
     }
 
     public function test_the_cards_have_no_decorative_icons_but_still_link(): void

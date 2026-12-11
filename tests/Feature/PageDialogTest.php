@@ -59,8 +59,8 @@ class PageDialogTest extends TestCase
         $response->assertOk()->assertViewIs('dialog-done')->assertViewHas('url', route('users.index'));
         $this->assertDatabaseHas('users', ['email' => 'registrar2@example.test']);
 
-        // The one-time temporary password is still there for the main window's next page.
-        $this->assertNotNull(session('temp_password'));
+        // The temporary password is kept for the Temporary passwords list.
+        $this->assertNotNull(\App\Models\User::where('email', 'registrar2@example.test')->first()->temp_password);
         $this->get(route('users.index'))->assertOk()
             ->assertSee('User created.')
             ->assertSee('registrar2@example.test');

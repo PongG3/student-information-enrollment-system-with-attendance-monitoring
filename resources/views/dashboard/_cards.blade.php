@@ -23,8 +23,8 @@
         $cards = [
             ['Registered students', $overview['students'], 'Not archived', route('students.index'), 'students', $week['students'], false],
             ['Enrolled students', $overview['enrolled'], $term ? $term->name : 'No current term', route('enrollments.index', array_filter(['status' => 'enrolled', 'term' => $term?->id])), 'clipboard', $week['enrolled'], false],
-            ['Active accounts', $accounts['active'], $accounts['staff'] . ' staff · ' . $accounts['students'] . ' ' . \Illuminate\Support\Str::plural('student', $accounts['students']), route('users.index', ['status' => 'active']), 'user', null, false],
-            ['Inactive accounts', $accounts['inactive'], 'Cannot sign in', route('users.index', ['status' => 'inactive']), 'key', null, false],
+            ['Active accounts', $accounts['active'], $accounts['staff'] . ' staff · ' . $accounts['students'] . ' ' . \Illuminate\Support\Str::plural('student', $accounts['students'])
+                . ($accounts['inactive'] ? ' · ' . $accounts['inactive'] . ' inactive' : ''), route('users.index'), 'user', null, false],
         ];
     } else {
         $cards = [
@@ -38,7 +38,7 @@
 
 <div class="row g-3 mb-3">
     @foreach ($cards as [$label, $value, $note, $url, $icon, $change, $small])
-        <div class="col-6 col-xl-3">
+        <div class="{{ count($cards) === 3 ? 'col-12 col-md-4' : 'col-6 col-xl-3' }}">
             @if ($url)
                 <a href="{{ $url }}" class="stat-card has-link text-decoration-none d-block">
             @else

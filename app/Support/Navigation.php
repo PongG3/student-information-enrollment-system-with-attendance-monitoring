@@ -75,7 +75,7 @@ final class Navigation
         $returned = \App\Models\StudentRequirement::where('student_id', $student->id)
             ->where('status', \App\Models\StudentRequirement::STATUS_PENDING)->whereNotNull('returned_at')->count();
         if ($returned > 0) {
-            $items[] = ['count' => $returned, 'label' => trans_choice('{1} document was returned by the registrar|[2,*] documents were returned by the registrar', $returned), 'url' => route('student.profile'), 'tone' => 'danger'];
+            $items[] = ['count' => $returned, 'label' => trans_choice('{1} Document returned by the registrar.|[2,*] Documents returned by the registrar.', $returned), 'url' => route('student.profile'), 'tone' => 'danger'];
         }
 
         // Grades the registrar approved this week that the student has not looked at yet (opening My Grades clears it).
@@ -84,7 +84,7 @@ final class Navigation
             ->withOfficialGrade($since)
             ->count();
         if ($posted > 0) {
-            $items[] = ['count' => $posted, 'label' => trans_choice('{1}A new grade has been posted|[2,*]New grades have been posted', $posted), 'url' => route('student.grades'), 'tone' => 'info'];
+            $items[] = ['count' => $posted, 'label' => trans_choice('{1}A new grade has been posted.|[2,*]New grades have been posted.', $posted), 'url' => route('student.grades'), 'tone' => 'info'];
         }
 
         $term = Term::where('is_current', true)->first();
@@ -96,9 +96,9 @@ final class Navigation
             ->where('reviewed_at', '>=', now()->subDays(7));
 
         foreach ([
-            [Enrollment::STATUS_ENROLLED, '{1} class request was enrolled this week|[2,*] class requests were enrolled this week', 'info'],
-            [Enrollment::STATUS_APPROVED, '{1} class request was approved this week|[2,*] class requests were approved this week', 'info'],
-            [Enrollment::STATUS_REJECTED, '{1} class request was rejected this week|[2,*] class requests were rejected this week', 'danger'],
+            [Enrollment::STATUS_ENROLLED, '{1} Class request enrolled this week.|[2,*] Class requests enrolled this week.', 'info'],
+            [Enrollment::STATUS_APPROVED, '{1} Class request approved this week.|[2,*] Class requests approved this week.', 'info'],
+            [Enrollment::STATUS_REJECTED, '{1} Class request rejected this week.|[2,*] Class requests rejected this week.', 'danger'],
         ] as [$status, $label, $tone]) {
             $count = (clone $recent)->where('status', $status)->count();
             if ($count > 0) {
@@ -109,12 +109,12 @@ final class Navigation
         $classes = StudentPortalData::enrolledClasses($student, $term);
         $flagged = StudentPortalData::attendance($student, $classes)['rows']->where('flagged', true)->count();
         if ($flagged > 0) {
-            $items[] = ['count' => $flagged, 'label' => trans_choice('{1} class is over the absence limit|[2,*] classes are over the absence limit', $flagged), 'url' => route('student.attendance'), 'tone' => 'danger'];
+            $items[] = ['count' => $flagged, 'label' => trans_choice('{1} Class over the absence limit.|[2,*] Classes over the absence limit.', $flagged), 'url' => route('student.attendance'), 'tone' => 'danger'];
         }
 
         $hasRequests = Enrollment::where('student_id', $student->id)->whereHas('classOffering', $inTerm)->exists();
         if ($term->enrollment_open && ! $hasRequests) {
-            $items[] = ['count' => 1, 'label' => "Enrollment is open. See the registrar's office to enroll.", 'url' => route('student.courses'), 'tone' => 'warning'];
+            $items[] = ['count' => 1, 'label' => "Enrollment is open. Please visit the registrar's office to enroll.", 'url' => route('student.courses'), 'tone' => 'warning'];
         }
 
         return $items;

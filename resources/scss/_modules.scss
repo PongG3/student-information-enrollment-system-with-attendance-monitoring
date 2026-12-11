@@ -408,6 +408,19 @@
 .cal-agenda-day { display: flex; gap: 0.75rem; padding: 0.7rem 1rem; border-top: 1px solid $border-soft; }
 .cal-agenda-day .cal-chip { white-space: normal; }
 .cal-agenda-date { flex: none; width: 2.6rem; text-align: center; line-height: 1.1; }
+
+// ---- Student attendance calendar: one colour per mark ----
+.att-present { --cal-color: #{$success}; --cal-bg: #{rgba($success, 0.12)}; }
+.att-late    { --cal-color: #{$warning}; --cal-bg: #{rgba($warning, 0.16)}; }
+.att-absent  { --cal-color: #{$danger}; --cal-bg: #{rgba($danger, 0.12)}; }
+.att-excused { --cal-color: #{$navy-light}; --cal-bg: #{rgba($navy-light, 0.12)}; }
+.att-noclass { --cal-color: #{$text-subtle}; --cal-bg: #{rgba($text-muted, 0.1)}; }
+a.cal-chip { text-decoration: none; font-weight: 600; }
+a.cal-chip:hover { filter: brightness(0.95); }
+.cal-chip.att-noclass { text-decoration: line-through; color: $text-muted; font-weight: 500; }
+.att-cal .cal-day { min-height: 5rem; }
+.att-class { padding: 0.75rem 1rem; border-top: 1px solid $border-soft; }
+.att-class:first-child { border-top: 0; }
 .cal-agenda-date strong { display: block; font-size: 1.15rem; color: $navy; }
 .cal-agenda-date span { font-size: 0.7rem; color: $text-muted; text-transform: uppercase; }
 .cal-agenda-day.is-today .cal-agenda-date strong { color: $teal-strong; }

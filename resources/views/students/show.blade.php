@@ -54,7 +54,7 @@
             <div class="flex-grow-1">
                 <div class="fw-semibold mb-1">Temporary password for {{ session('temp_for') }}</div>
                 <div class="temp-password user-select-all" id="tempPassword">{{ session('temp_password') }}</div>
-                <div class="small mt-2">Copy it now and give it to the student in person. It is shown only once, and they must choose a new password at their first sign-in.</div>
+                <div class="small mt-2">Copy it now and give it to the student in person. They must choose a new password at their first sign-in. Until then, it can also be found in User Management under Temporary passwords.</div>
             </div>
             <button type="button" class="btn btn-outline-secondary btn-sm-sies" data-copy="#tempPassword">Copy</button>
         </div>

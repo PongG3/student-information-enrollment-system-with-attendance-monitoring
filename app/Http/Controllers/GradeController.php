@@ -27,7 +27,7 @@ class GradeController extends Controller
     /** Teachers: their classes and where each grade sheet stands. Registrar and administrator: every class. */
     public function index(Request $request)
     {
-        $request->validate(['term' => ['nullable', 'integer'], 'status' => ['nullable', 'string', 'max:20']]);
+        $request->validate(['term' => ['nullable', 'integer'], 'status' => ['nullable', 'string', 'max:20'], 'search' => ['nullable', 'string', 'max:100']]);
         $user = $request->user();
         $isTeacher = $user->role === 'teacher';
 
@@ -44,6 +44,14 @@ class GradeController extends Controller
             ->orderBy('class_code')->get();
 
         $classes->each(fn ($class) => $class->setRelation('term', $terms->firstWhere('id', $class->term_id)));
+
+        // Search: class code, subject code or title, teacher, or block section (e.g. "BSIT 1-A").
+        $search = trim((string) $request->input('search'));
+        if ($search !== '') {
+            $needle = mb_strtolower($search);
+            $classes = $classes->filter(fn ($class) => collect([$class->class_code, $class->subject?->code, $class->subject?->title, $class->teacher?->name, $class->block_label])
+                ->contains(fn ($text) => $text !== null && str_contains(mb_strtolower((string) $text), $needle)))->values();
+        }
         $counts = $classes->countBy(fn ($class) => $class->gradeSheet?->status ?? GradeSheet::DRAFT);
         $counts['late'] = $classes->filter(fn ($class) => \App\Services\GradeDeadline::isLate($class))->count();
         $dueOn = $terms->firstWhere('id', (int) $termId)?->grades_due_on;
@@ -56,7 +64,7 @@ class GradeController extends Controller
             $status = '';
         }
 
-        return view('grades.index', compact('terms', 'termId', 'classes', 'counts', 'status', 'isTeacher', 'dueOn'));
+        return view('grades.index', compact('terms', 'termId', 'classes', 'counts', 'status', 'isTeacher', 'dueOn', 'search'));
     }
 
     /** One class's grade sheet. The teacher edits it while it is a draft or returned; everyone else reads it. */

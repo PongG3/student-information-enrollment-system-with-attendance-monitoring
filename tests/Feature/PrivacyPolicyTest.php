@@ -46,7 +46,7 @@ class PrivacyPolicyTest extends TestCase
         $this->actingAs($this->teacher)->get(route('teacher.dashboard'))->assertOk();
 
         $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk()
-            ->assertSee('The data privacy policy is not published yet.');
+            ->assertSee('The data privacy policy has not been published.');
 
         $this->actingAs($this->teacher)->get(route('privacy-policy.show'))->assertOk()
             ->assertSee('Who may see what')->assertSee('Draft');

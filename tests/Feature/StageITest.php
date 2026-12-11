@@ -231,7 +231,7 @@ class StageITest extends TestCase
     {
         $page = $this->actingAs($this->anaUser)->get(route('student.dashboard'));
 
-        foreach (['Dashboard', 'My Profile', 'Available Courses', 'My Enrollments', 'My Schedule', 'My Attendance'] as $label) {
+        foreach (['Dashboard', 'Profile', 'Available Courses', 'Enrollments', 'Schedule', 'Attendance'] as $label) {
             $page->assertSee($label);
         }
         $page->assertDontSee('Audit Logs')->assertDontSee('Student Records');
@@ -372,7 +372,7 @@ class StageITest extends TestCase
     public function test_courses_can_be_searched(): void
     {
         $this->actingAs($this->anaUser)->get(route('student.courses', ['q' => 'CS202']))->assertOk()
-            ->assertSee('CL-2002')->assertDontSee('CL-1001');
+            ->assertSee('CL-2002')->assertDontSee('fw-semibold">CL-1001', false);   // CL-1001 may still be named in a reason
     }
 
     public function test_cancelled_classes_are_not_offered(): void
@@ -437,6 +437,40 @@ class StageITest extends TestCase
 
         $this->actingAs($this->anaUser)->get(route('student.attendance'))->assertOk()
             ->assertSee('66.7%')->assertSee('Frequent absence');
+    }
+
+    public function test_attendance_is_shown_as_a_month_calendar(): void
+    {
+        $this->mark($this->class, '2026-11-02', [$this->ana->id => 'present']);
+        $this->mark($this->class, '2026-11-09', [$this->ana->id => 'absent']);
+        $this->mark($this->class, '2026-10-05', [$this->ana->id => 'late']);
+
+        $page = $this->actingAs($this->anaUser)->get(route('student.attendance', ['month' => '2026-11']))->assertOk()
+            ->assertSee('November 2026')->assertSee('cal-chip att-present', false)->assertSee('cal-chip att-absent', false)
+            ->assertDontSee('cal-chip att-late', false)                                   // October is another month
+            ->assertSee(': Present')->assertSee(route('student.attendance.show', $this->class), false);
+
+        $this->actingAs($this->anaUser)->get(route('student.attendance', ['month' => '2026-10']))->assertOk()
+            ->assertSee('October 2026')->assertSee('cal-chip att-late', false);
+
+        // Months outside the term fall back to this month (today is inside the term).
+        $this->actingAs($this->anaUser)->get(route('student.attendance', ['month' => '2030-01']))->assertOk()->assertSee(today()->format('F Y'));
+    }
+
+    public function test_courses_say_which_classes_can_be_taken(): void
+    {
+        // Both classes meet at the same hour: CL-2002 clashes with Ana's CL-1001.
+        $this->actingAs($this->anaUser)->get(route('student.courses'))->assertOk()
+            ->assertSee('Not available')->assertSee('Schedule conflict with CL-1001');
+
+        // Moved to the afternoon, with a free seat and no prerequisite, it can be taken.
+        $this->otherClass->meetings()->update(['start_time' => '13:00', 'end_time' => '14:30']);
+        $this->actingAs($this->anaUser)->get(route('student.courses'))->assertOk()
+            ->assertSee('Enrolled')->assertSee('Can be taken');
+
+        $this->otherClass->update(['capacity' => 1]);   // Ben holds the only seat
+        $this->actingAs($this->anaUser)->get(route('student.courses'))->assertOk()
+            ->assertSee('Not available')->assertSee('This class is full.')->assertDontSee('Can be taken');
     }
 
     public function test_excused_meetings_are_left_out_of_the_percentage(): void
@@ -543,7 +577,7 @@ class StageITest extends TestCase
 
         $this->actingAs($this->anaUser)->get(route('student.dashboard'))->assertOk()
             ->assertSee('Quick actions')->assertSee('Available courses')->assertSee(route('student.courses'), false)->assertDontSee('Choose classes')
-            ->assertSee('Notifications: 1 waiting')->assertSee('class request was rejected this week');
+            ->assertSee('Notifications: 1 waiting')->assertSee('Class request rejected this week.');
     }
 
     public function test_dashboards_name_themselves_in_the_browser_tab(): void

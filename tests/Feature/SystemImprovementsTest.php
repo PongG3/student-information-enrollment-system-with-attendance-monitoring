@@ -138,7 +138,7 @@ class SystemImprovementsTest extends TestCase
     public function test_the_teacher_is_told_about_missed_sheets_and_the_report_lists_them(): void
     {
         $this->actingAs($this->teacher)->get(route('teacher.dashboard'))->assertOk()
-            ->assertSee('past class meetings have no attendance sheet (last 2 weeks)');
+            ->assertSee('Past class meetings without an attendance sheet (last two weeks).');
 
         $this->actingAs($this->teacher)->get(route('reports.show', ['missing-sheets', 'from' => '2026-10-26']))->assertOk()
             ->assertSee('Missing attendance sheets')->assertSee('2026-11-04')->assertSee('CL-1001')
@@ -338,7 +338,7 @@ class SystemImprovementsTest extends TestCase
         $items = \App\Services\DashboardAttention::items($this->teacher, $this->class->term, ['expected' => 0, 'recorded' => 0], null);
         $lines = collect($items)->filter(fn ($item) => str_contains($item['label'], 'excuse letter'))->values();
         $this->assertCount(1, $lines);
-        $this->assertSame('Ana Tester sent an excuse letter for CS101 (3 meetings from Nov 4)', $lines[0]['label']);
+        $this->assertSame('Ana Tester submitted an excuse letter for CS101 (3 meetings from Nov 4).', $lines[0]['label']);
         $this->assertSame(3, $lines[0]['count']);
         $this->assertStringContainsString('date=2026-11-04', $lines[0]['url']);
 
@@ -351,7 +351,7 @@ class SystemImprovementsTest extends TestCase
         $lines = collect($items)->filter(fn ($item) => str_contains($item['label'], 'excuse letter'))->values();
         $this->assertCount(\App\Services\DashboardAttention::LETTERS_LISTED + 1, $lines);
         $this->assertFalse($lines->take(\App\Services\DashboardAttention::LETTERS_LISTED)->contains(fn ($item) => str_contains($item['label'], 'Ana')));
-        $this->assertSame('more excuse letters are waiting for your decision', $lines->last()['label']);
+        $this->assertSame('Additional excuse letters awaiting your decision.', $lines->last()['label']);
         $this->assertSame(4, $lines->last()['count']);   // shown as the number beside the line
 
         // Once decided, the letter leaves the list.
@@ -378,8 +378,8 @@ class SystemImprovementsTest extends TestCase
         Storage::disk('local')->assertExists($excuse->file_path);
 
         // The teacher is told, and sees the letter on that day's sheet.
-        $this->actingAs($this->teacher)->get(route('teacher.dashboard'))->assertSee('Ana Tester sent an excuse letter for CS101 (Nov 4)');
-        $this->actingAs($this->otherTeacher)->get(route('teacher.dashboard'))->assertDontSee('sent an excuse letter');
+        $this->actingAs($this->teacher)->get(route('teacher.dashboard'))->assertSee('Ana Tester submitted an excuse letter for CS101 (Nov 4).');
+        $this->actingAs($this->otherTeacher)->get(route('teacher.dashboard'))->assertDontSee('submitted an excuse letter');
         $this->actingAs($this->teacher)->get(route('attendance.sheet', ['class_offering' => $this->class->id, 'date' => '2026-11-04']))->assertOk()
             ->assertSee('I had a fever and saw a doctor.')->assertSee('View file')->assertSee('1 excuse letter waiting.');
         $this->actingAs($this->teacher)->get(route('excuses.file', $excuse))->assertOk();
@@ -500,7 +500,7 @@ class SystemImprovementsTest extends TestCase
         $this->actingAs($this->anaUser)->get(route('student.photo', ['pending' => 1]))->assertOk();
 
         // The registrar is told, sees it on the record, and approves it.
-        $this->actingAs($this->registrar)->get(route('registrar.dashboard'))->assertSee('student photo is waiting for approval');
+        $this->actingAs($this->registrar)->get(route('registrar.dashboard'))->assertSee('Student photo awaiting approval.');
         $this->actingAs($this->registrar)->get(route('students.show', $ana))->assertOk()->assertSee('New photo waiting for approval');
         $this->actingAs($this->registrar)->post(route('students.photo.approve', $ana))->assertSessionHas('success');
 

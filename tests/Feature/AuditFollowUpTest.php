@@ -106,7 +106,7 @@ class AuditFollowUpTest extends TestCase
         Storage::disk('local')->assertExists($row->file_path);
 
         // The registrar is told and can download it; the download is an attachment, never shown in the portal.
-        $this->actingAs($this->registrar)->get(route('registrar.dashboard'))->assertSee('uploaded document is waiting to be verified');
+        $this->actingAs($this->registrar)->get(route('registrar.dashboard'))->assertSee('Uploaded document awaiting verification.');
         $this->actingAs($this->registrar)->get(route('requirements.file', $row))->assertOk()
             ->assertHeader('content-disposition');
         $this->actingAs($this->teacher)->get(route('requirements.file', $row))->assertForbidden();
@@ -172,7 +172,7 @@ class AuditFollowUpTest extends TestCase
         // The student sees why, and the bell says so; a new upload clears the note.
         $this->actingAs($this->anaUser)->get(route('student.profile'))
             ->assertSee('The registrar returned this')->assertSee('the birth date cannot be read', false)
-            ->assertSee('document was returned by the registrar');
+            ->assertSee('Document returned by the registrar.');
         $this->actingAs($this->anaUser)->post(route('student.requirements.upload', $requirement), [
             'file' => UploadedFile::fake()->create('psa2.pdf', 200, 'application/pdf'),
         ]);

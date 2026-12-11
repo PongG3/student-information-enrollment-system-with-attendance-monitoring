@@ -97,7 +97,7 @@ class StageCTest extends TestCase
         $user = User::where('email', 'new@sies.test')->firstOrFail();
         $this->assertSame('teacher', $user->role);
         $this->assertTrue((bool) $user->must_change_password);
-        $response->assertSessionHas('temp_password', fn ($password) => Hash::check($password, $user->password));
+        $this->assertTrue(Hash::check($user->temp_password, $user->password));
         $this->assertDatabaseHas('audit_logs', ['action' => 'user.created']);
     }
 

@@ -27,19 +27,18 @@ class StudentAccountController extends Controller
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
         ]);
 
-        $password = Str::password(12, true, true, false, false);
-
-        $user = DB::transaction(function () use ($student, $data, $password) {
+        $password = null;
+        $user = DB::transaction(function () use ($student, $data, &$password) {
             $user = new User();
             $user->forceFill([
                 'name' => $student->accountName(),
                 'email' => strtolower($data['email']),
                 'role' => 'student',
-                'password' => Hash::make($password),
                 'is_active' => true,
-                'must_change_password' => true,
                 'email_verified_at' => now(),
-            ])->save();
+            ]);
+            $password = $user->issueTemporaryPassword();
+            $user->save();
 
             // One email per student: the record takes the sign-in email too.
             $student->forceFill(['user_id' => $user->id, 'email' => $user->email, 'pending_email' => null, 'pending_email_at' => null])->save();
@@ -63,8 +62,8 @@ class StudentAccountController extends Controller
     {
         $user = $this->accountOf($student);
 
-        $password = Str::password(12, true, true, false, false);
-        $user->forceFill(['password' => Hash::make($password), 'must_change_password' => true])->save();
+        $password = $user->issueTemporaryPassword();
+        $user->save();
         $this->endSessions($user);
 
         AuditLogger::log('student.account_password_reset', $student, "Reset portal password of {$student->full_name} ({$student->student_number})");

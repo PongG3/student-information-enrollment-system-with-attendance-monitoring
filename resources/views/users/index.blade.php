@@ -3,12 +3,60 @@
         <a href="{{ route('users.create') }}" data-dialog class="btn btn-navy"><x-icon name="plus" :size="16" /> Add user</a>
     </x-slot:actions>
 
-    @if (session('temp_password'))
-        <div class="alert alert-warning">
-            <div class="fw-semibold mb-1">Temporary password for {{ session('temp_for') }}</div>
-            <div class="temp-password user-select-all">{{ session('temp_password') }}</div>
-            <div class="small mt-2">Copy it now and give it to the user in person. It is shown only once, and they must choose a new password at their first sign-in.</div>
+    {{-- Temporary passwords: kept (encrypted) until the user signs in and chooses their own, then removed. --}}
+    @if ($temporary->isNotEmpty())
+        <div class="card-sies mb-4 temp-passwords" id="temporaryPasswords">
+            <div class="card-header-sies">
+                <div>
+                    <h2 class="h6 fw-bold mb-0">Temporary passwords <span class="count">{{ $temporary->count() }}</span></h2>
+                    <div class="small text-secondary">Give these in person. Each one disappears from here once the user signs in and chooses their own password.</div>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sies align-middle mb-0 table-stack">
+                    <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Temporary password</th><th scope="col">Given</th></tr></thead>
+                    <tbody>
+                        @foreach ($temporary as $tempUser)
+                            @php($fresh = (int) session('temp_shown') === $tempUser->id)
+                            <tr @class(['table-warning' => $fresh])>
+                                <td class="fw-semibold">{{ $tempUser->name }}<div class="small text-secondary fw-normal">{{ $roleLabels[$tempUser->role] ?? ucfirst($tempUser->role) }}</div></td>
+                                <td data-label="Email">{{ $tempUser->email }}</td>
+                                <td data-label="Temporary password">
+                                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                                        <code class="temp-password-value" id="temp{{ $tempUser->id }}" data-temp-value="{{ $tempUser->temp_password }}" @if ($fresh) data-temp-open @endif>••••••••••••</code>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm-sies" data-temp-toggle="#temp{{ $tempUser->id }}" aria-label="Show the temporary password of {{ $tempUser->name }}">Show</button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm-sies" data-temp-copy="#temp{{ $tempUser->id }}" aria-label="Copy the temporary password of {{ $tempUser->name }}">Copy</button>
+                                    </div>
+                                </td>
+                                <td data-label="Given" class="small text-secondary text-nowrap" title="{{ $tempUser->temp_password_at?->format('M j, Y g:i A') }}">{{ $tempUser->temp_password_at?->diffForHumans() ?? '—' }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
         </div>
+        @push('scripts')
+            <script>
+                document.addEventListener('click', (event) => {
+                    const toggle = event.target.closest('[data-temp-toggle]');
+                    if (toggle) {
+                        const code = document.querySelector(toggle.dataset.tempToggle);
+                        const showing = code.textContent === code.dataset.tempValue;
+                        code.textContent = showing ? '••••••••••••' : code.dataset.tempValue;
+                        toggle.textContent = showing ? 'Show' : 'Hide';
+                    }
+                    const copy = event.target.closest('[data-temp-copy]');
+                    if (copy) {
+                        navigator.clipboard?.writeText(document.querySelector(copy.dataset.tempCopy).dataset.tempValue).then(() => {
+                            copy.textContent = 'Copied';
+                            setTimeout(() => { copy.textContent = 'Copy'; }, 1500);
+                        });
+                    }
+                });
+                // The password just given out is shown right away.
+                document.querySelectorAll('[data-temp-open]').forEach((code) => document.querySelector('[data-temp-toggle="#' + code.id + '"]')?.click());
+            </script>
+        @endpush
     @endif
 
     <div class="card-sies">

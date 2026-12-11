@@ -269,6 +269,9 @@ class DemoDataSeeder extends Seeder
                 ['reported_by' => $daniel->id, 'reason' => 'Stopped attending', 'note' => 'Absent for the last three meetings.',
                     'status' => DropReport::PENDING]);
         }
+
+        // ---- Classmates: every class filled to 25 enrolled students (adds only) ----
+        $this->call(DemoClassmatesSeeder::class);
     }
 
     /**
