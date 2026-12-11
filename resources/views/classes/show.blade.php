@@ -2,6 +2,17 @@
     :subtitle="$class->term->name . ' · ' . $class->term->academicYear->name"
     :back="$isStaff ? route('classes.index', ['term' => $class->term_id]) : route('teacher.classes', ['term' => $class->term_id])"
     back-label="Back to classes">
+    @if ($errors->has('enrollment'))
+        {{-- From "Enroll section": the students who could not be enrolled, each with the reason. --}}
+        <div class="alert alert-danger">
+            <div class="fw-semibold mb-1">Not enrolled:</div>
+            <ul class="mb-0 ps-3">
+                @foreach ($errors->get('enrollment') as $message)
+                    <li>{{ $message }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
     <div class="row g-4">
         <div class="col-lg-4">
             <div class="card-sies p-4 h-100">
@@ -48,7 +59,18 @@
                         <h2 class="h6 fw-bold mb-0">{{ $isStaff ? 'Students who requested this class' : 'Class roster' }}</h2>
                         <span class="text-secondary small">{{ $roster->count() }} {{ \Illuminate\Support\Str::plural('student', $roster->count()) }}</span>
                     </div>
-                    <x-export-menu small title="Class list" :pdf="route('classes.roster', $class)" />
+                    <div class="d-flex align-items-center gap-2">
+                        @if ($sectionToEnroll > 0)
+                            {{-- The whole section at once; each student is still checked on their own. --}}
+                            <button type="button" class="btn btn-navy btn-sm-sies"
+                                data-bs-toggle="modal" data-bs-target="#confirmModal"
+                                data-confirm-title="Enroll {{ $sectionToEnroll }} {{ \Illuminate\Support\Str::plural('student', $sectionToEnroll) }} of {{ $class->block_label }}?"
+                                data-confirm-message="Every student of {{ $class->block_label }} who is not in {{ $class->subject->code }} yet. Each one is checked on their own (seats, schedule, documents and the unit limit); anyone who cannot be enrolled is listed with the reason. Enrolled students are emailed."
+                                data-confirm-action="{{ route('enrollments.section', $class) }}"
+                                data-confirm-button="Enroll section">Enroll {{ $class->block_label }} ({{ $sectionToEnroll }})</button>
+                        @endif
+                        <x-export-menu small title="Class list" :pdf="route('classes.roster', $class)" />
+                    </div>
                 </div>
 
                 @if ($roster->isEmpty())
@@ -106,7 +128,7 @@
     </div>
 
     @if ($canReport)
-        <x-modal id="dropReportModal" title="Report as dropping">
+        <x-modal id="dropReportModal" title="Report as dropping" size="modal-compact">
             <form method="POST" action="{{ route('drop-reports.store', $class) }}" novalidate>
                 @csrf
                 <input type="hidden" name="enrollment_id" data-drop-enrollment>

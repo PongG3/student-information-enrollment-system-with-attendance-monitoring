@@ -1,4 +1,4 @@
-<x-app-layout title="My Fees">
+<x-app-layout title="Fees">
     @if (! $account)
         <div class="card-sies">
             <x-empty-state icon="wallet" message="No fees yet. Your fees appear here once you are enrolled in a class." />

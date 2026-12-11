@@ -14,7 +14,7 @@
             {{-- Several at once: tick, then Confirm selected (asks first). --}}
             <form id="dropBulk" method="POST" action="{{ route('drop-reports.confirm-many') }}" class="bulk-bar" data-drop-bulk>
                 @csrf
-                <span class="small text-secondary" data-drop-count>Tick reports to confirm several at once.</span>
+                <span class="small text-secondary" data-drop-count>0 selected</span>
                 <button type="submit" class="btn btn-outline-danger btn-sm-sies ms-auto" data-drop-confirm disabled>Confirm selected</button>
             </form>
             <div class="table-responsive" data-fit-viewport>
@@ -92,7 +92,7 @@
         @endif
     </div>
 
-    <x-modal id="declineModal" title="Decline the report?">
+    <x-modal id="declineModal" title="Decline the report?" size="modal-compact">
         <form method="POST" action="#" novalidate>
             @csrf
             <div class="modal-body">

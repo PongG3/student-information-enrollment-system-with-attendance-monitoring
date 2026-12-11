@@ -1,5 +1,5 @@
 @use('App\Services\StudentPortalData', 'Portal')
-<x-app-layout title="My Attendance" subtitle="Your attendance for each class, as recorded by your teachers.">
+<x-app-layout title="Attendance" subtitle="Your attendance for each class, as recorded by your teachers.">
     <div class="card-sies p-3 mb-4">
         <form method="GET" class="filter-bar">
             <select name="term" class="form-select" onchange="this.form.submit()" aria-label="Term">
@@ -14,9 +14,9 @@
 
     @php $overall = $attendance['overall']; @endphp
     <div class="row g-3 mb-4">
-        @foreach ([['Overall', Portal::percent($attendance['percentage'])], ['Present', $overall['present']], ['Late', $overall['late']], ['Absent', $overall['absent']], ['Excused', $overall['excused']]] as [$label, $value])
+        @foreach ([['Overall', Portal::percent($attendance['percentage']), 'teal'], ['Present', $overall['present'], 'present'], ['Late', $overall['late'], 'late'], ['Absent', $overall['absent'], 'absent'], ['Excused', $overall['excused'], 'excused']] as [$label, $value, $tone])
             <div class="col-6 col-md-4 col-xl">
-                <div class="stat-card"><div class="stat-label">{{ $label }}</div><div class="stat-value">{{ $value }}</div></div>
+                <div class="stat-card stat-tone stat-tone-{{ $tone }}"><div class="stat-label">@unless ($tone === 'teal')<span class="stat-dot" aria-hidden="true"></span>@endunless{{ $label }}</div><div class="stat-value">{{ $value }}</div></div>
             </div>
         @endforeach
     </div>

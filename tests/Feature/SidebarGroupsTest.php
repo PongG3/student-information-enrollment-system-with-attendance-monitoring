@@ -21,6 +21,6 @@ class SidebarGroupsTest extends TestCase
             ->assertSee('aria-controls="navGroup-people"', false)
             ->assertSee('<div class="sidebar-group-items is-open" id="navGroup-people">', false)
             ->assertSee('<div class="sidebar-group-items" id="navGroup-academics">', false)
-            ->assertSee('<div class="sidebar-group"><span class="group-icon"', false)->assertDontSee('data-group-toggle="overview"', false);   // one item: no dropdown
+            ->assertSee('data-group-toggle="overview"', false);   // one item opens and closes too
     }
 }

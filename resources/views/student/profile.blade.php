@@ -273,7 +273,7 @@
                                 <div class="fw-semibold">Waiting for approval</div>
                                 <div class="text-secondary mb-2">Sent {{ $student->pending_photo_at?->format('M j, Y g:i A') }}. Sending another replaces it.</div>
                                 <form method="POST" action="{{ route('student.profile.photo.cancel') }}">@csrf @method('DELETE')
-                                    <button class="btn btn-quiet-danger btn-sm-sies">Withdraw it</button>
+                                    <button class="btn btn-outline-danger btn-sm-sies">Withdraw it</button>
                                 </form>
                             </div>
                         </div>

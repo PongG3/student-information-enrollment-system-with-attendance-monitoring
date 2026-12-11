@@ -13,25 +13,26 @@
         ],
         default => [
             ['Add student', route('students.create'), 'plus', true, 'xl'],
-            ['New enrollment request', route('enrollments.create'), 'clipboard', false, 'lg'],
+            ['New enrollment request', route('enrollments.create'), 'clipboard', false, 'mid'],
         ],
     };
 @endphp
+{{-- Full width: date, greeting and quick actions on the left; the term on the right. --}}
 <div class="welcome-banner mb-3">
-    <div>
+    <div class="welcome-main">
         <div class="eyebrow">{{ now()->format('l, F j, Y') }}</div>
         <h1 class="welcome-title">{{ $greeting }}</h1>
+        <nav class="quick-actions" aria-label="Quick actions">
+            @foreach ($actions as [$label, $url, $icon, $primary, $inDialog])
+                <a href="{{ $url }}" @if ($inDialog) data-dialog data-dialog-size="{{ $inDialog }}" @endif class="quick-action {{ $primary ? 'is-primary' : '' }}"><x-icon :name="$icon" :size="16" /> {{ $label }}</a>
+            @endforeach
+        </nav>
     </div>
-    <nav class="quick-actions" aria-label="Quick actions">
-        @foreach ($actions as [$label, $url, $icon, $primary, $inDialog])
-            <a href="{{ $url }}" @if ($inDialog) data-dialog data-dialog-size="{{ $inDialog }}" @endif class="quick-action {{ $primary ? 'is-primary' : '' }}"><x-icon :name="$icon" :size="16" /> {{ $label }}</a>
-        @endforeach
-    </nav>
     <div class="welcome-term">
         @if ($term)
             <div class="fw-semibold">{{ $term->name }} · {{ $term->academicYear->name }}</div>
             @unless ($isTeacher){{-- teachers do not enroll anyone --}}
-                <div class="small opacity-75">Enrollment is {{ $term->enrollment_open ? 'open' : 'closed' }}</div>
+                <div class="small"><span class="welcome-dot {{ $term->enrollment_open ? 'is-open' : '' }}" aria-hidden="true"></span>Enrollment is {{ $term->enrollment_open ? 'open' : 'closed' }}</div>
             @endunless
         @else
             <div class="fw-semibold">No current term</div>

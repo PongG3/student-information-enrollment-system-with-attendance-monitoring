@@ -21,8 +21,25 @@ class Enrollment extends Model
 
     protected $fillable = [
         'student_id', 'class_offering_id', 'status', 'requested_by', 'requested_at',
-        'reviewed_by', 'reviewed_at', 'enrolled_at', 'dropped_at', 'status_reason',
+        'reviewed_by', 'reviewed_at', 'enrolled_at', 'dropped_at', 'status_reason', 'year_level', 'section',
     ];
+
+    /**
+     * The student's year level and block are kept with the enrollment: taken when it is made, and again when it
+     * becomes official (a request made before a promotion counts in the new year level). Later promotions do not
+     * change it, so past documents keep showing the year level of that term.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Enrollment $enrollment) {
+            $fresh = $enrollment->year_level === null
+                || ($enrollment->isDirty('status') && $enrollment->status === self::STATUS_ENROLLED);
+            if ($fresh && ($student = Student::withTrashed()->find($enrollment->student_id))) {
+                $enrollment->year_level = $student->year_level;
+                $enrollment->section = $student->section;
+            }
+        });
+    }
 
     protected function casts(): array
     {

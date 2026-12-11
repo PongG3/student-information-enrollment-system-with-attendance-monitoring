@@ -31,6 +31,18 @@ if (document.body.hasAttribute('data-embedded')) {
     window.addEventListener('load', report);
     report();
 
+    // A window opened inside this page (a confirmation, Upload, ...) darkens only the frame, so the dialog
+    // around it is told to darken its own header too. Clicking that dark header acts like a click on the
+    // backdrop: it closes the inner window unless that window must be answered.
+    const anyOpen = () => document.querySelector('.modal.show, .modal[aria-modal="true"]') !== null;
+    document.addEventListener('show.bs.modal', () => tell({ type: 'sies-dialog-shade', on: true }));
+    document.addEventListener('hidden.bs.modal', () => { if (!anyOpen()) tell({ type: 'sies-dialog-shade', on: false }); });
+    window.addEventListener('message', (event) => {
+        if (event.origin !== ORIGIN || event.source !== window.parent || event.data?.type !== 'sies-dialog-shade-click') return;
+        const open = [...document.querySelectorAll('.modal.show')].pop();
+        if (open && open.dataset.bsBackdrop !== 'static') window.bootstrap.Modal.getInstance(open)?.hide();
+    });
+
     // Forms: GET forms (search, filters) stay embedded; others say they come from a dialog.
     document.addEventListener('submit', (event) => {
         const form = event.target;
@@ -115,6 +127,8 @@ if (document.body.hasAttribute('data-embedded')) {
                 subtitle.textContent = message.subtitle || '';
                 // A page can ask for its own width (e.g. a narrow search step, then a wide picker).
                 if (message.size) setSize(message.size);
+            } else if (message.type === 'sies-dialog-shade') {
+                dialogEl.classList.toggle('is-shaded', !!message.on);
             } else if (message.type === 'sies-dialog-close') {
                 modal().hide();
             } else if (message.type === 'sies-dialog-navigate' || message.type === 'sies-dialog-done') {
@@ -122,7 +136,18 @@ if (document.body.hasAttribute('data-embedded')) {
             }
         });
 
+        // The dark header while a window inside the page is open: a click there is passed to that window.
+        const shade = document.createElement('div');
+        shade.className = 'page-dialog-shade';
+        shade.setAttribute('aria-hidden', 'true');
+        shade.addEventListener('click', () => frame.contentWindow?.postMessage({ type: 'sies-dialog-shade-click' }, ORIGIN));
+        dialogEl.querySelector('.modal-content').appendChild(shade);
+
         // Closing empties the frame, so the next opening starts fresh.
-        dialogEl.addEventListener('hidden.bs.modal', () => { frame.src = 'about:blank'; });
+        dialogEl.addEventListener('hidden.bs.modal', (event) => {
+            if (event.target !== dialogEl) return;
+            frame.src = 'about:blank';
+            dialogEl.classList.remove('is-shaded');
+        });
     }
 }

@@ -34,6 +34,14 @@ class DemoClassmatesSeederTest extends TestCase
         $this->assertSame(['2026-0001', '2026-0002'], Student::where('email', 'not like', '%@classmates.sies.test')->orderBy('student_number')->pluck('student_number')->all());
         $this->assertGreaterThan(0, AttendanceRecord::whereIn('student_id', Student::where('email', 'like', '%@classmates.sies.test')->select('id'))->count());
 
+        // The Enrollment Requests tabs count students, not class enrollments.
+        $enrolledStudents = Enrollment::where('status', Enrollment::STATUS_ENROLLED)->distinct()->count('student_id');
+        $this->assertLessThan(Enrollment::where('status', Enrollment::STATUS_ENROLLED)->count(), $enrolledStudents);
+        $this->actingAs(\App\Models\User::where('email', 'registrar@sies.test')->first())
+            ->get(route('enrollments.index', ['status' => 'enrolled']))->assertOk()
+            ->assertSee('Enrolled <span class="status-tab-count">' . $enrolledStudents . '</span>', false)
+            ->assertSee('All <span class="status-tab-count">' . Enrollment::distinct()->count('student_id') . '</span>', false);
+
         // Running again adds nothing and changes nothing.
         $before = [Student::count(), Enrollment::count(), AttendanceRecord::count(), Grade::count(), md5(json_encode(DB::table('enrollments')->orderBy('id')->get()))];
         $this->seed(DemoClassmatesSeeder::class);

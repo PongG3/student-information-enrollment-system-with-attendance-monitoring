@@ -3,7 +3,7 @@
     use App\Services\CurriculumChecklist;
     $num = fn ($v) => \App\Support\Num::number($v);
 @endphp
-<x-app-layout :title="$isStaff ? 'Curriculum checklist · ' . $student->full_name : 'My Checklist'"
+<x-app-layout :title="$isStaff ? 'Curriculum checklist · ' . $student->full_name : 'Checklist'"
     :back="$isStaff ? route('students.show', ['student' => $student, 'tab' => 'enrollments']) : null" back-label="Back to student">
     @if ($years->isNotEmpty())
         <x-slot:actions>
@@ -34,8 +34,8 @@
         </div>
 
         <div class="row g-3 mb-3">
-            @foreach ([['Passed / credited', $totals['done']], ['Taking now', $totals['taking']], ['Not passed', $totals['not_passed']], ['Not taken', $totals['remaining']], ['Can take now', $totals['can_take']], ['GWA', \App\Services\StudentGrades::gwa($gwa)]] as [$label, $value])
-                <div class="col-4 col-md-2"><div class="card-sies p-3 text-center"><div class="h5 fw-bold mb-0">{{ $value }}</div><div class="small text-secondary">{{ $label }}</div></div></div>
+            @foreach ([['Passed / credited', $totals['done'], 'green'], ['Taking now', $totals['taking'], 'blue'], ['Not passed', $totals['not_passed'], 'red'], ['Not taken', $totals['remaining'], 'navy'], ['Can take now', $totals['can_take'], 'teal'], ['GWA', \App\Services\StudentGrades::gwa($gwa), 'purple']] as [$label, $value, $tone])
+                <div class="col-4 col-md-2"><div class="stat-card stat-tone stat-tone-{{ $tone }}"><div class="stat-label">{{ $label }}</div><div class="stat-value">{{ $value }}</div></div></div>
             @endforeach
         </div>
 

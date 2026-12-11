@@ -8,6 +8,7 @@ use App\Models\AttendanceRecord;
 use App\Models\AttendanceSession;
 use App\Models\ClassOffering;
 use App\Models\Enrollment;
+use App\Models\SchoolActivity;
 use App\Models\Student;
 use App\Models\Term;
 use App\Services\AttendanceService;
@@ -34,6 +35,7 @@ class AttendanceController extends Controller
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d'],
             'range' => ['nullable', Rule::in(['today', 'week', 'month'])],
+            'month' => ['nullable', 'date_format:Y-m'],
         ]);
 
         $term = $request->filled('term') ? Term::with('academicYear')->find($request->input('term')) : Term::with('academicYear')->where('is_current', true)->first();
@@ -45,6 +47,14 @@ class AttendanceController extends Controller
             ->orderBy('class_code')->get();
 
         $classId = $classes->contains('id', (int) $request->input('class_offering')) ? (int) $request->input('class_offering') : null;
+
+        // Teachers see their own classes as a month calendar: the numbers then cover that month.
+        $calendar = null;
+        if ($isTeacher && $term?->start_date && $term->end_date) {
+            $month = $this->calendarMonth($term, $request->input('month'));
+            [$from, $to, $range] = [$month->copy(), $month->copy()->endOfMonth()->startOfDay(), 'calendar'];
+            $calendar = $this->teacherCalendar($classes->when($classId, fn ($c) => $c->where('id', $classId))->values(), $term, $month);
+        }
 
         // Totals for the chosen days.
         $totals = DB::table('attendance_records as r')
@@ -96,6 +106,7 @@ class AttendanceController extends Controller
 
         return view('attendance.index', [
             'take' => $take,
+            'calendar' => $calendar,
             'term' => $term,
             'terms' => Term::with('academicYear')->orderByDesc('start_date')->get(),
             'classes' => $classes,
@@ -350,6 +361,88 @@ class AttendanceController extends Controller
     }
 
     /** @return array{0: Carbon, 1: Carbon, 2: string} */
+    /** The month to show: the one asked for, else this month, kept inside the term. */
+    private function calendarMonth(Term $term, ?string $requested): Carbon
+    {
+        $first = $term->start_date->copy()->startOfMonth();
+        $last = $term->end_date->copy()->startOfMonth();
+        $month = $requested ? Carbon::createFromFormat('Y-m-d', $requested . '-01')->startOfDay() : today()->startOfMonth();
+        if ($month->lt($first) || $month->gt($last)) {
+            $month = today()->between($term->start_date, $term->end_date) ? today()->startOfMonth() : ($month->lt($first) ? $first->copy() : $last->copy());
+        }
+
+        return $month;
+    }
+
+    /**
+     * One month of a teacher's classes as a calendar. Each meeting is one chip: recorded (with how many attended),
+     * not recorded yet, today, coming up, or no class. Days the school calendar marks "No classes" are shaded.
+     */
+    private function teacherCalendar(\Illuminate\Support\Collection $classes, Term $term, Carbon $month): array
+    {
+        $classes = ClassOffering::with(['subject', 'meetings'])->whereIn('id', $classes->pluck('id'))
+            ->where('status', '!=', ClassOffering::STATUS_CANCELLED)->get()->keyBy('id');
+        $gridStart = $month->copy()->startOfWeek(Carbon::MONDAY);
+        $gridEnd = $month->copy()->endOfMonth()->endOfWeek(Carbon::SUNDAY)->startOfDay();
+        $offDays = SchoolActivity::noClassDays($gridStart, $gridEnd);
+        // A meeting missed longer ago than the edit window can only be recorded by an administrator: no link.
+        $editableFrom = today()->subDays(AttendanceService::windowDays());
+
+        $sheets = AttendanceSession::whereIn('class_offering_id', $classes->keys())
+            ->whereDate('session_date', '>=', $gridStart->toDateString())->whereDate('session_date', '<=', $gridEnd->toDateString())
+            ->withCount(['records', 'records as attended_count' => fn ($q) => $q->whereIn('status', [AttendanceRecord::PRESENT, AttendanceRecord::LATE])])
+            ->get()->keyBy(fn ($s) => $s->class_offering_id . '|' . $s->session_date->toDateString());
+
+        $weeks = [];
+        for ($i = 0, $day = $gridStart->copy(); $day->lte($gridEnd); $i++, $day->addDay()) {
+            $date = $day->toDateString();
+            $inTerm = $day->between($term->start_date, $term->end_date);
+            $entries = [];
+            foreach ($classes as $class) {
+                $sheet = $sheets->get($class->id . '|' . $date);
+                $meets = $inTerm && ! isset($offDays[$date]) && $class->meetings->contains('day_of_week', $day->dayOfWeekIso);
+                if (! $sheet && ! $meets) {
+                    continue;
+                }
+                $status = match (true) {
+                    $sheet && $sheet->no_class_reason !== null => 'noclass',
+                    (bool) $sheet => 'recorded',
+                    $day->isToday() => 'today',
+                    $day->isFuture() => 'upcoming',
+                    default => 'missing',
+                };
+                $entries[] = [
+                    'status' => $status,
+                    'code' => $class->subject->code . ($class->section ? ' · ' . $class->section : ''),
+                    'classCode' => $class->class_code,
+                    'start' => optional($class->meetings->firstWhere('day_of_week', $day->dayOfWeekIso))->start_time ?? '',
+                    'count' => $status === 'recorded' ? $sheet->attended_count . '/' . $sheet->records_count : null,
+                    'reason' => $sheet?->no_class_reason,
+                    'locked' => $status === 'missing' && $day->lt($editableFrom),
+                    'url' => $status === 'upcoming' || ($status === 'missing' && $day->lt($editableFrom)) ? null : route('attendance.sheet', ['class_offering' => $class->id, 'date' => $date]),
+                ];
+            }
+            $weeks[intdiv($i, 7)][] = [
+                'date' => $day->copy(),
+                'inMonth' => $day->month === $month->month,
+                'off' => $offDays[$date] ?? null,
+                'entries' => collect($entries)->sortBy(fn ($e) => $e['start'] . $e['code'])->values(),
+            ];
+        }
+
+        $first = $term->start_date->copy()->startOfMonth();
+        $last = $term->end_date->copy()->startOfMonth();
+
+        return [
+            'month' => $month,
+            'weeks' => $weeks,
+            'agenda' => collect($weeks)->flatten(1)->filter(fn ($day) => $day['inMonth'] && $day['entries']->isNotEmpty())->values(),
+            'prev' => $month->gt($first) ? $month->copy()->subMonth()->format('Y-m') : null,
+            'next' => $month->lt($last) ? $month->copy()->addMonth()->format('Y-m') : null,
+            'thisMonth' => today()->between($term->start_date, $term->end_date) && ! $month->isSameMonth(today()) ? today()->format('Y-m') : null,
+        ];
+    }
+
     private function range(Request $request): array
     {
         $range = $request->input('range');

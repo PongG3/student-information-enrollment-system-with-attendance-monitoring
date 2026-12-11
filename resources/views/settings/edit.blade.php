@@ -24,18 +24,6 @@
     $openTab = collect($tabs)->search(fn ($tab) => $tabHasErrors($tab[2])) ?: 'school';
 @endphp
 <x-app-layout title="System Settings" subtitle="Rules used across enrollment, attendance, reports and sign-in.">
-    <x-slot:actions>
-        <div class="settings-last-saved small text-secondary text-md-end">
-            @if ($lastChange)
-                Last saved by <strong class="text-navy">{{ $lastChange->user?->name ?? 'Someone' }}</strong>,
-                <span title="{{ $lastChange->created_at->format('M j, Y g:i A') }}">{{ $lastChange->created_at->diffForHumans() }}</span>
-                @if ($lastChangedLabels)<span class="d-block">Changed: {{ implode(', ', $lastChangedLabels) }}</span>@endif
-                <a href="{{ route('audit-logs.index', ['action' => 'settings.updated']) }}" class="fw-semibold">See all changes</a>
-            @else
-                No changes recorded yet.
-            @endif
-        </div>
-    </x-slot:actions>
 
     @if ($placeholderName)
         <div class="alert alert-warning d-flex gap-2 align-items-start py-2" role="alert">
@@ -62,32 +50,47 @@
             @endforeach
         </ul>
 
+        {{-- One card holds the open tab and the Save bar at its foot. --}}
+        <div class="card-sies settings-card">
         <div class="tab-content">
             {{-- School --}}
             <div @class(['tab-pane', 'fade', 'show active' => $openTab === 'school']) id="pane-school" role="tabpanel" aria-labelledby="tab-school" tabindex="0">
-                <section class="card-sies form-pane">
-                    <p class="form-pane-help">Shown on the sign-in page and on every printed or PDF report.</p>
-                    <div class="row">
-                        <div class="col-lg-8">
-                            <div class="row">
-                                <div class="col-md-6"><x-field name="school_name" label="School name" :value="$values['school_name']" required maxlength="150" /></div>
-                                <div class="col-md-6"><x-field name="school_address" label="Address (optional)" :value="$values['school_address']" maxlength="255"
-                                    placeholder="e.g. 123 Rizal Street, Quezon City" help="Printed under the school name on reports." /></div>
-                                <div class="col-12"><h3 class="h6 fw-bold mt-2 mb-1">Registrar's office</h3>
-                                    <p class="small text-secondary mb-2">Shown when someone clicks "Ask the registrar's office" on the sign-in page. All optional.</p></div>
-                                <div class="col-md-6"><x-field name="registrar_email" label="Email" type="email" :value="$values['registrar_email']" maxlength="150" placeholder="registrar@school.edu.ph" /></div>
-                                <div class="col-md-6"><x-field name="registrar_phone" label="Phone" :value="$values['registrar_phone']" maxlength="60" placeholder="e.g. (046) 123 4567 / 0917 123 4567" /></div>
-                                <div class="col-md-6"><x-field name="registrar_office" label="Office location" :value="$values['registrar_office']" maxlength="150" placeholder="e.g. Admin Building, Room 101" /></div>
-                                <div class="col-md-6"><x-field name="registrar_hours" label="Office hours" :value="$values['registrar_hours']" maxlength="150" placeholder="e.g. Mon–Fri, 8:00 AM–5:00 PM" /></div>
-                                <div class="col-12"><h3 class="h6 fw-bold mt-2 mb-1">Data privacy</h3></div>
-                                <div class="col-md-6"><x-field name="dpo_name" label="Data Protection Officer" :value="$values['dpo_name']" maxlength="120"
-                                    placeholder="Full name" help="Named in the privacy notice (Data Privacy Act)." /></div>
-                                <div class="col-md-6"><x-field name="dpo_email" label="DPO email" type="email" :value="$values['dpo_email']" maxlength="150"
-                                    placeholder="dpo@school.edu.ph" help="Where people send privacy requests." /></div>
-                            </div>
+                <section class="form-pane settings-pane">
+                    <div class="settings-layout">
+                        <div class="setting-rows">
+                            <h3 class="setting-group">School</h3>
+                            <x-setting-row label="School name" for="school_name" required error="school_name">
+                                <x-setting-input name="school_name" :value="$values['school_name']" width="wide" required maxlength="150" />
+                            </x-setting-row>
+                            <x-setting-row label="Address" for="school_address" error="school_address">
+                                <x-setting-input name="school_address" :value="$values['school_address']" width="wide" maxlength="255" placeholder="e.g. 123 Rizal Street, Quezon City" />
+                            </x-setting-row>
+
+                            <h3 class="setting-group">Registrar's office</h3>
+                            <x-setting-row label="Email" for="registrar_email" error="registrar_email">
+                                <x-setting-input name="registrar_email" type="email" :value="$values['registrar_email']" width="wide" maxlength="150" placeholder="registrar@school.edu.ph" />
+                            </x-setting-row>
+                            <x-setting-row label="Phone" for="registrar_phone" error="registrar_phone">
+                                <x-setting-input name="registrar_phone" :value="$values['registrar_phone']" width="wide" maxlength="60" placeholder="e.g. (046) 123 4567 / 0917 123 4567" />
+                            </x-setting-row>
+                            <x-setting-row label="Office location" for="registrar_office" error="registrar_office">
+                                <x-setting-input name="registrar_office" :value="$values['registrar_office']" width="wide" maxlength="150" placeholder="e.g. Admin Building, Room 101" />
+                            </x-setting-row>
+                            <x-setting-row label="Office hours" for="registrar_hours" error="registrar_hours">
+                                <x-setting-input name="registrar_hours" :value="$values['registrar_hours']" width="wide" maxlength="150" placeholder="e.g. Mon–Fri, 8:00 AM–5:00 PM" />
+                            </x-setting-row>
+
+                            <h3 class="setting-group">Data privacy</h3>
+                            <x-setting-row label="Data Protection Officer" for="dpo_name" error="dpo_name">
+                                <x-setting-input name="dpo_name" :value="$values['dpo_name']" width="wide" maxlength="120" help placeholder="Full name" />
+                            </x-setting-row>
+                            <x-setting-row label="DPO email" for="dpo_email" error="dpo_email">
+                                <x-setting-input name="dpo_email" type="email" :value="$values['dpo_email']" width="wide" maxlength="150" help placeholder="dpo@school.edu.ph" />
+                            </x-setting-row>
                         </div>
-                        <div class="col-lg-4">
-                            <label class="form-label" for="logo">Logo (optional)</label>
+
+                        <aside class="settings-side">
+                            <label class="setting-label d-block mb-2" for="logo">Logo <span class="fw-normal text-secondary">(optional)</span></label>
                             <div class="logo-box mb-2" data-logo-box>
                                 <img src="{{ $logoUrl ?? '' }}" alt="Current school logo" data-logo-preview @if (! $logoUrl) hidden @endif>
                                 <span class="small text-secondary text-center" data-logo-empty @if ($logoUrl) hidden @endif>No logo yet</span>
@@ -102,43 +105,43 @@
                                     <label class="form-check-label small" for="remove_logo">Remove the logo</label>
                                 </div>
                             @endif
-                        </div>
+                        </aside>
                     </div>
                 </section>
             </div>
 
             {{-- Enrollment & attendance, with the live preview beside the rules --}}
             <div @class(['tab-pane', 'fade', 'show active' => $openTab === 'rules']) id="pane-rules" role="tabpanel" aria-labelledby="tab-rules" tabindex="0">
-                <section class="card-sies form-pane">
-                    <div class="row g-4">
-                        <div class="col-lg-7">
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <x-field name="max_units_per_term" type="number" label="Maximum load per term" :value="$values['max_units_per_term']"
-                                        required min="1" max="40" suffix="units" help="Enrollment: no student may hold more in a term." />
+                <section class="form-pane settings-pane">
+                    <div class="settings-layout">
+                        <div class="setting-rows">
+                            <x-setting-row label="Maximum load per term" for="max_units_per_term" required help="No student may hold more units in a term." error="max_units_per_term">
+                                <x-setting-input name="max_units_per_term" type="number" :value="$values['max_units_per_term']" suffix="units" required min="1" max="40" help />
+                            </x-setting-row>
+                            <x-setting-row label="Teacher edit window" for="attendance_edit_window_days" required help="Older attendance sheets need an administrator." error="attendance_edit_window_days">
+                                <x-setting-input name="attendance_edit_window_days" type="number" :value="$values['attendance_edit_window_days']" suffix="days" required min="0" max="60" data-setting="window" help />
+                            </x-setting-row>
+                            <x-setting-row label="Frequent-absence alert" for="absentee_threshold_percent" required help="Flagged after at least {{ AttendanceStats::MIN_MEETINGS_FOR_ALERT }} meetings." error="absentee_threshold_percent">
+                                <x-setting-input name="absentee_threshold_percent" type="number" :value="$values['absentee_threshold_percent']" suffix="%" required min="1" max="100" data-setting="threshold" help />
+                            </x-setting-row>
+                            <x-setting-row label="Excused absences" for="excused_in_percentage" required help="How an excused absence affects the percentage." error="excused_in_percentage">
+                                <select id="excused_in_percentage" name="excused_in_percentage" aria-describedby="excused_in_percentage-help"
+                                        class="form-select setting-input is-medium @error('excused_in_percentage') is-invalid @enderror">
+                                    @foreach (['excluded' => 'Leave out of the percentage', 'attended' => 'Count as attended'] as $optionValue => $optionLabel)
+                                        <option value="{{ $optionValue }}" @selected((string) old('excused_in_percentage', $values['excused_in_percentage']) === $optionValue)>{{ $optionLabel }}</option>
+                                    @endforeach
+                                </select>
+                            </x-setting-row>
+                            <x-setting-row label="Late counts as attended" for="late_counts_as_attended" help="When off, a late arrival counts as an absence.">
+                                @php($lateOn = session()->hasOldInput() ? (bool) old('late_counts_as_attended') : $values['late_counts_as_attended'] === '1')
+                                <div class="form-check form-switch m-0">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="late_counts_as_attended" name="late_counts_as_attended" value="1"
+                                           aria-describedby="late_counts_as_attended-help" @checked($lateOn)>
                                 </div>
-                                <div class="col-md-6">
-                                    <x-field name="attendance_edit_window_days" type="number" label="Teacher edit window"
-                                        :value="$values['attendance_edit_window_days']" required min="0" max="60" suffix="days" data-setting="window"
-                                        help="Older sheets need an administrator." />
-                                </div>
-                                <div class="col-md-6">
-                                    <x-field name="absentee_threshold_percent" type="number" label="Frequent-absence alert"
-                                        :value="$values['absentee_threshold_percent']" required min="1" max="100" suffix="%" data-setting="threshold"
-                                        help="Flagged after at least {{ AttendanceStats::MIN_MEETINGS_FOR_ALERT }} meetings." />
-                                </div>
-                                <div class="col-md-6">
-                                    <x-select name="excused_in_percentage" label="Excused absences"
-                                        :options="['excluded' => 'Leave out of the percentage', 'attended' => 'Count as attended']"
-                                        :value="$values['excused_in_percentage']" required />
-                                </div>
-                                <div class="col-md-6 d-flex align-items-center">
-                                    <x-check name="late_counts_as_attended" label="Late counts as attended" :checked="$values['late_counts_as_attended'] === '1'" />
-                                </div>
-                            </div>
+                            </x-setting-row>
                         </div>
 
-                        <div class="col-lg-5">
+                        <aside class="settings-side">
                             <div class="settings-preview" data-attendance-preview data-min-meetings="{{ AttendanceStats::MIN_MEETINGS_FOR_ALERT }}">
                                 <h2 class="section-title mb-2" title="A sample student. Change the numbers or the rules; nothing here is saved.">Attendance preview <span class="small text-secondary fw-normal">· sample student, not saved</span></h2>
                                 <div class="preview-counts mb-2">
@@ -165,41 +168,57 @@
                                         <strong data-out="window-date">{{ today()->subDays($window)->format('M j, Y') }}</strong> or later.</span></li>
                                 </ul>
                             </div>
-                        </div>
+                        </aside>
                     </div>
                 </section>
             </div>
 
             {{-- Sign-in security --}}
             <div @class(['tab-pane', 'fade', 'show active' => $openTab === 'security']) id="pane-security" role="tabpanel" aria-labelledby="tab-security" tabindex="0">
-                <section class="card-sies form-pane">
-                    <p class="form-pane-help">Protects records on shared or unattended computers.</p>
-                    <div class="row">
-                        <div class="col-md-6 col-lg-4">
-                            <x-field :name="SessionTimeout::SETTING" type="number" label="Sign out after being idle for"
-                                :value="$values[SessionTimeout::SETTING]" required :min="SessionTimeout::MIN" :max="SessionTimeout::MAX" suffix="minutes"
-                                data-setting="session" help="From {{ SessionTimeout::MIN }} minutes to {{ SessionTimeout::MAX / 60 }} hours. 30 to 120 minutes suits shared school computers." />
+                <section class="form-pane settings-pane">
+                    <div class="settings-layout">
+                        <div class="setting-rows">
+                            <h3 class="setting-group">Sign-in security</h3>
+                            <x-setting-row label="Sign out after being idle for" :for="SessionTimeout::SETTING" required :error="SessionTimeout::SETTING"
+                                help="From {{ SessionTimeout::MIN }} minutes to {{ SessionTimeout::MAX / 60 }} hours. 30 to 120 minutes suits shared school computers.">
+                                <x-setting-input :name="SessionTimeout::SETTING" type="number" :value="$values[SessionTimeout::SETTING]" suffix="minutes"
+                                    required :min="SessionTimeout::MIN" :max="SessionTimeout::MAX" data-setting="session" help />
+                            </x-setting-row>
                         </div>
-                        <div class="col-md-6 col-lg-8">
-                            <ul class="settings-effects small mt-md-4">
-                                <li><x-icon name="key" size="16" /><span>Anyone idle for <strong data-out="session">{{ $values[SessionTimeout::SETTING] }} minutes</strong> is signed out and sees a "Session timed out" notice.</span></li>
-                            </ul>
-                        </div>
+                        <aside class="settings-side">
+                            <div class="settings-preview">
+                                <h2 class="section-title mb-2">What this means</h2>
+                                <ul class="settings-effects small mb-0">
+                                    <li><x-icon name="key" size="16" /><span>Anyone idle for <strong data-out="session">{{ $values[SessionTimeout::SETTING] }} minutes</strong> is signed out and sees a "Session timed out" notice.</span></li>
+                                </ul>
+                            </div>
+                        </aside>
                     </div>
                 </section>
             </div>
         </div>
 
         {{-- Always in view: says whether anything is unsaved. --}}
-        <div class="form-actionbar is-sticky mt-3 settings-savebar-sies" data-settings-savebar>
+        <div class="form-actionbar settings-savebar-sies" data-settings-savebar>
             <span class="small" data-savebar-status>
-                <span class="text-secondary" data-saved>All changes saved.</span>
+                {{-- Who saved last sits here (not in the page header), so the page fits on one screen. --}}
+                <span class="text-secondary" data-saved>
+                    All changes saved.
+                    @if ($lastChange)
+                        Last saved by <strong class="text-navy">{{ $lastChange->user?->name ?? 'Someone' }}</strong>,
+                        <span title="{{ $lastChange->created_at->format('M j, Y g:i A') }}@if ($lastChangedLabels) · Changed: {{ implode(', ', $lastChangedLabels) }}@endif">{{ $lastChange->created_at->diffForHumans() }}</span>
+                        · <a href="{{ route('audit-logs.index', ['action' => 'settings.updated']) }}" class="fw-semibold">See all changes</a>
+                    @else
+                        No changes recorded yet.
+                    @endif
+                </span>
                 <span class="fw-semibold text-navy" data-unsaved hidden>You have unsaved changes.</span>
             </span>
             <div class="form-actions ms-sm-auto">
                 <a href="{{ route('settings.edit') }}" class="btn btn-outline-secondary px-4" data-settings-discard hidden>Discard</a>
                 <button type="submit" class="btn btn-navy px-4">Save settings</button>
             </div>
+        </div>
         </div>
     </form>
 </x-app-layout>

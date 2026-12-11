@@ -75,7 +75,7 @@
                                     @if ($subject->isGeneral())
                                         <span class="text-secondary small">All programs · {{ \App\Models\Subject::yearLabel($subject->year_level) }}</span>
                                     @else
-                                        @foreach ($subject->programs as $program)<span class="program-chip">{{ $program->code }}<span class="program-chip-year">{{ $program->pivot->year_level ? 'Y' . $program->pivot->year_level : 'Any' }}</span></span>@endforeach
+                                        @foreach ($subject->programs as $program)<span class="program-chip">{{ $program->code }}<span class="program-chip-year">{{ $program->pivot->year_level ?: 'Any' }}</span></span>@endforeach
                                     @endif
                                 </td>
                                 <td>{{ $subject->class_offerings_count }}</td>

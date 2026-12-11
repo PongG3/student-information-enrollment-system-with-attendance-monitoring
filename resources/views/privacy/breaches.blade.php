@@ -30,8 +30,7 @@
     <section class="card-sies" aria-labelledby="breaches-heading">
         <div class="card-header-sies">
             <div>
-                <h2 class="h6 fw-bold mb-1" id="breaches-heading">Breach register</h2>
-                <div class="small text-secondary">Record every incident where personal data may have been lost, stolen or seen by the wrong people. A serious breach must be reported to the National Privacy Commission within 72 hours.</div>
+                <h2 class="h6 fw-bold mb-0" id="breaches-heading">Breach register</h2>
             </div>
         </div>
         @if ($breaches->isEmpty())

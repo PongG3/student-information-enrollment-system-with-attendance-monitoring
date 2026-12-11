@@ -24,7 +24,10 @@ class EnrollmentController extends Controller
         $base = Enrollment::query()
             ->when($termId, fn ($q) => $q->whereHas('classOffering', fn ($c) => $c->where('term_id', $termId)));
 
-        $counts = (clone $base)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status')->all();
+        // The tabs count students, like the list below (one student with three classes counts once). A student with
+        // classes in two states (one pending, one enrolled) is counted in both tabs; All counts each student once.
+        $counts = (clone $base)->selectRaw('status, count(distinct student_id) as total')->groupBy('status')->pluck('total', 'status')->all();
+        $counts['all'] = (clone $base)->distinct()->count('student_id');
 
         // The page opens on the work to do: Pending while anything waits, otherwise everything.
         $status = (string) $request->input('status', ($counts[Enrollment::STATUS_PENDING] ?? 0) > 0 ? Enrollment::STATUS_PENDING : 'all');
@@ -283,6 +286,46 @@ class EnrollmentController extends Controller
         $redirect = back();
         if ($done > 0) {
             $redirect = $redirect->with('success', $done . ' ' . ($done === 1 ? 'request' : 'requests') . " {$verb}.");
+        }
+
+        return $problems === [] ? $redirect : $redirect->withErrors(['enrollment' => $problems]);
+    }
+
+    /**
+     * Enroll a whole section in one class: every active student of the class's program, year level and section
+     * who is not in it yet. Each student goes through the same checks as a single enrollment (seats, schedule,
+     * documents, unit limit); those who pass are enrolled and emailed, the others are listed with the reason.
+     */
+    public function enrollSection(Request $request, ClassOffering $classOffering)
+    {
+        $classOffering->loadMissing(['term', 'subject']);
+        if (! $classOffering->program_id) {
+            return back()->withErrors(['enrollment' => 'This class is open to any block, so it has no section to enroll.']);
+        }
+        if ($classOffering->term->isClosed() || $classOffering->status === ClassOffering::STATUS_CANCELLED) {
+            return back()->withErrors(['enrollment' => 'This class no longer takes enrollments.']);
+        }
+
+        $students = $classOffering->sectionStudentsToEnroll();
+        if ($students->isEmpty()) {
+            return back()->withErrors(['enrollment' => 'Every student of ' . $classOffering->block_label . ' is already in this class.']);
+        }
+
+        $done = 0;
+        $problems = [];
+        foreach ($students as $student) {
+            try {
+                EnrollmentWorkflow::enrollNow($student, [$classOffering->id], $request->user());
+                $done++;
+            } catch (EnrollmentRuleException $e) {
+                $problems[] = $student->full_name . ': ' . implode(' ', $e->messages);
+            }
+        }
+
+        $redirect = back();
+        if ($done > 0) {
+            $redirect = $redirect->with('success', trans_choice('{1}1 student of :block enrolled in :code.|[2,*]:count students of :block enrolled in :code.', $done,
+                ['block' => $classOffering->block_label, 'code' => $classOffering->subject->code]) . ' They were emailed.');
         }
 
         return $problems === [] ? $redirect : $redirect->withErrors(['enrollment' => $problems]);

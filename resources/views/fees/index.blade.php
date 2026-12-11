@@ -60,7 +60,7 @@
                                         <button type="button" class="btn btn-outline-secondary btn-sm-sies" data-bs-toggle="modal" data-bs-target="#feeModal"
                                             data-id="{{ $fee->id }}" data-action="{{ route('fees.update', $fee) }}"
                                             data-values="{{ json_encode(['name' => $fee->name, 'basis' => $fee->basis, 'amount' => $fee->amount, 'program_id' => $fee->program_id]) }}">Edit</button>
-                                        <button type="button" class="btn btn-quiet-danger btn-sm-sies" data-bs-toggle="modal" data-bs-target="#confirmModal"
+                                        <button type="button" class="btn btn-outline-danger btn-sm-sies" data-bs-toggle="modal" data-bs-target="#confirmModal"
                                             data-confirm-title="Remove {{ $fee->name }}?"
                                             data-confirm-message="Students of {{ $term->name }} are no longer charged this fee, and their balances change."
                                             data-confirm-action="{{ route('fees.destroy', $fee) }}"
@@ -72,12 +72,6 @@
                     </table>
                 </div>
             @endif
-        </div>
-
-        <div class="small text-secondary">
-            How a student's fees are worked out: tuition is the units of their enrolled classes × the per-unit rate; each per-semester fee is charged once;
-            a laboratory fee is charged for each enrolled class whose subject has laboratory units. A fee for one program is charged only to its students.
-            Half of the total is due by the midterm due date and the rest by the finals due date. Discounts and scholarships are added on the student's record.
         </div>
 
         <x-form-modal id="feeModal" add-title="Add fee" edit-title="Edit fee" :store-url="route('fees.store')" :update-url="route('fees.update', '__ID__')">

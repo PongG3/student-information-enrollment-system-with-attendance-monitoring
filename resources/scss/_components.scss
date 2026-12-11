@@ -90,6 +90,8 @@ a.is-busy:not(.btn)::before { margin-right: 0.45em; }   // buttons space it with
 .table-sies > :not(caption) > * > :first-child { padding-left: 1.25rem; }
 .table-sies > :not(caption) > * > :last-child { padding-right: 1.25rem; }
 .table-sies.table-hover > tbody > tr:hover > * { --bs-table-bg-state: #{$surface-hover}; }
+// Compact tables (a student's fees): shorter rows and slightly smaller text, like the dashboard lists.
+.table-sm-sies > tbody > tr > td { padding-top: 0.45rem; padding-bottom: 0.45rem; font-size: 0.9rem; }
 .table-responsive { border-radius: inherit; }
 
 // Search and filter rows above tables.
@@ -280,7 +282,16 @@ a.is-busy:not(.btn)::before { margin-right: 0.45em; }   // buttons space it with
 .report-table > :not(caption) > * > * { padding: 0.45rem 0.55rem; }
 
 // ---- Page shown inside a dialog (components/page-dialog + js/page-dialog.js) ----
-.page-dialog-body { position: relative; }
+// In-between width for short steps that still show a small table (e.g. Find the student).
+.modal-mid { --bs-modal-width: 640px; }
+.page-dialog-body { position: relative; z-index: 2; }
+// While a window inside the page is open, the rest of the dialog (header, edges) darkens like its backdrop.
+#pageDialog .modal-content { position: relative; }
+.page-dialog-shade {
+    position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none;
+    background: rgba($modal-backdrop-bg, $modal-backdrop-opacity); opacity: 0; transition: opacity 0.15s linear;
+}
+#pageDialog.is-shaded .page-dialog-shade { opacity: 1; pointer-events: auto; z-index: 3; }
 .page-dialog-frame { display: block; width: 100%; border: 0; height: 0; transition: height 0.15s ease; }
 // The embedded page is square and white: clip it so the dialog keeps its rounded bottom corners.
 #pageDialog .modal-content { overflow: hidden; }
@@ -368,3 +379,11 @@ a.is-busy:not(.btn)::before { margin-right: 0.45em; }   // buttons space it with
 @media (max-width: 575px) { .back-to-top { right: 1rem; bottom: 1rem; } }
 @media (prefers-reduced-motion: reduce) { .back-to-top { transition: none; } }
 @media print { .back-to-top { display: none !important; } }
+
+// Small "add a note" windows (decline, void, return, no class...): narrow, with no empty space around the field.
+.modal-compact { --bs-modal-width: 460px; }
+.modal-compact .modal-header { padding-bottom: 0.25rem; border-bottom: 0; }
+.modal-compact .modal-body { padding-top: 0.5rem; padding-bottom: 0.25rem; }
+.modal-compact .modal-body p { margin-bottom: 0.75rem; }
+.modal-compact .modal-body > :last-child { margin-bottom: 0 !important; }
+.modal-compact .modal-footer { padding-top: 0.75rem; border-top: 0; }

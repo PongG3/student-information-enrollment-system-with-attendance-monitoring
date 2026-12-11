@@ -23,7 +23,7 @@
         @endif
 
         <div class="card-sies">
-            <div class="card-header-sies"><h2 class="h6 fw-bold mb-0">{{ $showStudents ? 'Classes' : 'My classes' }}</h2></div>
+            <div class="card-header-sies"><h2 class="h6 fw-bold mb-0">Classes</h2></div>
             @if ($classes->isEmpty())
                 <x-empty-state icon="classes" message="No classes match." />
             @else

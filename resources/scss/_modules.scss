@@ -10,6 +10,19 @@
     background-image: linear-gradient(110deg, $navy-light 0%, $navy 100%);
 }
 .welcome-banner .eyebrow { opacity: 0.8; }
+.welcome-main .quick-actions { margin-top: 0.6rem; }
+.welcome-dot { display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: rgba(#fff, 0.45); margin-right: 0.4rem; vertical-align: 0.05rem; }
+.welcome-dot.is-open { background: #5fd8c0; box-shadow: 0 0 0 3px rgba(#5fd8c0, 0.25); }
+// The attention list (admin dashboard): every item on its own line, nothing hidden.
+.attention-list { list-style: none; margin: 0; padding: 0.25rem 0; }
+.attention-list a { display: flex; align-items: center; gap: 0.75rem; padding: 0.45rem 1.25rem; border-bottom: 1px solid $border-soft; color: $text; font-size: 0.82rem; text-decoration: none; }
+.attention-list li:last-child a { border-bottom: 0; }
+.attention-list a:hover, .attention-list a:focus-visible { background: $surface-hover; color: $navy; }
+.attention-list .attention-count { flex: 0 0 auto; min-width: 2.1rem; }
+.attention-list .attention-go { margin-left: auto; color: $text-muted; }
+.attention-list .attention-label, .activity-list.is-compact .activity-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.activity-list.is-compact li { padding: 0.45rem 1.25rem; }
+.attention-clear { display: flex; align-items: center; gap: 0.5rem; padding: 1.25rem; color: #11704f; font-size: 0.85rem; }
 .welcome-title { font-size: 1.15rem; font-weight: 700; margin: 0; line-height: 1.25; color: #fff; }
 .welcome-term { margin-left: auto; text-align: right; font-size: 0.85rem; line-height: 1.3; }
 @media (max-width: 767px) { .welcome-term { margin-left: 0; text-align: left; } }
@@ -119,15 +132,48 @@
 .profile-photo { object-fit: cover; padding: 0; }
 
 // ---- Reports ----
+// ---- Reports page: a tinted, bordered panel per category, square tiles inside ----
+.report-group {
+    --cat: #1d4f8f; --cat-soft: #f2f6fc; --cat-chip: #e3ecf8; --cat-line: #cfdcee;   // Students and enrollment: blue
+    background: var(--cat-soft); border: 1px solid var(--cat-line); border-top: 3px solid var(--cat);
+    border-radius: $radius-lg; padding: 0.7rem 0.75rem 0.75rem;
+}
+.report-group.is-grades { --cat: #5b3fa8; --cat-soft: #f6f3fc; --cat-chip: #ebe4f8; --cat-line: #ddd3f0; }
+.report-group.is-attendance { --cat: #0f7a66; --cat-soft: #f0f8f6; --cat-chip: #dcf1eb; --cat-line: #c7e6dd; }
+.report-group.is-fees { --cat: #9a6200; --cat-soft: #fdf8ee; --cat-chip: #fbecd0; --cat-line: #f1dfbb; }
+.report-group-title {
+    display: flex; align-items: center; gap: 0.45rem; margin: 0 0 0.6rem; color: var(--cat);
+    font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.report-group-icon { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 0.4rem; background: var(--cat-chip); }
+.report-groups { display: flex; flex-wrap: wrap; gap: 1rem; }
+.report-grid { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .report-card {
-    display: flex; gap: 0.85rem; align-items: flex-start; height: 100%; padding: 1rem 1.1rem; text-decoration: none;
-    background: $surface; border: 1px solid $border; border-radius: $radius-lg; box-shadow: $shadow-sm;
+    width: 8.5rem; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0.6rem;
+    padding: 1.1rem 0.75rem 0.75rem; text-align: center; text-decoration: none; // icons at the same height in every tile
+    background: $surface; border: 1px solid var(--cat-line); border-radius: $radius-lg; box-shadow: $shadow-sm;
     transition: border-color 0.12s ease, box-shadow 0.12s ease, transform 0.12s ease;
 }
-.report-card:hover, .report-card:focus-visible { border-color: $teal-strong; box-shadow: $shadow; transform: translateY(-1px); text-decoration: none; }
-.report-card-title { display: block; font-weight: 700; color: $navy; }
-.report-card-text { display: block; font-size: 0.82rem; color: $text-muted; margin-top: 0.15rem; }
-.report-card-go { display: block; font-size: 0.75rem; font-weight: 600; color: $link-blue; margin-top: 0.5rem; }
+.report-card:hover, .report-card:focus-visible { border-color: var(--cat); box-shadow: $shadow; transform: translateY(-2px); text-decoration: none; }
+.report-card .section-icon { width: 2.75rem; height: 2.75rem; flex: 0 0 auto; background: var(--cat-chip); color: var(--cat); }
+.report-card-title { font-weight: 700; font-size: 0.82rem; line-height: 1.25; color: $navy; }
+@media (max-width: 575.98px) { .report-group, .report-grid { width: 100%; } .report-card { width: calc(50% - 0.3rem); } }
+// Wide screens: the panels share an eight-column grid filling the page; each spans as many columns as it has
+// reports, and "dense" lets Fees (2) fill the first row after Students (3) and Grades (3).
+@media (min-width: 1200px) {
+    .report-groups { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 1rem; }
+    .report-group { grid-column: span var(--tiles); }
+    .report-grid { display: grid; grid-template-columns: repeat(var(--tiles), minmax(0, 1fr)); gap: 0.6rem; }
+    .report-card { width: auto; padding-top: 13%; gap: 0.8rem; }
+    .report-card .section-icon { width: 3.1rem; height: 3.1rem; }
+    .report-card-title { font-size: 0.88rem; }
+}
+// Laptop widths: a smaller icon and name, so three-line names still fit in a square.
+@media (min-width: 1200px) and (max-width: 1499.98px) {
+    .report-card { padding-top: 9%; gap: 0.5rem; }
+    .report-card .section-icon { width: 2.4rem; height: 2.4rem; }
+    .report-card-title { font-size: 0.78rem; }
+}
 
 // ---- Attendance sheet ----
 .attendance-tally { display: flex; flex-wrap: wrap; gap: 0.4rem; }
@@ -184,7 +230,31 @@
 .settings-preview .preview-result { background: $surface; padding: 0.6rem 0.8rem; }
 .settings-preview .preview-percentage { font-size: 1.5rem; }
 .settings-last-saved { max-width: 380px; line-height: 1.4; }
-.settings-savebar-sies.is-dirty { border-color: $teal-strong; box-shadow: 0 0 0 1px $teal-strong, $shadow; }
+// ---- System Settings: a narrower page, one setting per row with a small control, the Save bar joined to the card ----
+[data-settings-form] { max-width: 72rem; }
+.settings-card { max-width: 72rem; overflow: hidden; }
+.settings-pane { padding: 0.25rem 1.5rem 0.5rem; }
+.settings-layout { display: grid; gap: 1.5rem 2rem; }
+@media (min-width: 992px) { .settings-layout { grid-template-columns: minmax(0, 1fr) 20rem; align-items: start; } }
+.settings-side { padding-top: 0.75rem; }
+.setting-group { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: $text-muted; margin: 0.55rem 0 0; }
+.setting-group span { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 0.75rem; margin-left: 0.4rem; } // the note on the same line
+.setting-rows > .setting-row:first-child { margin-top: 0.35rem; }
+.setting-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.35rem 1.5rem; padding: 0.4rem 0; border-bottom: 1px solid $border-soft; }
+.setting-control .form-control, .setting-control .form-select, .setting-control .input-group-text { padding-top: 0.3rem; padding-bottom: 0.3rem; }
+.setting-rows > .setting-row:last-child { border-bottom: 0; }
+.setting-text { flex: 1 1 14rem; min-width: 0; }
+.setting-label { font-weight: 600; font-size: 0.88rem; color: $navy; }
+.setting-help { font-size: 0.76rem; color: $text-muted; margin-top: 0.1rem; }
+.setting-control { flex: 0 0 auto; display: flex; justify-content: flex-end; }
+.setting-input.is-short { width: 9.5rem; }
+.setting-input.is-medium { width: 16rem; }
+.setting-input.is-wide { width: 22rem; }
+.setting-control .form-switch .form-check-input { width: 2.6rem; height: 1.4rem; cursor: pointer; }
+@media (max-width: 575.98px) { .setting-control, .setting-input.is-wide, .setting-input.is-medium { width: 100%; } }
+// The Save bar is the foot of the settings card: a divider above, no border or shadow of its own.
+.settings-savebar-sies { border: 0; border-top: 1px solid $border-soft; border-radius: 0; box-shadow: none; margin: 0; padding: 0.75rem 1.5rem; background: $surface-muted; }
+.settings-savebar-sies.is-dirty { background: #eefaf7; border-top-color: $teal-strong; }
 .dashboard-tabs { margin-bottom: 0.75rem; width: fit-content; }
 .class-days { max-height: 180px; overflow-y: auto; margin-right: -0.25rem; padding-right: 0.25rem; } // recent class days scroll inside the card
 // New enrollment, step 2: the student being enrolled, in one slim strip.
@@ -267,7 +337,8 @@
 [data-attendance-sheet] tr.row-invalid > td { background: #fdf3f5; }
 
 // Enrollment requests grouped by student: a student line, then one short line per class.
-.request-groups > thead > tr > th:first-child { padding-left: 2.6rem; }
+.request-groups > thead > tr > th:first-child:not(.select-col),
+.request-groups > thead > tr > th.select-col + th { padding-left: 2.6rem; }
 .request-group { border-top: 2px solid $border; }
 .request-group:first-of-type { border-top: 0; }
 .request-student > td { background: $surface-muted; padding-top: 0.55rem; padding-bottom: 0.55rem; }
@@ -290,9 +361,6 @@
 .unit-meter-bar { display: inline-block; width: 72px; height: 6px; border-radius: 999px; background: #d9e3ef; overflow: hidden; }
 .unit-meter-fill { display: block; height: 100%; background: $success; border-radius: 999px; }
 .unit-meter-fill.is-over { background: $danger; }
-// Undo actions (Drop, Cancel): quiet until hovered, so they never look like the main action.
-.btn-quiet-danger { color: $text-muted; border: 1px solid transparent; background: none; }
-.btn-quiet-danger:hover, .btn-quiet-danger:focus-visible { color: $danger; border-color: rgba($danger, 0.35); background: rgba($danger, 0.05); }
 
 // Staff data privacy policy: readable text with section headings.
 .policy-text { max-height: calc(100vh - 250px); overflow-y: auto; }
@@ -353,6 +421,18 @@
 .stat-tone-late { --tone: #e0a526; }
 .stat-tone-excused { --tone: #3b82c4; }
 .stat-tone-rate { --tone: #{$navy}; }
+// Every tile has a colour that says what kind of number it is (the 3px top border):
+// navy plain counts · green good (paid, passed, enrolled) · red owed or failed · amber waiting or due ·
+// blue information · teal attendance rates · purple grades · grey dropped or inactive.
+.stat-tone-navy { --tone: #{$navy}; }
+.stat-tone-green { --tone: #{$success}; }
+.stat-tone-red { --tone: #{$danger}; }
+.stat-tone-amber { --tone: #e0a526; }
+.stat-tone-blue { --tone: #3b82c4; }
+.stat-tone-teal { --tone: #{$teal-strong}; }
+.stat-tone-purple { --tone: #7c5cc4; }
+.stat-tone-grey { --tone: #{$text-muted}; }
+.stat-tone-red .stat-value.is-alert { color: #a1223a; }
 .stat-tone-absent .stat-value { color: #a1223a; }
 .stat-tone-present .stat-value { color: #157a5c; }
 
@@ -419,6 +499,20 @@ a.cal-chip { text-decoration: none; font-weight: 600; }
 a.cal-chip:hover { filter: brightness(0.95); }
 .cal-chip.att-noclass { text-decoration: line-through; color: $text-muted; font-weight: 500; }
 .att-cal .cal-day { min-height: 5rem; }
+// Teacher calendar: one chip per class meeting. Green recorded, red not recorded yet, navy today, grey no class.
+.tcal-recorded { --cal-color: #{$success}; --cal-bg: #{rgba($success, 0.12)}; }
+.tcal-missing  { --cal-color: #{$danger}; --cal-bg: #fff; }
+.tcal-today    { --cal-color: #{$navy}; --cal-bg: #{rgba($navy, 0.1)}; }
+.tcal-upcoming { --cal-color: #{$border}; --cal-bg: transparent; }
+.tcal-noclass  { --cal-color: #{$text-subtle}; --cal-bg: #{rgba($text-muted, 0.1)}; }
+.cal-chip.tcal-missing { border: 1px solid rgba($danger, 0.55); border-left-width: 3px; color: $danger; }
+.cal-chip.tcal-upcoming { color: $text-muted; font-weight: 500; }
+.cal-chip.tcal-noclass { text-decoration: line-through; color: $text-muted; font-weight: 500; }
+.tcal-count { float: right; font-weight: 500; color: $text-muted; margin-left: 0.25rem; }
+.cal-dot.tcal-missing { background: #fff; border: 2px solid $danger; }
+.tcal-grid .cal-day { min-height: 3.4rem; }
+// Narrower screens: the counts are in each chip's tooltip, so the chips stay on one line.
+@media (max-width: 1599.98px) { .tcal-count { display: none; } }
 .att-class { padding: 0.75rem 1rem; border-top: 1px solid $border-soft; }
 .att-class:first-child { border-top: 0; }
 .cal-agenda-date strong { display: block; font-size: 1.15rem; color: $navy; }
@@ -427,6 +521,11 @@ a.cal-chip:hover { filter: brightness(0.95); }
 
 // Tick boxes at the start of a row (User Management).
 .select-col { width: 2.5rem; padding-right: 0 !important; }
+// The header box is the same size as the row boxes (the header text is smaller).
+th.select-col .form-check-input { font-size: 0.9rem; }
+// A row with a tick box ticks on a click anywhere; a ticked row is tinted so the choice is easy to see.
+.table tbody tr:has(> td.select-col input[type="checkbox"]:not(:disabled)) { cursor: pointer; }
+.table tbody tr:has(> td.select-col input[type="checkbox"]:checked) > td { background-color: rgba($teal, 0.08); }
 
 // "Verified by" window on the student record: label above value, one pair per line.
 .verifier-details dt { font-size: 0.72rem; font-weight: 600; color: $text-muted; text-transform: uppercase; letter-spacing: 0.03em; }
@@ -488,3 +587,6 @@ a.cal-chip:hover { filter: brightness(0.95); }
 .year-tab-summary { margin-left: 0.5rem; border-color: $teal-strong; color: $teal-strong; }
 .year-tab-summary:hover { background: rgba($teal, 0.12); }
 .curriculum-summary-table td { padding: 0.65rem 1.25rem; }
+
+// Attendance: today's classes and missed sheets in compact rows, like the dashboard lists.
+.attendance-take-list .list-group-item { padding: 0.45rem 1.25rem; }

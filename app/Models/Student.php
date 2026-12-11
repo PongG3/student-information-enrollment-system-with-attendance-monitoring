@@ -115,6 +115,23 @@ class Student extends Model
         return $this->hasMany(StudentRequirement::class);
     }
 
+    /**
+     * The year level and block the student was in during a term (kept with that term's enrollments), so past
+     * documents do not change after a promotion. Without a term, or without classes in it: the current ones.
+     *
+     * @return array{year: int, section: ?string, block: ?string}  block e.g. "BSIT 1-A"
+     */
+    public function standingIn(?Term $term): array
+    {
+        $enrollment = $term ? $this->enrollments()->whereNotNull('year_level')
+            ->whereHas('classOffering', fn ($q) => $q->where('term_id', $term->id))
+            ->orderByRaw('case when status = ? then 0 else 1 end', [Enrollment::STATUS_ENROLLED])->orderBy('id')->first() : null;
+        $year = (int) ($enrollment?->year_level ?? $this->year_level);
+        $section = $enrollment ? $enrollment->section : $this->section;
+
+        return ['year' => $year, 'section' => $section, 'block' => $section ? trim(($this->program?->code ?? '') . ' ' . $year . '-' . $section) : null];
+    }
+
     public function enrollments(): HasMany
     {
         return $this->hasMany(Enrollment::class);

@@ -270,8 +270,8 @@ class DemoDataSeeder extends Seeder
                     'status' => DropReport::PENDING]);
         }
 
-        // ---- Classmates: every class filled to 25 enrolled students (adds only) ----
-        $this->call(DemoClassmatesSeeder::class);
+        // ---- Section B (BSIT 1-B, BSCS 1-B), then every class filled to 25 enrolled students (adds only) ----
+        $this->call(DemoSectionBSeeder::class);   // calls DemoClassmatesSeeder at the end
     }
 
     /**

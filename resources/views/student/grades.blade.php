@@ -3,15 +3,15 @@
     use App\Support\GradeScale;
     $n = fn ($v) => \App\Support\Num::number($v);
 @endphp
-<x-app-layout title="My Grades">
+<x-app-layout title="Grades">
     @if ($all->isEmpty())
         <div class="card-sies">
             <x-empty-state icon="graduation" message="No grades yet. Your grades appear here once your teachers submit them and the registrar's office approves them." />
         </div>
     @else
         <div class="row g-3 mb-3">
-            @foreach ([['Cumulative GWA', StudentGrades::gwa($overall['gwa'])], ['Subjects graded', $all->sum(fn ($t) => $t['rows']->count())], ['Units taken', $n($overall['units'])], ['Units earned', $n($overall['earned'])]] as [$label, $value])
-                <div class="col-6 col-md-3"><div class="card-sies p-3 text-center"><div class="h4 fw-bold mb-0">{{ $value }}</div><div class="small text-secondary">{{ $label }}</div></div></div>
+            @foreach ([['Cumulative GWA', StudentGrades::gwa($overall['gwa']), 'purple'], ['Subjects graded', $all->sum(fn ($t) => $t['rows']->count()), 'navy'], ['Units taken', $n($overall['units']), 'blue'], ['Units earned', $n($overall['earned']), 'green']] as [$label, $value, $tone])
+                <div class="col-6 col-md-3"><div class="stat-card stat-tone stat-tone-{{ $tone }}"><div class="stat-label">{{ $label }}</div><div class="stat-value">{{ $value }}</div></div></div>
             @endforeach
         </div>
 

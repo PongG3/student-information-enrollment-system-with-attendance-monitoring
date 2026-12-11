@@ -1,4 +1,4 @@
-<x-app-layout title="My Enrollments" subtitle="Every class request you have and where it stands.">
+<x-app-layout title="Enrollments" subtitle="Every class request you have and where it stands.">
     <div class="card-sies">
         <div class="card-header-sies">
             <form method="GET" class="filter-bar">

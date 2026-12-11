@@ -587,18 +587,11 @@ class StageITest extends TestCase
         }
     }
 
-    public function test_the_registrar_sees_one_activity_line_per_student(): void
-    {
-        // Ben was enrolled in two classes at once: one line, not two.
-        $this->actingAs($this->registrar)->get(route('registrar.dashboard'))->assertOk()
-            ->assertSee('2 classes: CS101, CS202');
-    }
-
-    public function test_the_teacher_sees_the_next_class_and_attendance_by_class(): void
+    public function test_the_teacher_sees_the_next_class(): void
     {
         // Monday 10:00: the 8:00 meetings are over, so the next one is Wednesday.
         $this->actingAs($this->teacher)->get(route('teacher.dashboard'))->assertOk()
             ->assertSeeInOrder(['Next class', 'CS101 · 8:00 AM', 'Wednesday, Nov 11 · Room 101'])
-            ->assertSee('Attendance by class')->assertDontSee('Attendance sheets today');
+            ->assertDontSee('data-chart', false);   // charts are in Reports
     }
 }

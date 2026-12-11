@@ -38,6 +38,24 @@ class ClassOffering extends Model
             ->where(fn ($w) => $w->where('status', Enrollment::STATUS_ENROLLED)->orWhereNotNull('enrolled_at')));
     }
 
+    /**
+     * Active students of this class's section (program, year level and section) who hold no live request
+     * (pending, approved or enrolled) for it. Empty for a class open to any block.
+     */
+    public function sectionStudentsToEnroll(): \Illuminate\Support\Collection
+    {
+        if (! $this->program_id || ! $this->year_level || ! $this->section) {
+            return collect();
+        }
+
+        return Student::where('status', Student::STATUS_ACTIVE)
+            ->where('program_id', $this->program_id)->where('year_level', $this->year_level)->where('section', $this->section)
+            ->whereDoesntHave('enrollments', fn (Builder $q) => $q->where('class_offering_id', $this->id)
+                ->whereIn('status', [Enrollment::STATUS_PENDING, Enrollment::STATUS_APPROVED, Enrollment::STATUS_ENROLLED]))
+            ->orderBy('last_name')->orderBy('first_name')
+            ->get();
+    }
+
     public function program(): BelongsTo
     {
         return $this->belongsTo(Program::class);

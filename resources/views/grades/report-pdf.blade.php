@@ -28,7 +28,7 @@
             <tr>
                 <td style="width: 24%"><div class="label">Student ID</div><div class="value">{{ $student->student_number }}</div></td>
                 <td><div class="label">Name</div><div class="value">{{ $fullName }}</div></td>
-                <td style="width: 30%"><div class="label">Program · Year</div><div class="value">{{ $student->program?->code }} · Year {{ $student->year_level }}</div></td>
+                <td style="width: 30%"><div class="label">Program · Year</div><div class="value">{{ $student->program?->code }} · Year {{ $student->standingIn($term)['year'] }}</div></td>
             </tr>
         </table>
     </div>

@@ -1,5 +1,5 @@
 <x-app-layout title="New Enrollment Request" subtitle="Choose the student, then the classes they want. Each class is checked before it is saved."
-    :back="route('enrollments.index')" back-label="Back to requests" :dialog-size="isset($student) && $student ? 'xl' : 'lg'">
+    :back="route('enrollments.index')" back-label="Back to requests" :dialog-size="isset($student) && $student ? 'xl' : 'mid'">
     @if (! $term)
         <div class="card-sies p-4">
             <div class="alert alert-warning mb-3">Enrollment is closed. No new requests can be recorded right now.</div>
@@ -27,9 +27,9 @@
                             <tbody>
                                 @foreach ($results as $result)
                                     <tr>
-                                        <td class="fw-semibold">{{ $result->student_number }}</td>
+                                        <td class="fw-semibold text-nowrap">{{ $result->student_number }}</td>
                                         <td>{{ $result->full_name }}</td>
-                                        <td>{{ $result->program->code }} · Year {{ $result->year_level }}</td>
+                                        <td class="text-nowrap">{{ $result->program->code }} · Year {{ $result->year_level }}</td>
                                         <td class="text-end"><a href="{{ route('enrollments.create', ['student' => $result->id]) }}" class="btn btn-outline-secondary btn-sm-sies">Choose</a></td>
                                     </tr>
                                 @endforeach
@@ -92,7 +92,7 @@
                 @else
                     <div class="table-responsive" data-fit-viewport>
                         <table class="table table-sies align-middle">
-                            <thead><tr><th scope="col" class="col-check"><span class="visually-hidden">Choose</span></th><th scope="col">Class</th><th scope="col">Teacher</th><th scope="col">Schedule</th><th scope="col">Units</th><th scope="col">Seats left</th></tr></thead>
+                            <thead><tr><th scope="col" class="select-col"><span class="visually-hidden">Choose</span></th><th scope="col">Class</th><th scope="col">Teacher</th><th scope="col">Schedule</th><th scope="col">Units</th><th scope="col">Seats left</th></tr></thead>
                             <tbody>
                                 @foreach ($rows as $row)
                                     @php
@@ -100,7 +100,7 @@
                                         $blocked = $row['existing'] || count($row['problems']) > 0;
                                     @endphp
                                     <tr class="{{ $blocked ? 'text-secondary' : '' }}">
-                                        <td>
+                                        <td class="select-col">
                                             @unless ($blocked)
                                                 <input class="form-check-input" type="checkbox" name="class_ids[]" value="{{ $class->id }}"
                                                     id="class{{ $class->id }}" data-units="{{ (float) $class->subject->units }}" @if ($row['block']) data-block-class @endif @checked(is_array(old('class_ids')) && in_array($class->id, old('class_ids')))

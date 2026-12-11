@@ -137,7 +137,7 @@ class ArchiveModuleTest extends TestCase
         \App\Models\Grade::create(['enrollment_id' => $enrollment->id, 'midterm' => 2.00, 'final' => 2.00, 'rating' => 2.00]);
 
         $this->actingAs($this->admin)->get(route('archive.index'))->assertOk()
-            ->assertSee('Deleted forever in')->assertSee('deleted forever 30 days after they are archived')
+            ->assertSee('Deleted forever in')
             ->assertSee('5 days')->assertSee('on Dec 7, 2026')     // Ana: archived Nov 7
             ->assertSee('30 days')->assertSee('on Jan 1, 2027')    // Bea: archived today
             ->assertSee('Kept')->assertSee('Has academic records'); // Cara: grades are permanent records

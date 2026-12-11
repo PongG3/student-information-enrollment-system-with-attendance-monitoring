@@ -59,9 +59,9 @@ class AdminDashboardTest extends TestCase
         // Kept calm: Add student comes first (used most), three cards, no attendance panel.
         $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk()
             ->assertSeeInOrder([
-                'Good', 'Add student', 'Terms & enrollment', 'Add user', '1st Semester · 2026-2027',
-                'Registered students', 'Enrolled students', 'Active accounts',
-                'Recent activity',
+                'Good', 'Add student', 'Terms & enrollment', 'Add user', '1st Semester · 2026-2027', 'Enrollment is',
+                'Registered students', 'Enrolled students', 'Active accounts', 'Awaiting review',
+                'Needs attention', 'Recent activity',
             ])
             ->assertDontSee('Inactive accounts')->assertDontSee("Today's attendance");
     }
@@ -78,8 +78,8 @@ class AdminDashboardTest extends TestCase
 
     public function test_recent_activity_shows_the_latest_five_administrative_entries(): void
     {
-        foreach (range(1, 7) as $i) {
-            $this->log('student.created', "Registered student 2026-000{$i}", 70 - $i); // newest is 7
+        foreach (range(1, 9) as $i) {
+            $this->log('student.created', "Registered student 2026-000{$i}", 70 - $i); // newest is 9
         }
         $this->log('login', 'Signed in as Registrar', 1);
         $this->log('logout', 'Signed out (Registrar)', 2);
@@ -90,10 +90,10 @@ class AdminDashboardTest extends TestCase
         $response = $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk();
 
         $response->assertSeeInOrder([
-            'Registered student 2026-0007', 'Registered student 2026-0006', 'Registered student 2026-0005',
-            'Registered student 2026-0004', 'Registered student 2026-0003',
+            'Registered student 2026-0009', 'Registered student 2026-0008', 'Registered student 2026-0007',
+            'Registered student 2026-0006', 'Registered student 2026-0005',
         ]);
-        $response->assertDontSee('Registered student 2026-0002')
+        $response->assertDontSee('Registered student 2026-0004')
             ->assertDontSee('Signed in as Registrar')->assertDontSee('Signed out (Registrar)')
             ->assertDontSee('Failed sign-in attempt')->assertDontSee('Exported the student list')
             ->assertDontSee('Student master list printed')
@@ -101,11 +101,11 @@ class AdminDashboardTest extends TestCase
             ->assertSee(route('audit-logs.index'), false);
     }
 
-    public function test_the_registrar_dashboard_is_unchanged(): void
+    public function test_the_registrar_dashboard_is_laid_out_like_the_admin_dashboard(): void
     {
         $this->actingAs($this->registrar)->get(route('registrar.dashboard'))->assertOk()
-            ->assertSee('Recent enrollment activity')->assertSee('Students to follow up')->assertSee('Enrollment by month')
-            ->assertDontSee('Students by program')->assertDontSee('Requests by status')
-            ->assertSee('class="stat-icon"', false);
+            ->assertSee('Needs attention')->assertSee("Today's attendance")
+            ->assertDontSee('Recent enrollment activity')->assertDontSee('Enrollment by month')->assertDontSee('data-chart', false)
+            ->assertDontSee('class="stat-icon"', false);   // compact cards, as on the admin dashboard
     }
 }

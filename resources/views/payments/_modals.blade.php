@@ -59,7 +59,7 @@
     </form>
 </x-modal>
 
-<x-modal id="voidModal" title="Void this payment?">
+<x-modal id="voidModal" title="Void this payment?" size="modal-compact">
     <form method="POST" action="" novalidate data-void-form>
         @csrf
         <div class="modal-body">

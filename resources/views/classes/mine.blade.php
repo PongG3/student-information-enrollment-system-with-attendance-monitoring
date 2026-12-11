@@ -1,4 +1,4 @@
-<x-app-layout title="My Classes" subtitle="Classes assigned to you. Open a class to see its enrolled students.">
+<x-app-layout title="Classes">
     <div class="card-sies">
         <div class="card-header-sies">
             {{-- Live: choosing a term updates the list in place. --}}

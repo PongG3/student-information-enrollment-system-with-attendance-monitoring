@@ -73,7 +73,7 @@
                                     @if ($payment->isVoided())<div class="small">Voided: {{ $payment->void_reason }}</div>@endif</td>
                                 <td class="text-end">
                                     @unless ($payment->isVoided())
-                                        <button type="button" class="btn btn-quiet-danger btn-sm-sies" data-bs-toggle="modal" data-bs-target="#voidModal"
+                                        <button type="button" class="btn btn-outline-danger btn-sm-sies" data-bs-toggle="modal" data-bs-target="#voidModal"
                                             data-void-action="{{ route('payments.void', $payment) }}" data-void-label="OR {{ $payment->receipt_number }} · {{ Num::peso($payment->amount) }} · {{ $payment->student->full_name }}">Void</button>
                                     @endunless
                                 </td>

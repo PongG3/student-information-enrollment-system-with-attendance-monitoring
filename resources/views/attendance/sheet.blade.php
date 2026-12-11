@@ -203,7 +203,7 @@
     </div>
 
     @if ($editable && ! $session)
-        <x-modal id="noClassModal" :title="$date->isToday() ? 'No class today?' : 'No class on ' . $date->format('M j') . '?'">
+        <x-modal id="noClassModal" size="modal-compact" :title="$date->isToday() ? 'No class today?' : 'No class on ' . $date->format('M j') . '?'">
             <form method="POST" action="{{ route('attendance.no-class') }}" novalidate>
                 @csrf
                 <input type="hidden" name="class_offering" value="{{ $class->id }}">

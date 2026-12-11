@@ -589,7 +589,7 @@ class SystemImprovementsTest extends TestCase
     public function test_percentages_say_how_late_is_counted(): void
     {
         $this->actingAs($this->registrar)->get(route('registrar.dashboard'))->assertOk()
-            ->assertSee('late counts as attended')->assertSee('How percentages are counted: Late counts as attended · excused is left out.');
+            ->assertSee('late counts as attended');   // on the attendance card
 
         $this->actingAs($this->registrar)->get(route('reports.show', 'class-summary'))->assertOk()
             ->assertSee('How percentages are counted:');

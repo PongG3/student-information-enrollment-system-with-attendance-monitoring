@@ -43,8 +43,8 @@
     </div>
 
     <div class="row g-3 mb-3">
-        @foreach ([['Students', $summary['students']], ['Graded', $summary['graded']], ['Passed', $summary['passed']], ['Failed', $summary['failed']], ['INC', $summary['inc']], ['DRP', $summary['drp']]] as [$label, $value])
-            <div class="col-4 col-md-2"><div class="card-sies p-3 text-center"><div class="h5 fw-bold mb-0">{{ $value }}</div><div class="small text-secondary">{{ $label }}</div></div></div>
+        @foreach ([['Students', $summary['students'], 'navy'], ['Graded', $summary['graded'], 'blue'], ['Passed', $summary['passed'], 'green'], ['Failed', $summary['failed'], 'red'], ['INC', $summary['inc'], 'amber'], ['DRP', $summary['drp'], 'grey']] as [$label, $value, $tone])
+            <div class="col-4 col-md-2"><div class="stat-card stat-tone stat-tone-{{ $tone }}"><div class="stat-label">{{ $label }}</div><div class="stat-value">{{ $value }}</div></div></div>
         @endforeach
     </div>
 
@@ -178,7 +178,7 @@
     </div>
 
     @if ($canReview && $sheet->exists && in_array($state, ['submitted', 'approved'], true))
-        <x-modal id="returnGradesModal" :title="$state === 'approved' ? 'Reopen for correction' : 'Return to teacher'">
+        <x-modal id="returnGradesModal" size="modal-compact" :title="$state === 'approved' ? 'Reopen for correction' : 'Return to teacher'">
             <form method="POST" action="{{ route('grades.return', $sheet) }}" novalidate>
                 @csrf
                 <div class="modal-body">

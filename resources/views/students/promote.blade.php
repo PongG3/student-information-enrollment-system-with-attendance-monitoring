@@ -39,35 +39,56 @@
         @if ($students->isEmpty())
             <div class="card-sies"><x-empty-state icon="students" message="No active students to move up." /></div>
         @else
-            @php $movable = $students->where('year_level', '<', $lastYear)->count(); @endphp
+            @php
+                $movable = $students->where('year_level', '<', $lastYear)->reject(fn ($s) => isset($busy[$s->id]));
+                $waiting = $students->where('year_level', '<', $lastYear)->filter(fn ($s) => isset($busy[$s->id]))->count();
+                $flagged = $movable->filter(fn ($s) => isset($checks[$s->id]))->count();
+            @endphp
             <div class="card-sies">
                 <div class="card-header-sies">
                     <div>
-                        <h2 class="h6 fw-bold mb-0">{{ $movable }} of {{ $students->count() }} active {{ \Illuminate\Support\Str::plural('student', $students->count()) }} will move up</h2>
-                        <span class="small text-secondary">Untick a student to keep them in the same year level.</span>
+                        <h2 class="h6 fw-bold mb-0">{{ $movable->count() - $flagged }} of {{ $students->count() }} active {{ \Illuminate\Support\Str::plural('student', $students->count()) }} will move up</h2>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        @if ($waiting)
+                            <span class="badge rounded-pill text-bg-light border">{{ $waiting }} still in classes · not yet</span>
+                        @endif
+                        @if ($flagged)
+                            <span class="badge rounded-pill text-bg-warning">{{ $flagged }} to check first · unticked</span>
+                        @endif
                     </div>
                 </div>
                 <div class="table-responsive" data-fit-viewport>
                     <table class="table table-sies align-middle mb-0">
-                        <thead><tr><th scope="col" style="width: 3rem"><span class="visually-hidden">Move up</span></th><th scope="col">Student</th><th scope="col">Program</th><th scope="col">Year level</th></tr></thead>
+                        <thead><tr><th scope="col" class="select-col"><input type="checkbox" class="form-check-input" data-check-all="students[]" aria-label="Select every student who can move up"></th><th scope="col">Student</th><th scope="col">Program</th><th scope="col">Year level</th></tr></thead>
                         <tbody>
                             @foreach ($groups as $group => $rows)
-                                <tr class="request-student"><td colspan="4" class="small fw-semibold">{{ $group }} <span class="text-secondary fw-normal">· {{ $rows->count() }}</span></td></tr>
+                                <tr class="request-student"><td class="select-col"></td><td colspan="3" class="small fw-semibold">{{ $group }} <span class="text-secondary fw-normal">· {{ $rows->count() }}</span></td></tr>
                                 @foreach ($rows as $student)
-                                    @php $final = $student->year_level >= $lastYear; @endphp
-                                    <tr @class(['text-secondary' => $final])>
-                                        <td>
-                                            @unless ($final)
+                                    @php
+                                        $final = $student->year_level >= $lastYear;
+                                        $until = $final ? null : ($busy[$student->id] ?? null);
+                                        $check = $final || $until ? null : ($checks[$student->id] ?? null);
+                                    @endphp
+                                    <tr @class(['text-secondary' => $final || $until])>
+                                        <td class="select-col">
+                                            @unless ($final || $until)
                                                 <input class="form-check-input" type="checkbox" name="students[]" value="{{ $student->id }}" id="promote{{ $student->id }}"
-                                                    @checked(! old() || in_array((string) $student->id, (array) old('students', []), true))
+                                                    @checked(old() ? in_array((string) $student->id, (array) old('students', []), true) : ! $check)
                                                     aria-label="Move {{ $student->full_name }} up">
                                             @endunless
                                         </td>
-                                        <td><label for="promote{{ $student->id }}" class="mb-0"><span class="fw-semibold">{{ $student->full_name }}</span> <span class="small text-secondary">{{ $student->student_number }}</span></label></td>
+                                        <td><label for="promote{{ $student->id }}" class="mb-0"><span class="fw-semibold">{{ $student->full_name }}</span> <span class="small text-secondary">{{ $student->student_number }}</span></label>
+                                            @if ($check)
+                                                <div class="small text-warning-emphasis"><span class="badge rounded-pill text-bg-warning me-1">Check first</span>{{ implode(' · ', $check) }}</div>
+                                            @endif
+                                        </td>
                                         <td>{{ $student->program?->code }}</td>
                                         <td>
                                             @if ($final)
                                                 Year {{ $student->year_level }} <span class="small">· last year, not moved</span>
+                                            @elseif ($until)
+                                                Year {{ $student->year_level }} <span class="small">· in classes until {{ $until->format('M j, Y') }}</span>
                                             @else
                                                 Year {{ $student->year_level }} → <strong>Year {{ $student->year_level + 1 }}</strong>
                                             @endif

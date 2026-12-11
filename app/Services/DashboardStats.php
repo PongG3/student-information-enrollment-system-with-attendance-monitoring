@@ -24,6 +24,7 @@ class DashboardStats
             'students' => Student::count(),
             'enrolled' => $term ? Enrollment::where('status', Enrollment::STATUS_ENROLLED)->whereHas('classOffering', $inTerm)->distinct()->count('student_id') : 0,
             'pending' => $term ? Enrollment::where('status', Enrollment::STATUS_PENDING)->whereHas('classOffering', $inTerm)->count() : 0,
+            'pending_students' => $term ? Enrollment::where('status', Enrollment::STATUS_PENDING)->whereHas('classOffering', $inTerm)->distinct()->count('student_id') : 0,
             'teachers' => User::where('role', 'teacher')->where('is_active', true)->count(),
             'classes' => $term ? ClassOffering::where('term_id', $term->id)->where('status', '!=', ClassOffering::STATUS_CANCELLED)->count() : 0,
             'subjects' => $term ? ClassOffering::where('term_id', $term->id)->where('status', '!=', ClassOffering::STATUS_CANCELLED)->distinct()->count('subject_id') : 0,

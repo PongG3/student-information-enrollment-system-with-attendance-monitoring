@@ -25,7 +25,10 @@ class ClassRosterController extends Controller
 
         $students = Enrollment::with('student.program')
             ->where('class_offering_id', $classOffering->id)->where('status', Enrollment::STATUS_ENROLLED)
-            ->get()->pluck('student')->filter()
+            ->get()
+            // The year level kept with the enrollment: a past class's list does not change after a promotion.
+            ->map(fn (Enrollment $e) => $e->student?->setAttribute('year_level', $e->year_level ?? $e->student->year_level))
+            ->filter()
             ->sortBy(fn ($s) => mb_strtolower($s->last_name . ' ' . $s->first_name))->values();
 
         $meetings = $classOffering->meetings->sortBy(['day_of_week', 'start_time'])->values();

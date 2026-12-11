@@ -5,8 +5,8 @@
         $enrolling = $term && $term->enrollment_open;
         $actions = array_values(array_filter([
             $enrolling ? ['Available courses', route('student.courses'), 'book', true] : null,
-            ['My schedule', route('student.schedule'), 'calendar', ! $enrolling],
-            ['My attendance', route('student.attendance'), 'check', false],
+            ['Schedule', route('student.schedule'), 'calendar', ! $enrolling],
+            ['Attendance', route('student.attendance'), 'check', false],
         ]));
     @endphp
     <div class="welcome-banner mb-3">
@@ -40,13 +40,13 @@
     @endphp
     <div class="row g-3 mb-4">
         @foreach ([
-            ['My classes', $classes->count(), $term ? $term->name : 'No current term', route('student.schedule')],
-            ['Units', Portal::number(Portal::units($classes)), 'This term', route('student.enrollments')],
-            ['Attendance', Portal::percent($attendance['percentage']), $attendanceNote, route('student.attendance')],
-            ['Requests in progress', $openRequests, 'Pending or approved', route('student.enrollments')],
-        ] as [$label, $value, $note, $url])
+            ['Classes', $classes->count(), $term ? $term->name : 'No current term', route('student.schedule'), 'navy'],
+            ['Units', Portal::number(Portal::units($classes)), 'This term', route('student.enrollments'), 'blue'],
+            ['Attendance', Portal::percent($attendance['percentage']), $attendanceNote, route('student.attendance'), 'teal'],
+            ['Requests in progress', $openRequests, 'Pending or approved', route('student.enrollments'), 'amber'],
+        ] as [$label, $value, $note, $url, $tone])
             <div class="col-6 col-xl-3">
-                <a href="{{ $url }}" class="stat-card text-decoration-none d-block">
+                <a href="{{ $url }}" class="stat-card stat-tone stat-tone-{{ $tone }} text-decoration-none d-block">
                     <div class="stat-label">{{ $label }}</div>
                     <div class="stat-value">{{ $value }}</div>
                     <div class="stat-note">{{ $note }}</div>

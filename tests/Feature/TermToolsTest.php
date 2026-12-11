@@ -167,7 +167,9 @@ class TermToolsTest extends TestCase
         $cal = Student::create(['student_number' => '2026-0003', 'first_name' => 'Cal', 'last_name' => 'Uy', 'gender' => 'Male', 'birth_date' => '2005-01-01', 'program_id' => $this->program->id, 'year_level' => 2, 'status' => 'active']);
 
         $this->actingAs($this->registrar)->get(route('students.promote'))
-            ->assertOk()->assertSee('Year 1 → ', false)->assertSee('last year, not moved')->assertSee('2 of 3 active');
+            ->assertOk()->assertSee('Year 1 → ', false)->assertSee('last year, not moved')
+            // Neither has a class this year, so both are flagged and start unticked.
+            ->assertSee('0 of 3 active')->assertSee('2 to check first')->assertSee('No class this academic year');
 
         // Confirmation is required.
         $this->actingAs($this->registrar)->post(route('students.promote.store'), ['students' => [$this->ana->id], 'last_year' => 4])
@@ -183,6 +185,98 @@ class TermToolsTest extends TestCase
 
         $this->actingAs($this->registrar)->get(route('students.promote'))->assertSee('Last done on');
         $this->actingAs($this->teacher)->get(route('students.promote'))->assertForbidden();
+    }
+
+    public function test_students_who_may_not_be_ready_are_flagged_with_the_reason_and_start_unticked(): void
+    {
+        $make = fn (string $number, string $first) => Student::create(['student_number' => $number, 'first_name' => $first, 'last_name' => 'Test', 'gender' => 'Male',
+            'birth_date' => '2006-01-01', 'program_id' => $this->program->id, 'year_level' => 1, 'status' => 'active']);
+        $cal = $make('2026-0003', 'Cal');
+        $dan = $make('2026-0004', 'Dan');
+        $eve = $make('2026-0005', 'Eve');
+
+        $subject = Subject::create(['code' => 'CS101', 'title' => 'Intro', 'units' => 3]);
+        $approved = $this->makeClass($this->first, $subject, $this->teacher, 'A1');
+        \App\Models\GradeSheet::create(['class_offering_id' => $approved->id, 'status' => 'approved']);
+        $other = Subject::create(['code' => 'CS102', 'title' => 'Programming', 'units' => 3]);
+        $draft = $this->makeClass($this->first, $other, $this->teacher, 'A2', 2);
+
+        $grade = function (Student $student, ClassOffering $class, array $grade) {
+            $enrollment = Enrollment::create(['student_id' => $student->id, 'class_offering_id' => $class->id, 'status' => 'enrolled', 'requested_at' => '2026-08-01', 'enrolled_at' => '2026-08-01']);
+            if ($grade) {
+                \App\Models\Grade::create(['enrollment_id' => $enrollment->id] + $grade);
+            }
+        };
+        $grade($this->ana, $approved, ['midterm' => 1.5, 'final' => 1.5, 'rating' => 1.5]);   // passed: ready
+        $grade($cal, $approved, ['special' => 'INC']);
+        $grade($dan, $approved, ['midterm' => 5, 'final' => 5, 'rating' => 5.0]);
+        $grade($eve, $approved, ['midterm' => 2, 'final' => 2, 'rating' => 2.0]);
+        $grade($eve, $draft, []);                                                              // grade sheet not approved yet
+
+        $page = $this->actingAs($this->registrar)->get(route('students.promote'))->assertOk()
+            ->assertSee('1 of 4 active')->assertSee('3 to check first')
+            ->assertSee('INC in CS101')->assertSee('Failed CS101')->assertSee('1 class without an approved grade');
+
+        $checks = $page->viewData('checks');
+        $this->assertArrayNotHasKey($this->ana->id, $checks);
+        $this->assertSame(['1 class without an approved grade'], $checks[$eve->id]);
+
+        // Ana starts ticked; the flagged students start unticked but can still be ticked and moved.
+        $html = $page->getContent();
+        $this->assertMatchesRegularExpression('/value="' . $this->ana->id . '" id="promote' . $this->ana->id . '"\s+checked/', $html);
+        $this->assertDoesNotMatchRegularExpression('/value="' . $cal->id . '" id="promote' . $cal->id . '"\s+checked/', $html);
+        $this->actingAs($this->registrar)->post(route('students.promote.store'), ['students' => [$cal->id], 'last_year' => 4, 'confirm' => 1])
+            ->assertSessionHas('success', '1 student moved up one year level.');
+        $this->assertSame(2, $cal->fresh()->year_level);
+    }
+
+    public function test_a_student_still_in_classes_this_term_is_not_moved_up_yet(): void
+    {
+        $subject = Subject::create(['code' => 'CS101', 'title' => 'Intro', 'units' => 3]);
+        $class = $this->makeClass($this->second, $subject, $this->teacher, 'B1');   // 2nd semester, going on now
+        Enrollment::create(['student_id' => $this->ana->id, 'class_offering_id' => $class->id, 'status' => 'enrolled', 'requested_at' => '2027-01-04', 'enrolled_at' => '2027-01-04']);
+
+        $page = $this->actingAs($this->registrar)->get(route('students.promote'))->assertOk()
+            ->assertSee('in classes until May 21, 2027')->assertSee('1 still in classes · not yet');
+        $this->assertStringNotContainsString('id="promote' . $this->ana->id . '"', $page->getContent());
+
+        // Sent anyway: refused.
+        $this->actingAs($this->registrar)->post(route('students.promote.store'), ['students' => [$this->ana->id], 'last_year' => 4, 'confirm' => 1])
+            ->assertSessionHas('warning', '0 students moved up one year level. 1 still in classes was not moved.');
+        $this->assertSame(1, $this->ana->fresh()->year_level);
+
+        // Once the term is closed, she can be moved up.
+        $this->second->forceFill(['closed_at' => now()])->save();
+        $this->actingAs($this->registrar)->post(route('students.promote.store'), ['students' => [$this->ana->id], 'last_year' => 4, 'confirm' => 1])
+            ->assertSessionHas('success', '1 student moved up one year level.');
+        $this->assertSame(2, $this->ana->fresh()->year_level);
+    }
+
+    public function test_past_documents_keep_the_year_level_of_that_term_after_a_promotion(): void
+    {
+        $this->ana->forceFill(['section' => 'A'])->save();
+        $subject = Subject::create(['code' => 'CS101', 'title' => 'Intro', 'units' => 3]);
+        $class = $this->makeClass($this->first, $subject, $this->teacher, 'A1');
+        $enrollment = Enrollment::create(['student_id' => $this->ana->id, 'class_offering_id' => $class->id, 'status' => 'enrolled', 'requested_at' => '2026-08-03', 'enrolled_at' => '2026-08-03']);
+        $this->assertSame([1, 'A'], [$enrollment->fresh()->year_level, $enrollment->fresh()->section]);
+
+        $this->actingAs($this->registrar)->post(route('students.promote.store'), ['students' => [$this->ana->id], 'last_year' => 4, 'confirm' => 1]);
+        $this->ana->refresh();
+        $this->assertSame(2, $this->ana->year_level);
+
+        // The 1st semester's form and class list still say year 1; the enrollment kept it.
+        $this->assertSame(1, $enrollment->fresh()->year_level);
+        $this->assertSame(['year' => 1, 'section' => 'A', 'block' => 'BSCS 1-A'], $this->ana->standingIn($this->first));
+        $this->actingAs($this->registrar)->get(route('students.registration-form', ['student' => $this->ana, 'term' => $this->first->id, 'print' => 1]))
+            ->assertOk()->assertSee('Year 1 · BSCS 1-A')->assertDontSee('Year 2 ·');
+        $this->actingAs($this->registrar)->get(route('classes.roster', ['class_offering' => $class, 'print' => 1]))
+            ->assertOk()->assertSee('BSCS 1')->assertDontSee('BSCS 2');
+
+        // A request made before the promotion and enrolled after it counts in the new year level.
+        $next = Subject::create(['code' => 'CS102', 'title' => 'Programming', 'units' => 3]);
+        $request = Enrollment::create(['student_id' => $this->ana->id, 'class_offering_id' => $this->makeClass($this->second, $next, $this->teacher, 'B2', 3)->id, 'status' => 'pending', 'requested_at' => '2027-01-04']);
+        $request->update(['status' => 'enrolled', 'enrolled_at' => now()]);
+        $this->assertSame(2, $request->fresh()->year_level);
     }
 
     // ---------- Class list PDF ----------

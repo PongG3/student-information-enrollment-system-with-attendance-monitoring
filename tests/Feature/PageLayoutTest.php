@@ -104,6 +104,6 @@ class PageLayoutTest extends TestCase
     public function test_reports_are_cards_that_open(): void
     {
         $this->actingAs($this->registrar)->get(route('reports.index'))->assertOk()
-            ->assertSee('class="report-card"', false)->assertSee('Open report');
+            ->assertSee('class="report-card"', false)->assertDontSee('Open report');
     }
 }

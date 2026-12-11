@@ -37,7 +37,7 @@ class PageDialogTest extends TestCase
             ->assertSee('href="'.route('students.create').'" data-dialog data-dialog-size="xl"', false);
 
         $this->get(route('enrollments.index'))->assertOk()
-            ->assertSee('href="'.route('enrollments.create').'" data-dialog data-dialog-size="lg"', false);
+            ->assertSee('href="'.route('enrollments.create').'" data-dialog data-dialog-size="mid"', false);
     }
 
     public function test_an_embedded_page_has_no_sidebar_and_names_its_dialog(): void

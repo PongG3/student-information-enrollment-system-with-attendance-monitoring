@@ -97,7 +97,7 @@
                   data-confirm-deactivate="They will be signed out at once and will not be able to sign in until activated again."
                   data-confirm-activate="They will be able to sign in again.">
                 @csrf
-                <span class="small text-secondary" data-select-count data-idle="Tick accounts to deactivate or activate several at once.">Tick accounts to deactivate or activate several at once.</span>
+                <span class="small text-secondary" data-select-count data-idle="0 selected">0 selected</span>
                 <span class="d-flex gap-2 ms-auto">
                     <button type="submit" name="bulk_action" value="activate" class="btn btn-outline-success btn-sm-sies" data-select-button="Activate" disabled>Activate selected</button>
                     <button type="submit" name="bulk_action" value="deactivate" class="btn btn-outline-danger btn-sm-sies" data-select-button="Deactivate" disabled>Deactivate selected</button>

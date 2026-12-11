@@ -134,6 +134,8 @@ Route::middleware(['auth', 'role:admin,registrar'])->group(function () {
     Route::get('enrollments/create', [EnrollmentController::class, 'create'])->name('enrollments.create');
     Route::post('enrollments', [EnrollmentController::class, 'store'])->name('enrollments.store');
     Route::post('enrollments/bulk', [EnrollmentController::class, 'bulk'])->middleware('throttle:30,1')->name('enrollments.bulk');
+    Route::post('classes/{class_offering}/enroll-section', [EnrollmentController::class, 'enrollSection'])
+        ->middleware('throttle:30,1')->whereNumber('class_offering')->name('enrollments.section');
     foreach (['approve', 'reject', 'enroll', 'cancel', 'reopen'] as $action) {
         Route::post("enrollments/{enrollment}/{$action}", [EnrollmentController::class, $action])
             ->name("enrollments.{$action}")->whereNumber('enrollment');

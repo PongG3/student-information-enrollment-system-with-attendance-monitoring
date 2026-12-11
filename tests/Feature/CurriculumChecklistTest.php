@@ -123,7 +123,7 @@ class CurriculumChecklistTest extends TestCase
             ->assertSee('of 21 units earned · 28%')->assertSee('PROG1')->assertSee('Passed · 1.75')->assertSee('Needs MATH1')->assertSee('Can take now');
         $this->actingAs($this->registrar)->get(route('students.checklist.pdf', $this->student))->assertOk()->assertHeader('content-type', 'application/pdf');
 
-        $this->actingAs($this->studentUser)->get(route('student.checklist'))->assertOk()->assertSee('My Checklist')->assertSee('Credited');
+        $this->actingAs($this->studentUser)->get(route('student.checklist'))->assertOk()->assertSee('Checklist')->assertSee('Credited');
         $this->actingAs($this->studentUser)->get(route('student.checklist.pdf'))->assertOk()->assertHeader('content-type', 'application/pdf');
 
         // Students cannot open someone else's; teachers have no access.

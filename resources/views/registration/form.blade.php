@@ -6,7 +6,9 @@
     $u = fn ($v) => number_format((float) $v, 2);
     $n = fn ($v) => \App\Support\Num::number($v);
     $fullName = trim($student->last_name . ', ' . $student->first_name . ($student->middle_name ? ' ' . $student->middle_name : '') . ($student->suffix ? ' ' . $student->suffix : ''));
-    $section = $student->section ? ($student->program?->code ?? '') . ' ' . $student->year_level . '-' . $student->section : '—';
+    // The year level and block of this term (kept with its enrollments), not today's.
+    $standing = $student->standingIn($term);
+    $section = $standing['block'] ?? '—';
 @endphp
 <html lang="en">
 <head>
@@ -42,7 +44,7 @@
             <tr>
                 <td><div class="label">Program</div><div class="value">{{ $student->program?->code }}</div></td>
                 <td style="width: 34%"><div class="label">&nbsp;</div><div class="value" style="font-weight: normal">{{ $student->program?->name }}</div></td>
-                <td><div class="label">Year · Block</div><div class="value">Year {{ $student->year_level }} · {{ $section }}</div></td>
+                <td><div class="label">Year · Block</div><div class="value">Year {{ $standing['year'] }} · {{ $section }}</div></td>
                 <td><div class="label">Type</div><div class="value">{{ ucfirst((string) $student->student_type) ?: '—' }}</div></td>
             </tr>
             <tr>

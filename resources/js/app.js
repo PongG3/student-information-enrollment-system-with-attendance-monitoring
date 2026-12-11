@@ -48,6 +48,56 @@ document.addEventListener('hidden.bs.modal', (event) => {
     event.target.querySelectorAll('[data-password-toggle]').forEach((button) => setPasswordVisible(button, false));
 });
 
+// A window opened over another window (e.g. a confirmation over Edit): Bootstrap puts both, and both dark
+// backdrops, at the same level, so the first window stayed bright. Each new one goes a level higher, and
+// closing it keeps the page locked while a window is still open.
+document.addEventListener('show.bs.modal', (event) => {
+    const below = [...document.querySelectorAll('.modal.show')].filter((m) => m !== event.target).length;
+    if (!below) return;
+    const z = 1055 + below * 20;
+    event.target.style.zIndex = z;
+    setTimeout(() => {
+        const backdrops = document.querySelectorAll('.modal-backdrop');
+        if (backdrops.length) backdrops[backdrops.length - 1].style.zIndex = z - 5;
+    });
+});
+document.addEventListener('hidden.bs.modal', (event) => {
+    event.target.style.zIndex = '';
+    if (document.querySelector('.modal.show')) document.body.classList.add('modal-open');
+});
+
+// Tick lists: a click anywhere on a row ticks or unticks its box (td.select-col), not only on the box itself.
+// Links, buttons and other controls in the row keep doing their own thing, and selecting text does not tick.
+document.addEventListener('click', (event) => {
+    const row = event.target.closest?.('tbody tr');
+    const box = row?.querySelector(':scope > td.select-col input[type="checkbox"]:not(:disabled)');
+    if (!box || event.target === box) return;
+    if (event.target.closest('a, button, input, select, textarea, label, [data-bs-toggle], [contenteditable]')) return;
+    if (String(window.getSelection?.() ?? '').length > 0) return;
+    box.checked = !box.checked;
+    box.dispatchEvent(new Event('change', { bubbles: true }));   // the counts, buttons and "select all" follow
+});
+
+// A "select all" box in a table header ([data-check-all="<name>"]), as in User Management: ticks or unticks every
+// box of that name in the same table, and shows ticked / partly ticked as the rows change.
+const syncCheckAll = (all) => {
+    const boxes = [...all.closest('table').querySelectorAll(`tbody input[type="checkbox"][name="${all.dataset.checkAll}"]:not(:disabled)`)];
+    const ticked = boxes.filter((box) => box.checked).length;
+    all.checked = boxes.length > 0 && ticked === boxes.length;
+    all.indeterminate = ticked > 0 && ticked < boxes.length;
+};
+document.addEventListener('change', (event) => {
+    const all = event.target.closest?.('[data-check-all]');
+    if (all) {
+        all.closest('table').querySelectorAll(`tbody input[type="checkbox"][name="${all.dataset.checkAll}"]:not(:disabled)`)
+            .forEach((box) => { box.checked = all.checked; });
+        return;
+    }
+    const table = event.target.closest?.('table');
+    table?.querySelectorAll('[data-check-all]').forEach((box) => { if (box.dataset.checkAll === event.target.name) syncCheckAll(box); });
+});
+document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('[data-check-all]').forEach(syncCheckAll));
+
 // Ask before an action done on the page itself (no form to send), in the system's own confirmation window
 // (#confirmModal, the one Restore and Verify use) instead of the browser's plain pop-up.
 // Resolves true for the confirm button, false for Cancel, Esc or a click outside.

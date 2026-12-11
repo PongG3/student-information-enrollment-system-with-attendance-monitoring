@@ -50,7 +50,7 @@ class SubjectYearLevelTest extends TestCase
         // The list shows each program with its year.
         $this->actingAs($this->registrar)->get(route('subjects.index'))->assertOk()
             ->assertSee('Programs &amp; year', false)->assertSee('All programs · Year 1')->assertSee('All programs · Any year')
-            ->assertSee('<span class="program-chip-year">Y2</span>', false);
+            ->assertSee('<span class="program-chip-year">2</span>', false);
 
         // A year that does not exist is refused.
         $this->save(['code' => 'BAD1', 'title' => 'Bad', 'category' => 'minor', 'year_level' => 9])->assertSessionHasErrors('year_level');

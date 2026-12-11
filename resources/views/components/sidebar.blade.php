@@ -32,7 +32,7 @@
                 @php
                     $key = \Illuminate\Support\Str::slug($name ?: 'menu');
                     $holdsPage = $items->contains('isActive', true);
-                    $collapsible = $name !== '' && $items->count() > 1;
+                    $collapsible = $name !== '';   // one-item categories open and close too, like the rest
                     $waiting = $items->sum('count');
                 @endphp
                 @if ($collapsible)

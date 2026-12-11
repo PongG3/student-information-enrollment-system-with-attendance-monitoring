@@ -247,12 +247,12 @@ class StageGTest extends TestCase
             ->assertDontSee('data-chart', false);
     }
 
-    public function test_the_registrar_sees_enrollment_activity_not_the_audit_log(): void
+    public function test_the_registrar_sees_waiting_requests_not_the_audit_log(): void
     {
         $this->enroll($this->makeStudent('2026-0003'), $this->class, 'pending');
 
         $this->actingAs($this->registrar)->get('/registrar/dashboard')
-            ->assertOk()->assertSee('Recent enrollment activity')->assertSee('Tester, Student3')
+            ->assertOk()->assertSee('Needs attention')->assertSee('Enrollment awaiting review.')
             ->assertDontSee('Recent activity');
     }
 
@@ -263,7 +263,7 @@ class StageGTest extends TestCase
         $this->actingAs($this->teacher)->get('/teacher/dashboard')
             ->assertOk()
             ->assertSee("Today's classes")->assertSee('CL-1001')->assertSee('Take attendance')
-            ->assertSee('Frequent absences in my classes')
+            ->assertSee('Needs attention')
             ->assertDontSee('CL-2001')->assertDontSee('Registered students');
     }
 

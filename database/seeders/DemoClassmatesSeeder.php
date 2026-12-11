@@ -33,11 +33,29 @@ class DemoClassmatesSeeder extends Seeder
         'Zach', 'Angelo', 'Bianca', 'Christian', 'Danica', 'Elijah', 'Faith', 'Gian', 'Hannah', 'Isaac', 'Jasmine', 'Kenneth',
         'Louise', 'Miguel', 'Nadine', 'Paolo', 'Queenie', 'Renzo', 'Samantha', 'Timothy', 'Valerie', 'Warren', 'Yvonne', 'Zion', 'Aaron', 'Clarisse'];
 
-    private const LAST = ['Santos', 'Reyes', 'Cruz', 'Bautista', 'Ocampo', 'Garcia', 'Mendoza', 'Torres', 'Tomas', 'Andrada', 'Castillo',
+    /** First names used once the list above has been used up, so no two students share a full name. */
+    public const FIRST_MORE = ['Alyssa', 'Adrian', 'Camille', 'Benjamin', 'Denise', 'Cedric', 'Erika', 'Dominic', 'Frances', 'Emmanuel',
+        'Gwen', 'Francis', 'Irish', 'Gerald', 'Joanna', 'Harvey', 'Katrina', 'Ian', 'Lorraine', 'Jerome', 'Mae', 'Joshua', 'Nina', 'Lance',
+        'Pauline', 'Mark', 'Rica', 'Nathan', 'Shaira', 'Oscar', 'Trisha', 'Patrick', 'Vanessa', 'Ralph', 'Kimberly', 'Sean', 'Angelica',
+        'Thomas', 'Bernadette', 'Victor', 'Carmela', 'Wilson', 'Diana', 'Jericho', 'Elaine', 'Allen', 'Florence', 'Bryan', 'Grace', 'Carl'];
+
+    public const FEMALE = ['Andrea', 'Bea', 'Dianne', 'Francine', 'Hazel', 'Janelle', 'Lianne', 'Nicole', 'Patricia', 'Sofia', 'Ursula',
+        'Wendy', 'Ysabel', 'Bianca', 'Danica', 'Faith', 'Hannah', 'Jasmine', 'Louise', 'Nadine', 'Queenie', 'Samantha', 'Valerie', 'Yvonne', 'Clarisse',
+        'Alyssa', 'Camille', 'Denise', 'Erika', 'Frances', 'Gwen', 'Irish', 'Joanna', 'Katrina', 'Lorraine', 'Mae', 'Nina', 'Pauline', 'Rica',
+        'Shaira', 'Trisha', 'Vanessa', 'Kimberly', 'Angelica', 'Bernadette', 'Carmela', 'Diana', 'Elaine', 'Florence', 'Grace'];
+
+    public const LAST = ['Santos', 'Reyes', 'Cruz', 'Bautista', 'Ocampo', 'Garcia', 'Mendoza', 'Torres', 'Tomas', 'Andrada', 'Castillo',
         'Flores', 'Villanueva', 'Ramos', 'Aquino', 'Navarro', 'Salazar', 'Mercado', 'Dela Cruz', 'Pascual', 'Soriano', 'Domingo',
         'Valdez', 'Gonzales', 'Lopez', 'Manalo', 'Aguilar', 'De Guzman', 'Rivera', 'Javier', 'Panganiban', 'Alcantara', 'Marquez',
         'Robles', 'Santiago', 'Fernandez', 'Galang', 'Ilagan', 'Jimenez', 'Lacson', 'Macaraeg', 'Nepomuceno', 'Ortega', 'Perez',
         'Quiambao', 'Rosales', 'Sison', 'Tolentino', 'Umali', 'Vergara'];
+
+    /** Surnames used once the list above has been used up, so students after the 50th have surnames of their own. */
+    public const LAST_MORE = ['Abad', 'Agustin', 'Alvarez', 'Antonio', 'Arellano', 'Bernardo', 'Buenaventura', 'Cabrera', 'Calderon', 'Carpio',
+        'Cordero', 'Corpuz', 'Dantes', 'David', 'Del Rosario', 'Diaz', 'Dizon', 'Enriquez', 'Espiritu', 'Estrada', 'Evangelista', 'Francisco',
+        'Gatchalian', 'Guevarra', 'Hernandez', 'Ignacio', 'Lim', 'Lorenzo', 'Luna', 'Magbanua', 'Malonzo', 'Medina', 'Miranda', 'Morales',
+        'Natividad', 'Padilla', 'Pineda', 'Quintos', 'Rodriguez', 'Roxas', 'Samonte', 'Sarmiento', 'Tan', 'Trinidad', 'Velasco', 'Yap',
+        'Zamora', 'Bonifacio', 'Cayabyab', 'Lualhati'];
 
     /** Each town with high schools in that same town, so a student's previous school is near where they live. */
     public const SCHOOLS = [
@@ -134,10 +152,9 @@ class DemoClassmatesSeeder extends Seeder
     {
         $n = (int) substr((string) Student::withTrashed()->max('student_number'), -4) + 1;
         $number = $term->start_date->format('Y') . '-' . str_pad((string) $n, 4, '0', STR_PAD_LEFT);
-        $first = self::FIRST[$n % count(self::FIRST)];
-        $last = self::LAST[($n * 7) % count(self::LAST)];
-        $female = in_array($first, ['Andrea', 'Bea', 'Dianne', 'Francine', 'Hazel', 'Janelle', 'Lianne', 'Nicole', 'Patricia', 'Sofia', 'Ursula',
-            'Wendy', 'Ysabel', 'Bianca', 'Danica', 'Faith', 'Hannah', 'Jasmine', 'Louise', 'Nadine', 'Queenie', 'Samantha', 'Valerie', 'Yvonne', 'Clarisse'], true);
+        $first = self::firstName($n);
+        $last = self::lastName($first, $n);
+        $female = in_array($first, self::FEMALE, true);
 
         $town = array_keys(self::SCHOOLS)[$n % count(self::SCHOOLS)];
 
@@ -159,6 +176,10 @@ class DemoClassmatesSeeder extends Seeder
             'previous_school' => self::SCHOOLS[$town][intdiv($n, count(self::SCHOOLS)) % count(self::SCHOOLS[$town])],
         ]);
 
+        // Registered before classes began (not on the day the demo data was made), so "this week" stays realistic.
+        $registered = $term->start_date->copy()->subDays(14 - $n % 10)->setTime(9, 0);
+        Student::whereKey($student->id)->update(['created_at' => $registered, 'updated_at' => $registered]);
+
         $student->guardians()->create([
             'full_name' => (['Maria', 'Jose', 'Elena', 'Ramon', 'Liza', 'Carlos', 'Teresa'][$n % 7]) . ' ' . $last,
             'relationship' => $n % 2 ? 'Mother' : 'Father',
@@ -174,6 +195,61 @@ class DemoClassmatesSeeder extends Seeder
         }
 
         return $student;
+    }
+
+    /**
+     * A first name no student has yet (the lists repeat every 50 students, so without this student 52 would
+     * be a copy of student 2).
+     */
+    public static function firstName(int $n): string
+    {
+        // The usual pick while no student has it; after that, the first name of the second list nobody has yet.
+        $used = Student::withTrashed()->pluck('first_name')->flip();
+        $usual = self::FIRST[$n % count(self::FIRST)];
+        if (! isset($used[$usual])) {
+            return $usual;
+        }
+        $more = self::FIRST_MORE[$n % count(self::FIRST_MORE)];
+        foreach (array_merge([$more], self::FIRST_MORE) as $name) {
+            if (! isset($used[$name])) {
+                return $name;
+            }
+        }
+
+        return $usual;   // every name taken: uniqueLast still keeps the full name unique
+    }
+
+    /** The usual surname while nobody has it, then one from the second list nobody has, else one unique with the first name. */
+    public static function lastName(string $first, int $n): string
+    {
+        $used = Student::withTrashed()->pluck('last_name')->flip();
+        $usual = self::LAST[($n * 7) % count(self::LAST)];
+        if (! isset($used[$usual])) {
+            return $usual;
+        }
+        $start = ($n * 7) % count(self::LAST_MORE);
+        for ($i = 0; $i < count(self::LAST_MORE); $i++) {
+            $name = self::LAST_MORE[($start + $i) % count(self::LAST_MORE)];
+            if (! isset($used[$name])) {
+                return $name;
+            }
+        }
+
+        return self::uniqueLast($first, ($n * 7) % count(self::LAST));
+    }
+
+    /** A last name no other student with this first name has, starting from the usual pick and trying the next ones. */
+    public static function uniqueLast(string $first, int $start): string
+    {
+        $taken = Student::withTrashed()->where('first_name', $first)->pluck('last_name')->flip();
+        for ($i = 0; $i < count(self::LAST); $i++) {
+            $last = self::LAST[($start + $i * 3) % count(self::LAST)];
+            if (! isset($taken[$last])) {
+                return $last;
+            }
+        }
+
+        return self::LAST[$start];
     }
 
     private function enroll(Student $student, ClassOffering $class, ?User $staff, Term $term): void

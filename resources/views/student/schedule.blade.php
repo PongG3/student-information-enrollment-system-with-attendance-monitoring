@@ -1,4 +1,4 @@
-<x-app-layout title="My Schedule" subtitle="Your weekly timetable for classes you are officially enrolled in.">
+<x-app-layout title="Schedule" subtitle="Your weekly timetable for classes you are officially enrolled in.">
     <div class="card-sies p-3 mb-4">
         <form method="GET" class="filter-bar">
             <select name="term" class="form-select" onchange="this.form.submit()" aria-label="Term">

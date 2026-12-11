@@ -254,7 +254,7 @@ class StageLTest extends TestCase
 
     // ---------- Needs attention ----------
 
-    public function test_a_quiet_dashboard_has_no_attention_panel(): void
+    public function test_a_quiet_dashboard_says_nothing_needs_attention(): void
     {
         // No pending requests, every class sheet for today and the last two weeks is recorded,
         // and the data privacy policy is published (and agreed to).
@@ -264,7 +264,8 @@ class StageLTest extends TestCase
         $this->sheet($this->mine, []);
         $this->sheet($this->theirs, []);
 
-        $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk()->assertDontSee('Needs attention');
+        $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk()
+            ->assertSee('All caught up. Nothing needs attention right now.')->assertDontSee('class="attention-count', false);
     }
 
     public function test_the_attention_panel_lists_pending_enrollments_and_missing_sheets(): void
@@ -311,7 +312,7 @@ class StageLTest extends TestCase
 
         // The other teacher's missing sheet is not this teacher's concern.
         $this->actingAs($this->teacher)->get(route('teacher.dashboard'))->assertOk()
-            ->assertDontSee('Needs attention');
+            ->assertSee('All caught up')->assertDontSee('Class without an attendance sheet today.');
     }
 
     public function test_the_admin_is_told_when_no_term_is_current(): void
@@ -471,7 +472,7 @@ class StageLTest extends TestCase
             ->assertSee('Not yet')->assertDontSee('Take attendance');
     }
 
-    public function test_the_registrar_trends_are_charts_of_change_over_time(): void
+    public function test_the_registrar_dashboard_has_no_charts_they_are_in_reports(): void
     {
         // The charts only draw once there is something to show.
         $student = $this->makeStudent('2026-0116', 'Zed', 'Alva');
@@ -479,8 +480,7 @@ class StageLTest extends TestCase
 
         // The registrar's dashboard keeps its trends (the administrator's has none); the snapshot donuts are gone.
         $this->actingAs($this->registrar)->get(route('registrar.dashboard'))->assertOk()
-            ->assertSee('data-chart', false)->assertSee('Enrollment by month')->assertSee('Students to follow up')
-            ->assertDontSee('doughnut', false);
+            ->assertDontSee('data-chart', false)->assertDontSee('Enrollment by month')->assertSee('Needs attention');
     }
 
     // ---------- Shell: page header, notifications, account menu ----------

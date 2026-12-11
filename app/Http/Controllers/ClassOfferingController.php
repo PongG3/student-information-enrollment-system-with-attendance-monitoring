@@ -127,6 +127,9 @@ class ClassOfferingController extends Controller
             'roster' => $roster,
             'isStaff' => $isStaff,
             'seatsTaken' => $classOffering->seatsTaken(),
+            // Staff can enroll the class's whole section in one go: how many of its students are not in it yet.
+            'sectionToEnroll' => $isStaff && ! $classOffering->term->isClosed() && $classOffering->status !== ClassOffering::STATUS_CANCELLED
+                ? $classOffering->sectionStudentsToEnroll()->count() : 0,
         ]);
     }
 
@@ -197,6 +200,11 @@ class ClassOfferingController extends Controller
             ->filter(fn (ClassOffering $c) => $c->term && $today->between($c->term->start_date, $c->term->end_date))
             ->mapWithKeys(fn (ClassOffering $c) => [$c->id => $c->meetings->where('day_of_week', $today->dayOfWeekIso)->sortBy('start_time')->first()])
             ->filter();
+
+        // Today's classes first, earliest start first; the rest keep the class-code order.
+        $classes = $classes->sortBy(fn (ClassOffering $c) => isset($meetsToday[$c->id])
+            ? '0 ' . $meetsToday[$c->id]->start_time
+            : '1 ' . $c->class_code)->values();
 
         return view('classes.mine', [
             'classes' => $classes,

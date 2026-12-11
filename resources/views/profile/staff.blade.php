@@ -13,7 +13,7 @@
             ['Last sign-in', $lastSignIn ? $lastSignIn->created_at->format('M j, Y g:i A') . ' · ' . $lastSignIn->created_at->diffForHumans() : 'This is your first sign-in', true],
         ]],
         ['Work details', false, [
-            ['Department / specialization', $user->department ?: 'Not set', true],
+            ['Department', $user->department ?: 'Not set', true],
             ['Office', $user->office ?: 'Not set', false],
             ['Contact number', $user->contact_number ?: 'Not set', false],
         ]],
@@ -69,9 +69,6 @@
                         </dl>
                     </section>
                 @endforeach
-                @if ($user->role === 'teacher')
-                    <p class="small text-secondary mt-3 mb-0">Students see your name, photo and department. Your contact number is shown to staff only.</p>
-                @endif
             </div>
         </div>
 
@@ -80,7 +77,7 @@
                 <div class="card-sies mb-4">
                     <div class="card-header-sies">
                         <h2 class="h6 fw-bold mb-0">This term</h2>
-                        <a href="{{ route('teacher.classes') }}" class="small fw-semibold text-decoration-none">My classes →</a>
+                        <a href="{{ route('teacher.classes') }}" class="small fw-semibold text-decoration-none">Classes →</a>
                     </div>
                     <div class="row g-0 text-center border-bottom">
                         @foreach ([['Classes', $teaching['classes']->count()], ['Students', $teaching['students']], ['Hours a week', \App\Support\Num::number($teaching['hours'])]] as [$label, $value])
@@ -141,7 +138,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <label class="form-label" for="profileDepartment">Department / specialization</label>
+                    <label class="form-label" for="profileDepartment">Department</label>
                     <input type="text" name="department" id="profileDepartment" maxlength="120" class="form-control @error('department') is-invalid @enderror"
                            value="{{ old('department', $user->department) }}" placeholder="e.g. Computer Science">
                     @error('department')<div class="invalid-feedback">{{ $message }}</div>@enderror
@@ -204,7 +201,7 @@
                 <div class="modal-footer">
                     @if ($user->photo_path)
                         <form method="POST" action="{{ route('profile.photo.remove') }}" class="me-auto">@csrf @method('DELETE')
-                            <button class="btn btn-quiet-danger btn-sm-sies">Remove current photo</button>
+                            <button class="btn btn-outline-danger btn-sm-sies">Remove current photo</button>
                         </form>
                     @endif
                     <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">Cancel</button>

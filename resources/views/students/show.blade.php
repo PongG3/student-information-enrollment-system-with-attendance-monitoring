@@ -18,34 +18,46 @@
     :back="route('students.index')" back-label="Back to student records">
     @unless ($student->trashed())
         <x-slot:actions>
-            <a href="{{ route('students.checklist', $student) }}" class="btn btn-outline-secondary" title="Progress through the program's curriculum">
-                <x-icon name="layers" :size="16" /> Checklist
-            </a>
-            {{-- Documents: personal data, and the registration form of each term with officially enrolled classes. --}}
             @php
+                // Documents: personal data, and the registration form of each term with officially enrolled classes.
                 $formTerms = $enrollments->where('status', 'enrolled')->map(fn ($e) => $e->classOffering->term)->unique('id')->sortByDesc('start_date')->values();
                 $documentSections = [['title' => 'Personal data', 'pdf' => route('students.personal-data', $student)]];
                 foreach ($formTerms as $formTerm) {
                     $documentSections[] = ['title' => 'Registration form · ' . $formTerm->name . ' · ' . $formTerm->academicYear->name, 'pdf' => route('students.registration-form', [$student, 'term' => $formTerm->id])];
                 }
             @endphp
-            <x-export-menu :sections="$documentSections" />
+            {{-- The two everyday actions stay in view; the rest are in one "More" menu. --}}
             <a href="{{ route('students.edit', $student) }}" data-dialog data-dialog-size="xl" class="btn btn-outline-secondary">Edit</a>
             @if ($student->status === 'active')
                 <a href="{{ route('enrollments.create', ['student' => $student->id]) }}" data-dialog data-dialog-size="xl" class="btn btn-navy"><x-icon name="plus" :size="16" /> Add enrollment</a>
             @endif
-            @if ($openClasses->isNotEmpty())
-                {{-- Open classes are cancelled in the same step (one reason), instead of one by one first. --}}
-                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancelClassesModal" data-archive="1">Archive</button>
-            @else
-                <button type="button" class="btn btn-outline-danger"
-                    data-bs-toggle="modal" data-bs-target="#confirmModal"
-                    data-confirm-title="Archive student?"
-                    data-confirm-message="{{ $keptForGood ? $student->full_name . ' is hidden from lists. Their grades and enrollments are permanent school records, so the record is kept and can be restored at any time.' : $student->full_name . ' is hidden from lists. After ' . \App\Services\ArchivePurge::DAYS . ' days the record is deleted for good, with their documents and portal account. Restore it before then to keep it.' }}"
-                    data-confirm-action="{{ route('students.archive', $student) }}"
-                    data-confirm-method="DELETE" data-confirm-variant="danger"
-                    data-confirm-button="Archive">Archive</button>
-            @endif
+            <div class="dropdown">
+                <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">More</button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item d-flex align-items-center gap-2" href="{{ route('students.checklist', $student) }}"><x-icon name="layers" :size="16" /> Curriculum checklist</a></li>
+                    @foreach ($documentSections as $section)
+                        <li><hr class="dropdown-divider"></li>
+                        <li><h3 class="dropdown-header">{{ $section['title'] }}</h3></li>
+                        <li><a class="dropdown-item" data-download href="{{ $section['pdf'] }}">PDF</a></li>
+                        <li><a class="dropdown-item" target="_blank" href="{{ $section['pdf'] . (str_contains($section['pdf'], '?') ? '&' : '?') . 'print=1' }}">Print</a></li>
+                    @endforeach
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        @if ($openClasses->isNotEmpty())
+                            {{-- Open classes are cancelled in the same step (one reason), instead of one by one first. --}}
+                            <button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#cancelClassesModal" data-archive="1">Archive student</button>
+                        @else
+                            <button type="button" class="dropdown-item text-danger"
+                                data-bs-toggle="modal" data-bs-target="#confirmModal"
+                                data-confirm-title="Archive student?"
+                                data-confirm-message="{{ $keptForGood ? $student->full_name . ' is hidden from lists. Their grades and enrollments are permanent school records, so the record is kept and can be restored at any time.' : $student->full_name . ' is hidden from lists. After ' . \App\Services\ArchivePurge::DAYS . ' days the record is deleted for good, with their documents and portal account. Restore it before then to keep it.' }}"
+                                data-confirm-action="{{ route('students.archive', $student) }}"
+                                data-confirm-method="DELETE" data-confirm-variant="danger"
+                                data-confirm-button="Archive">Archive student</button>
+                        @endif
+                    </li>
+                </ul>
+            </div>
         </x-slot:actions>
     @endunless
 
@@ -100,7 +112,7 @@
                             <div class="small text-secondary mb-2">Sent {{ $student->pending_photo_at?->format('M j, Y g:i A') }}. Check it is a clear, formal ID photo.</div>
                             <div class="d-flex gap-2">
                                 <form method="POST" action="{{ route('students.photo.approve', $student) }}">@csrf<button class="btn btn-outline-success btn-sm-sies">Approve</button></form>
-                                <button type="button" class="btn btn-quiet-danger btn-sm-sies"
+                                <button type="button" class="btn btn-outline-danger btn-sm-sies"
                                     data-bs-toggle="modal" data-bs-target="#reasonModal"
                                     data-reason-title="Reject this photo?"
                                     data-reason-message="Tell {{ $student->first_name }} what to fix (for example: not a formal photo, face not clear). They get it by email and on their profile."
@@ -383,7 +395,7 @@
                                             <td class="small text-secondary">{{ $credit->created_at->format('M j, Y') }}{{ $credit->creditor ? ' · ' . $credit->creditor->name : '' }}</td>
                                             @unless ($student->trashed())
                                                 <td class="text-end">
-                                                    <button type="button" class="btn btn-quiet-danger btn-sm-sies" data-bs-toggle="modal" data-bs-target="#confirmModal"
+                                                    <button type="button" class="btn btn-outline-danger btn-sm-sies" data-bs-toggle="modal" data-bs-target="#confirmModal"
                                                         data-confirm-title="Remove the credit for {{ $credit->subject->code }}?"
                                                         data-confirm-message="{{ $student->first_name }} will need to take {{ $credit->subject->code }} here before any subject that requires it."
                                                         data-confirm-action="{{ route('students.credits.destroy', [$student, $credit]) }}"
@@ -427,7 +439,7 @@
             </div>
             @unless ($student->trashed())
             <div class="tab-pane fade" id="pane-account" role="tabpanel" aria-labelledby="tab-account" tabindex="0">
-                    <section class="card-sies p-4" aria-labelledby="account-heading">
+                    <section class="card-sies p-4" style="max-width: 34rem" aria-labelledby="account-heading">
                         <div class="section-head mb-3">
                             <span class="section-icon" aria-hidden="true"><x-icon name="key" :size="18" /></span>
                             <div>
@@ -540,7 +552,7 @@
     {{-- Cancel all open classes in one step (one reason), with or without archiving the record. --}}
     @if ($openClasses->isNotEmpty())
         @php($openCount = $openClasses->count())
-        <x-modal id="cancelClassesModal" title="Cancel all open classes?">
+        <x-modal id="cancelClassesModal" title="Cancel all open classes?" size="modal-compact">
             <form method="POST" action="{{ route('students.cancel-open-classes', $student) }}" novalidate>
                 @csrf
                 <input type="hidden" name="archive" value="{{ old('archive', 0) }}" data-cancel-archive>

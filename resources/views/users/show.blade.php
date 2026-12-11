@@ -12,7 +12,7 @@
             ...($user->must_change_password ? [['Password', 'Must choose a new password at next sign-in', true]] : []),
         ]],
         ['Work details', [
-            ['Department / specialization', $user->department ?: 'Not set', true],
+            ['Department', $user->department ?: 'Not set', true],
             ['Office', $user->office ?: 'Not set', false],
             ['Contact number', $user->contact_number ?: 'Not set', false],
         ]],

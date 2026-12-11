@@ -3,9 +3,9 @@
     :subtitle="$class->subject->title . ' · ' . $class->class_code . ' · ' . $class->term->name . ' · ' . $class->term->academicYear->name"
     :back="route('student.attendance', ['term' => $class->term_id])" back-label="Back to my attendance">
     <div class="row g-3 mb-4">
-        @foreach ([['Attendance', Portal::percent($percentage)], ['Present', $counts['present']], ['Late', $counts['late']], ['Absent', $counts['absent']], ['Excused', $counts['excused']]] as [$label, $value])
+        @foreach ([['Attendance', Portal::percent($percentage), 'teal'], ['Present', $counts['present'], 'present'], ['Late', $counts['late'], 'late'], ['Absent', $counts['absent'], 'absent'], ['Excused', $counts['excused'], 'excused']] as [$label, $value, $tone])
             <div class="col-6 col-md-4 col-xl">
-                <div class="stat-card"><div class="stat-label">{{ $label }}</div><div class="stat-value">{{ $value }}</div></div>
+                <div class="stat-card stat-tone stat-tone-{{ $tone }}"><div class="stat-label">@unless ($tone === 'teal')<span class="stat-dot" aria-hidden="true"></span>@endunless{{ $label }}</div><div class="stat-value">{{ $value }}</div></div>
             </div>
         @endforeach
     </div>
